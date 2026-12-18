@@ -48,6 +48,20 @@ export function saveSettings(s: Settings) {
   try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* ignore */ }
 }
 
+export type AAMode = 'taa' | 'msaa' | 'fxaa';
+
+const AA_MODES: readonly AAMode[] = ['taa', 'msaa', 'fxaa'];
+
+/**
+ * How the frame is anti-aliased. Temporal AA on every tier: the scene renders single-sampled and the resolve
+ * pass also calms specular and thin-geometry shimmer, which MSAA leaves alone. Frame cost is about the same
+ * as 4x MSAA (work/bench-aa.js). `?aa=msaa` or `?aa=fxaa` in the URL selects an older path for comparison.
+ */
+export function aaMode(): AAMode {
+  const asked = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('aa');
+  return AA_MODES.find((m) => m === asked) ?? 'taa';
+}
+
 /** Per-quality budgets that world/gfx modules read. */
 export function budget(q: Quality) {
   return {

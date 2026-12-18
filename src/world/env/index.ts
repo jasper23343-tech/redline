@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Updatable, WorldContext } from '../../core/types';
-import { budget, type Settings } from '../../core/settings';
+import { aaMode, budget, type Settings } from '../../core/settings';
 import { installAtmosphere } from '../../gfx/Atmosphere';
 import { SunLighting } from '../../gfx/Lighting';
 import { analyzeHdri } from '../../gfx/Hdri';
@@ -126,10 +126,10 @@ export async function buildEnvironment(ctx: WorldContext): Promise<Environment> 
       const b = budget(s.quality);
       terrain.setBudget(b.terrainLodNear, b.treeDistance);
       forest.setDistance(b.treeDistance);
-      forest.setMSAA(s.quality !== 'low');
+      forest.setMSAA(aaMode() === 'msaa', aaMode() === 'fxaa');
       const [range, lod0] = s.quality === 'high' ? [130, 32] : s.quality === 'medium' ? [100, 24] : [65, 14];
       dressing?.setRange(range, lod0, s.shadows && s.quality !== 'low');
-      dressing?.setMSAA(s.quality !== 'low');
+      dressing?.setMSAA(aaMode() === 'msaa');
       lighting.setShadows(s.shadows, b.shadowMap, b.shadowRange);
       lighting.setTime(s.timeOfDay);
     },

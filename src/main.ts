@@ -60,6 +60,7 @@ async function main() {
   const car = new PlayerCar(ctx);
   await car.load();
   const post = new PostFX(renderer, scene, camera, settings);
+  post.setMotionBody(car.object);
   const input = new KeyboardInput();
   const audio = new CarAudio();
   audio.setVolume(settings.volume);
@@ -166,8 +167,8 @@ async function main() {
     camera.lookAt(q.x, q.y + 1.2, q.z);
   };
 
-  // ---- dynamic resolution: a few fixed steps with hysteresis. Each change reallocates the HDR/MSAA buffers,
-  // so it must be rare: drop a step after 2 slow seconds, climb back after 5 fast ones, and ignore time spent
+  // ---- dynamic resolution: a few fixed steps with hysteresis. Each change reallocates the HDR buffers and
+  // drops the TAA history, so it must be rare: drop a step after 2 slow seconds, climb back after 5 fast ones, and ignore time spent
   // hidden or in one-off hitches (a throttled background tab used to drag it to the minimum).
   const DYN_STEPS = [1, 0.87, 0.75, 0.66];
   const dyn = { step: 0, max: maxDpr(), acc: 0, frames: 0, slow: 0, fast: 0 };
@@ -196,9 +197,10 @@ async function main() {
   const clock = new THREE.Clock();
   const focus = new THREE.Vector3();
   const debug = { fps: 0 };
-  (window as unknown as { __redline: unknown }).__redline = { scene, renderer, camera, car, track, env, timer, settings, debug, post, ui, input, get state() { return state; } };
+  (window as unknown as { __redline: unknown }).__redline = { scene, renderer, camera, car, track, env, timer, settings, debug, post, ui, input, get state() { return state; }, frame: () => frame() };
 
-  renderer.setAnimationLoop(() => {
+  // one whole frame; also reachable as __redline.frame() so work/bench-aa.js can drive frames itself
+  const frame = () => {
     const dt = Math.min(clock.getDelta(), 0.1);
     debug.fps = debug.fps * 0.95 + (1 / Math.max(dt, 1e-4)) * 0.05;
     if (state === 'driving') {
@@ -220,7 +222,8 @@ async function main() {
     if (state === 'driving') audio.update(car.telemetry, dt);
     adaptResolution(dt); // before rendering: resizing clears the canvas, so a resize after the frame showed a blank one
     post.render(dt);
-  });
+  };
+  renderer.setAnimationLoop(frame);
 }
 
 main().catch((err) => {

@@ -388,9 +388,12 @@ export class Forest {
     }
   }
 
-  /** alpha-to-coverage with MSAA; without MSAA the impostor views are dithered instead of blended */
-  setMSAA(on: boolean) {
-    const dither = this.mode === 'impostor' && !on;
+  /**
+   * Alpha-to-coverage needs MSAA. `dither` picks one impostor view per pixel instead of blending two: cheaper,
+   * but a tree half way between two views turns into a stipple, which temporal AA smears into a ghost.
+   */
+  setMSAA(on: boolean, dither = !on) {
+    dither = this.mode === 'impostor' && dither;
     if (this.material.alphaToCoverage !== on || this.dither !== dither) {
       this.material.alphaToCoverage = on;
       this.dither = dither;

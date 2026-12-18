@@ -4,12 +4,15 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { FXAAPass } from 'three/examples/jsm/postprocessing/FXAAPass.js';
 import { Pass, FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
-import { budget, type Settings } from '../core/settings';
+import { aaMode, budget, type AAMode, type Settings } from '../core/settings';
+import { TaaPass } from './Taa';
 import { installAtmosphere } from './Atmosphere';
 import { gfxState } from './state';
 
 /*
- * Post chain:  scene (HDR, MSAA x4 on medium/high)  ->  [UnrealBloom]  ->  Grade+Output  ->  [FXAA on low]
+ * Post chain:  scene (HDR, single-sampled, jittered)  ->  TAA  ->  [UnrealBloom]  ->  Grade+Output
+ * The TAA pass (Taa.ts) is the anti-aliasing; `?aa=msaa` (4x MSAA scene target) and `?aa=fxaa` (FXAA after the
+ * grade) keep the two older paths reachable for comparison.
  * On high, screen-space god rays: a quarter-res mask of the bright sky around the sun (trees and terrain
  * occlude it simply by being dark), blurred radially toward the sun in two passes and added in the grade.
  * Grade+Output is one full-screen pass: warm white balance, lens vignette, ACES filmic tone mapping
@@ -235,8 +238,9 @@ export class PostFX {
   private readonly grade: GradeOutputPass;
   private readonly fxaa: FXAAPass;
   private readonly rays: GodRaysPass;
+  readonly taa: TaaPass;
   private readonly camera: THREE.PerspectiveCamera;
-  private samples = -1;
+  private readonly mode: AAMode = aaMode();
   private time = 0;
 
   constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, settings: Settings) {
@@ -244,14 +248,17 @@ export class PostFX {
     this.renderer = renderer;
     this.camera = camera;
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-    this.composer = new EffectComposer(renderer, this.makeTarget(size.x, size.y, sampleCount(settings)));
-    this.samples = sampleCount(settings);
+    this.composer = new EffectComposer(renderer, this.makeTarget(size.x, size.y));
     this.renderPass = new RenderPass(scene, camera);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), GRADE.bloomStrength, GRADE.bloomRadius, GRADE.bloomThreshold);
     this.grade = new GradeOutputPass();
     this.fxaa = new FXAAPass();
     this.rays = new GodRaysPass();
+    this.taa = new TaaPass(camera);
+    this.taa.enabled = this.mode === 'taa';
+    this.fxaa.enabled = this.mode === 'fxaa';
     this.composer.addPass(this.renderPass);
+    this.composer.addPass(this.taa);
     this.composer.addPass(this.rays);
     this.composer.addPass(this.bloom);
     this.composer.addPass(this.grade);
@@ -261,14 +268,20 @@ export class PostFX {
     this.setSize(css.x, css.y);
   }
 
-  private makeTarget(w: number, h: number, samples: number) {
-    return new THREE.WebGLRenderTarget(Math.max(1, w), Math.max(1, h), {
+  /** the TAA pass reprojects from scene depth, so that path needs the depth as a texture */
+  private makeTarget(w: number, h: number) {
+    w = Math.max(1, w); h = Math.max(1, h);
+    return new THREE.WebGLRenderTarget(w, h, {
       type: THREE.HalfFloatType,
-      samples,
+      samples: this.mode === 'msaa' ? 4 : 0,
       depthBuffer: true,
+      depthTexture: this.mode === 'taa' ? new THREE.DepthTexture(w, h) : null,
       stencilBuffer: false,
     });
   }
+
+  /** the object TAA tracks with its own motion (the player's car) */
+  setMotionBody(root: THREE.Object3D | null) { this.taa.setBody(root); }
 
   setSize(w: number, h: number) {
     this.composer.setPixelRatio(this.renderer.getPixelRatio());
@@ -279,7 +292,10 @@ export class PostFX {
     this.time += dt;
     this.grade.material.uniforms.uTime.value = this.time;
     this.updateRays();
-    this.composer.render(dt);
+    if (!this.taa.enabled) { this.composer.render(dt); return; }
+    const size = this.renderer.getDrawingBufferSize(_size);
+    this.taa.beginFrame(size.x, size.y);
+    try { this.composer.render(dt); } finally { this.taa.endFrame(); }
   }
 
   /** sun position on screen and ray strength; rays fade out as the sun leaves the view */
@@ -303,20 +319,10 @@ export class PostFX {
 
   applySettings(s: Settings) {
     const b = budget(s.quality);
-    const samples = sampleCount(s);
-    if (samples !== this.samples) {
-      this.samples = samples;
-      const size = this.renderer.getDrawingBufferSize(new THREE.Vector2());
-      this.composer.reset(this.makeTarget(size.x, size.y, samples));
-      const css = this.renderer.getSize(new THREE.Vector2());
-      this.setSize(css.x, css.y);
-    }
     this.bloom.enabled = s.bloom && b.bloom;
-    this.fxaa.enabled = samples === 0;
     this.rays.enabled = s.quality === 'high';
   }
 }
 
 const _v = new THREE.Vector3();
-
-function sampleCount(s: Settings) { return s.quality === 'low' ? 0 : 4; }
+const _size = new THREE.Vector2();

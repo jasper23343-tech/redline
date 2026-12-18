@@ -53,3 +53,22 @@ Personal browser racing sim (Three.js + Vite + TS), deployed to GitHub Pages. Lo
   Cockpit.ts): dash, binnacle display, detailed wheel, button box, cage with padding, seat/harness, small mirror. Livery "Redline Apex"
   (src/car/livery.ts, LIVERIES incl. 'nightfall'), projected in car space in the paint shader. Cockpit 36 calls/44k tris; model 75/310k.
 - Lead: hill hold when stopped with no input (car rolled up to 40 km/h on grades), reverse capped ~25 km/h. Verified in :5189 build.
+
+## Temporal AA (2026-12-17, branch perf/taa, uncommitted)
+- Why: Strada (three.js r180, WebGL2) renders single-sampled to an 8-bit target and anti-aliases with its own TAA; tried the same here.
+- src/gfx/Taa.ts: jittered projection (Halton 8), resolve pass (depth reprojection for the world, the car's own motion for
+  pixels inside the car's bounding box, 3x3 variance clip, Catmull-Rom history), then a sharpen + output pass. History is kept
+  in a compressed range, so small hot speculars come out dimmer than with MSAA (less roof/exhaust glare).
+- AA mode is one setting: aaMode() in src/core/settings.ts. TAA is the default on every tier; `?aa=msaa` and `?aa=fxaa` keep
+  the old paths for comparison. Forest impostors blend two views under TAA (the per-pixel view dither turned into ghost trees).
+- Measured with work/bench-aa.js (drives frames itself, 1-pixel readback per frame, same 150 m of track, RTX 3050, high tier,
+  2400x1350 = 1080p at 1.25 scale): MSAA 11.1-11.8 ms (5 runs), TAA 10.0-12.3 ms (5 runs), FXAA 10.5 ms (1 run). No reliable
+  frame-time difference. At 1920x1080: MSAA 9.3, TAA 8.2 (1 run each).
+- The "4x MSAA = ~7 ms" and "~19 ms/frame" figures above did not reproduce in this benchmark (hidden browser pane, menu attract
+  camera). The frame is bound by geometry: ~2.2M triangles and ~460 draw calls a frame (Strada: ~1M and ~170), about 3.3 ms of it CPU.
+  Going from 1080p to 1350p (+56 % pixels) costs only ~2.4 ms. Next perf lever is triangle and draw-call count, not AA or resolution.
+- Checked in stills at identical camera positions (native-resolution crops): cleaner hard edges and armco, slightly softer grass,
+  no ghosting on the car in chase view at ~120 km/h. Not yet judged in live motion by the user (shimmer, ghosting while steering).
+- __redline.frame() runs one whole frame (used by the benchmark). .claude/launch.json has a redline-play entry.
+- The car commit bd29237 (handling, cockpit, livery) was made by another chat while this checkout was on perf/taa, so it sits on
+  perf/taa and master does not have it yet.
