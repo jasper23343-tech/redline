@@ -32,3 +32,14 @@ Personal browser racing sim (Three.js + Vite + TS), deployed to GitHub Pages. Lo
 - Glare: sent to env agent (bloom/threshold, sun-side haze and god rays, exposure clamp). Not yet fixed.
 - Pending tsc errors: env/index.ts (env agent mid-edit), track/veg.ts simplifySloppy typing.
 - Karussell terrain carve fixed in tools/build_world.py (bowl dish now in road_height).
+
+## Perf + camera pass (2026-12-17, commit 82617d5)
+- "Crashes" were Vite HMR full reloads from agents editing files. Play/test on `npm run play` (build + preview :5189), not the dev server :5188.
+- White flashes: transparent canvas + resize after render showed the white page. Now opaque canvas, dark body, resize before render.
+- Shader hitches: main.ts warmShaders() compiles everything (forces visible/count/frustumCulled) during loading.
+- Dynamic resolution: fixed steps + hysteresis, ignores hidden tab/hitches. maxPixelRatio high 1.25 / med 1.0 / low 0.85.
+- Remaining cost (RTX 3050 laptop, 1080p): ~19 ms/frame; 4x MSAA on HDR target = ~7 ms (foliage alpha-to-coverage). Scene ~2.2M tris, ~390 calls.
+- CameraRig: cockpit/bonnet mouse look (±0.6 rad yaw, ±0.21 pitch, deadzone 0.12, tau 0.28); chase height on mouse wheel (localStorage redline.chaseLevel.v1, default 0.45); chase hint reset on snap.
+- Track: road repair patches desaturated (road_damaged scan looked like dirt).
+- In flight when handed off: handling agent (Vehicle/Tyre/Input/GT3_SPEC: stop the drifting, stability assist) and car-visuals agent (transparency bug, GT3 interior rebuild, livery). Their edits in src/car may be partial/uncommitted.
+- Gamedev skills repo cloned to scratch only; install into ~/.claude/skills was blocked (would overwrite existing physics-tuning/game-feel/procedural-gen).
