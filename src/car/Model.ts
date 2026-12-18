@@ -4,7 +4,8 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import type { ModelConfig } from './config';
 import type { Vehicle } from './Vehicle';
 import { paintMaterial, glassMaterial, suedeMaterial } from './materials';
-import { cabinFaceMask, insideMask } from './cabinTrim';
+import { cabinFaceMask, cabinCutMask } from './cabinTrim';
+import { LIVERIES, DEFAULT_LIVERY, liveryAtlas, type Livery } from './livery';
 
 type Vec3 = [number, number, number];
 
@@ -31,6 +32,7 @@ export class CarModel {
   readonly wheelPos: Vec3[] = [];
   readonly paint: THREE.MeshPhysicalMaterial;
   readonly glass: THREE.MeshPhysicalMaterial;
+  readonly livery: Livery;
   private readonly wheels: WheelRig[] = [];
   private readonly brakeLights: THREE.MeshStandardMaterial[] = [];
   private readonly tailLights: THREE.MeshStandardMaterial[] = [];
@@ -39,8 +41,10 @@ export class CarModel {
 
   constructor(private readonly cfg: ModelConfig) {
     this.root.name = 'car-model';
-    this.paint = paintMaterial(cfg.paint);
-    this.glass = glassMaterial(0x1a2026, 0.22);
+    this.livery = LIVERIES[cfg.livery ?? DEFAULT_LIVERY] ?? LIVERIES[DEFAULT_LIVERY];
+    const atlas = liveryAtlas(this.livery);
+    this.paint = paintMaterial(cfg.paint, this.livery, atlas);
+    this.glass = glassMaterial(0x1a2026, 0.22, atlas && cfg.banner ? { texture: atlas.banner, shape: cfg.banner } : undefined);
   }
 
   async load(base: string, shadows: boolean): Promise<void> {
@@ -81,7 +85,8 @@ export class CarModel {
       mesh.receiveShadow = false;
     });
 
-    this.trimCabin(scene);
+    this.bakeToCarSpace(scene);
+    this.trimCabin();
 
     // wheels: wrap each wheel node in a pivot at its centre
     for (let i = 0; i < 4; i++) {
@@ -118,10 +123,13 @@ export class CarModel {
    * Body faces that look into the cabin get interior trim instead of paint, and the road car's
    * own interior bits (vents, trims, switches) inside the cabin are dropped.
    */
-  private trimCabin(scene: THREE.Object3D) {
+  private trimCabin() {
+    const scene = this.root;
     const wheelNodes = new Set(this.cfg.wheelNodes.map((n) => scene.getObjectByName(n)).filter(Boolean));
-    const trim = suedeMaterial(0xa4a4a8);
+    const trim = suedeMaterial(0x5a5a5e);
     const tmp = new THREE.Vector3();
+    const inv = new THREE.Matrix4().copy(scene.matrixWorld).invert();
+    const toCar = new THREE.Matrix4();
     scene.updateMatrixWorld(true);
     scene.traverse((o) => {
       const mesh = o as THREE.Mesh;
@@ -132,8 +140,9 @@ export class CarModel {
       const geo = mesh.geometry;
       const pa = geo.attributes.position;
       const pos = new Float32Array(pa.count * 3);
+      toCar.multiplyMatrices(inv, mesh.matrixWorld);
       for (let i = 0; i < pa.count; i++) {
-        tmp.fromBufferAttribute(pa, i).applyMatrix4(mesh.matrixWorld);
+        tmp.fromBufferAttribute(pa, i).applyMatrix4(toCar);
         pos[i * 3] = tmp.x; pos[i * 3 + 1] = tmp.y; pos[i * 3 + 2] = tmp.z;
       }
       const index = geo.index ? (geo.index.array as ArrayLike<number>) : null;
@@ -150,7 +159,7 @@ export class CarModel {
         geo.addGroup(out.length, inner.length, 1);
         mesh.material = [this.paint, trim];
       } else {
-        const mask = insideMask(pos, index);
+        const mask = cabinCutMask(pos, index, this.cfg.cabin);
         const n = mask.reduce((a, b) => a + b, 0);
         if (!n) return;
         if (n === mask.length) { mesh.visible = false; return; }
@@ -159,6 +168,29 @@ export class CarModel {
         geo.setIndex(keep);
       }
     });
+  }
+
+  /**
+   * Paint and glass meshes get their transform baked into the geometry and hang straight off the
+   * root, so their vertex positions are car space: the livery and the windscreen banner are
+   * painted from those positions (the same space the cockpit's hard top is built in).
+   */
+  private bakeToCarSpace(scene: THREE.Object3D) {
+    this.root.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(this.root.matrixWorld).invert();
+    const list: THREE.Mesh[] = [];
+    scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh && (m.material === this.paint || m.material === this.glass)) list.push(m);
+    });
+    for (const m of list) {
+      m.geometry.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
+      this.root.add(m);
+      m.position.set(0, 0, 0);
+      m.quaternion.identity();
+      m.scale.set(1, 1, 1);
+      m.updateMatrixWorld(true);
+    }
   }
 
   private isGlass(matName: string) {
@@ -213,8 +245,7 @@ export class CarModel {
 
   /** a box-and-cylinders car so a missing model never stops the game */
   private buildStandIn(shadows: boolean) {
-    const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.75, 4.4), this.paint);
-    body.position.set(0, 0.62, 0);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.75, 4.4).translate(0, 0.62, 0), this.paint); // car space for the livery
     body.castShadow = shadows;
     this.root.add(body);
     const tyre = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.86 });

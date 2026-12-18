@@ -29,6 +29,12 @@ export class MFCurve {
 
 export interface TyreForce { fx: number; fy: number; rho: number }
 
+/**
+ * Per-axle variation of the base slick: `mu` scales the peak friction, `slipPeak` scales the slip angle
+ * of the lateral peak (a wider tyre has a stiffer carcass and peaks earlier).
+ */
+export interface TyreScale { mu?: number; slipPeak?: number }
+
 export class TyreModel {
   readonly cx: MFCurve;
   readonly cy: MFCurve;
@@ -40,14 +46,14 @@ export class TyreModel {
   readonly loadSens: number;
   readonly fz0: number;
 
-  constructor(spec: CarSpec['tyre']) {
+  constructor(spec: CarSpec['tyre'], scale: TyreScale = {}) {
     this.cx = new MFCurve(spec.Cx, spec.Ex);
     this.cy = new MFCurve(spec.Cy, spec.Ey);
     this.kappaPeak = spec.kappaPeak;
-    this.tanAlphaPeak = Math.tan((spec.alphaPeakDeg * Math.PI) / 180);
+    this.tanAlphaPeak = Math.tan((spec.alphaPeakDeg * (scale.slipPeak ?? 1) * Math.PI) / 180);
     this.sigmaX = spec.sigmaX;
     this.sigmaY = spec.sigmaY;
-    this.mu = spec.mu;
+    this.mu = spec.mu * (scale.mu ?? 1);
     this.loadSens = spec.loadSens;
     this.fz0 = spec.fz0;
   }

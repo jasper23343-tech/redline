@@ -44,11 +44,19 @@ export interface ModelConfig {
     floorY: number;
     /** open-top shell: build a procedural hard top (roof, side and rear glass) */
     hardtop?: boolean;
+    /** windscreen side edge on the left (base to top corner); the A-pillar trims and cage follow it */
+    pillar?: Vec3[];
+    /** windscreen top edge: y = top - curve * x^2 at z = headerZ */
+    header?: { top: number; curve: number; z: number };
   };
   /** collision hull points (car space) checked against the barriers */
   hull: Vec3[];
-  /** livery colour (sRGB hex) */
+  /** plain paint colour (sRGB hex), used when no livery applies */
   paint: number;
+  /** livery id from LIVERIES in livery.ts (default: DEFAULT_LIVERY) */
+  livery?: string;
+  /** windscreen banner strip along the glass top edge (car space); omit for none */
+  banner?: { top: number; curve: number; height: number; halfWidth: number; z0: number; z1: number };
 }
 
 export const FERRARI_PLACEHOLDER: ModelConfig = {
@@ -58,7 +66,7 @@ export const FERRARI_PLACEHOLDER: ModelConfig = {
   wheelNodes: ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr'],
   paintMaterials: ['Body_Color'],
   glassMaterials: ['Glass_Gray'],
-  cockpitHide: ['trim', 'leather', 'interior_light', 'interior_dark', 'carpet', 'carbon_fibre_trim', 'carbon fibre', 'blue', 'steering_wheel'],
+  cockpitHide: ['trim', 'leather', 'carpet', 'carbon_fibre_trim', 'carbon fibre', 'blue', 'steering_wheel'],
   eye: [-0.36, 1.035, 0.07],
   bonnetEye: [0, 0.99, -1.22],
   tyreRadius: 0.36,
@@ -70,6 +78,9 @@ export const FERRARI_PLACEHOLDER: ModelConfig = {
     rearZ: 0.46,
     floorY: 0.2,
     hardtop: true,
+    pillar: [[-0.702, 0.851, -0.802], [-0.716, 0.887, -0.718], [-0.698, 0.937, -0.637], [-0.682, 0.97, -0.585], [-0.663, 1.005, -0.529],
+      [-0.642, 1.038, -0.473], [-0.622, 1.068, -0.421], [-0.586, 1.112, -0.338], [-0.556, 1.137, -0.299]],
+    header: { top: 1.197, curve: 0.16, z: -0.289 },
   },
   hull: [
     [-0.6, 0.32, -2.25], [0.6, 0.32, -2.25], [-0.9, 0.36, -2.05], [0.9, 0.36, -2.05],
@@ -78,6 +89,8 @@ export const FERRARI_PLACEHOLDER: ModelConfig = {
     [-0.55, 0.5, 2.25], [0.55, 0.5, 2.25],
   ],
   paint: 0xb3121c,
+  livery: 'redline',
+  banner: { top: 1.202, curve: 0.16, height: 0.07, halfWidth: 0.72, z0: -1.25, z1: -0.2 },
 };
 
 export interface CarSpec {
@@ -151,7 +164,7 @@ export const GT3_SPEC: CarSpec = {
   damperRebound: [8000, 9500],
   damperKnee: 0.1,
   damperHighRatio: 0.35,
-  arb: [50000, 50000],
+  arb: [45000, 50000],
   bumpStop: 0.045,
   bumpStopRate: 450000,
   droop: 0.075,
@@ -159,7 +172,7 @@ export const GT3_SPEC: CarSpec = {
   tyre: {
     mu: 1.6,
     kappaPeak: 0.1,
-    alphaPeakDeg: 7,
+    alphaPeakDeg: 5.5,
     Cx: 1.6, Ex: 0.1,
     Cy: 1.45, Ey: -0.6,
     loadSens: 0.11,
@@ -188,7 +201,7 @@ export const GT3_SPEC: CarSpec = {
   },
   clutchTorque: 900,
   lsd: { preload: 120, power: 0.35, coast: 0.25 },
-  aero: { cda: 1.1, cla: 2.4, front: 0.4, rho: 1.16 },
-  brakes: { torque: 11500, bias: 0.6 },
+  aero: { cda: 1.1, cla: 2.4, front: 0.38, rho: 1.16 },
+  brakes: { torque: 11500, bias: 0.67 },
   steering: { lock: 0.42, wheelLockDeg: 270, ackermann: 0.3 },
 };

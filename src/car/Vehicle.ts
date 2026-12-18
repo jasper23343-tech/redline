@@ -61,6 +61,35 @@ function surfaceTexture(surface: Surface, s: number, t: number): number {
   return 0;
 }
 
+/**
+ * The rear slick is wider than the front (GT3: 30/68-18 front, 31/71-18 rear): more grip and a stiffer
+ * carcass that peaks at a smaller slip angle. This margin is what keeps a GT3 car's rear end planted at
+ * the limit; with identical tyres the 57 % rear weight and its load sensitivity leave the rear axle with
+ * less grip per kilogram than the front. (Candidate for CarSpec.tyre once the spec owner adds it.)
+ */
+const REAR_TYRE = { mu: 1.04, slipPeak: 0.7 };
+
+/** steering input curve: road-wheel angle ~ |input|^gamma (soft around centre for keys and sticks) */
+const STEER_GAMMA = 1.5;
+
+/** stability-assisted steering (VehicleAssists.steeringAssist) */
+const ASSIST = {
+  yawDamp: 0.12,      // s: road-wheel angle (rad) per rad/s of body-slip rate, at speed
+  dampV0: 20,         // m/s where the speed-scheduled damping starts ...
+  dampVSpan: 25,      // ... and the span to full gain
+  slideDamp: 0.15,    // s: extra damping as the rear axle works into its slip curve
+  slideDampStart: 0.6,
+  rateFilter: 0.03,   // s: low-pass on the body-slip rate
+  follow: 0.5,        // key released: share of the front axle's direction of travel the wheels follow
+  slideStart: 0.9,    // rear slip angle / its peak where the front starts to give up rotation
+  slideSpan: 0.5,     // ... and the extra slide over which it reaches full counter
+  slideCounter: 1.4,  // 1 = front slip into the slide goes to zero, > 1 = the front actively counters
+  lockSlip: 0.031,    // rad: front minus rear slip angle at the limit, added to the kinematic lock
+  escStart: 1.1,      // rear slip / peak where the stability brake starts ...
+  escSpan: 0.6,       // ... and the extra slide to full intervention
+  escTorque: 3000,    // N m on the outside front wheel at full intervention
+};
+
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 const smooth01 = (x: number) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
 
@@ -85,7 +114,7 @@ class Wheel {
   // solver scratch
   A = 1; M = 1; a = 0; b = 0; w = 0; cap = 0; lam = 0; damp = 0; sat = false;
   absFactor = 1; brakeTorque = 0; heat = 0;
-  constructor(readonly index: number, pos: Vec3, cg: THREE.Vector3, radius: number, inertia: number) {
+  constructor(readonly index: number, pos: Vec3, cg: THREE.Vector3, radius: number, inertia: number, readonly tyre: TyreModel) {
     this.front = index < 2;
     this.side = index % 2 === 0 ? -1 : 1;
     this.car.set(pos[0], pos[1], pos[2]);
@@ -111,7 +140,8 @@ const _ct = new THREE.Vector3(), _cr = new THREE.Vector3(), _cp = new THREE.Vect
 
 export class Vehicle {
   readonly spec: CarSpec;
-  readonly tyre: TyreModel;
+  readonly tyre: TyreModel;                 // front slick
+  readonly tyreR: TyreModel;                // rear slick (wider)
   readonly track: TrackData;
   readonly wheels: Wheel[] = [];
   readonly cg = new THREE.Vector3();        // CG in car space
@@ -152,6 +182,12 @@ export class Vehicle {
   shiftSeq = 0;
   tcFactor = 1;
   engineTorque = 0;
+  // stability assist state
+  beta = 0;                   // body slip angle at the CG (rad), + = moving to the right of the heading
+  betaRate = 0;               // filtered d(beta)/dt (rad/s): yaw rate minus course rate, sign flipped
+  rearSlide = 0;              // rear axle slip angle / its peak (1 = rear at the limit)
+  slideDir = 0;               // direction the rear slide rotates the car: +1 right, -1 left
+  esc = 0;                    // stability control intervention 0..1
   // controls
   steerAngle = 0;             // road wheel angle (rad), + right
   thr = 0;
@@ -173,9 +209,10 @@ export class Vehicle {
     this.spec = spec;
     this.track = track;
     this.tyre = new TyreModel(spec.tyre);
+    this.tyreR = new TyreModel(spec.tyre, REAR_TYRE);
     this.hullCar = hull;
     for (let i = 0; i < 4; i++) {
-      this.wheels.push(new Wheel(i, spec.wheelPos[i], this.cg, spec.wheelRadius, spec.wheelInertia[i < 2 ? 0 : 1]));
+      this.wheels.push(new Wheel(i, spec.wheelPos[i], this.cg, spec.wheelRadius, spec.wheelInertia[i < 2 ? 0 : 1], i < 2 ? this.tyre : this.tyreR));
     }
     this.layout(spec.wheelPos);
     this.I.set(spec.inertia[0], spec.inertia[1], spec.inertia[2]);
@@ -220,6 +257,7 @@ export class Vehicle {
     this.gear = 1; this.clutch = 0; this.clutchLocked = false; this.shifting = false; this.engageRamp = 1;
     this.sinceShift = 10; this.tcFactor = 1; this.limiterCut = false;
     this.steerAngle = 0; this.thr = 0; this.brk = 0;
+    this.beta = 0; this.betaRate = 0; this.rearSlide = 0; this.slideDir = 0; this.esc = 0;
     this.reverseByBrake = false; this.stopArmed = false; this.brakeHold = 0;
     this.acc = 0;
     // settle onto the springs with the brakes on
@@ -337,31 +375,55 @@ export class Vehicle {
   private controls(inp: DriverInput, vFwd: number) {
     let thr = clamp(inp.throttle, 0, 1), brk = clamp(inp.brake, 0, 1);
     if (this.gear === -1 && this.reverseByBrake) { const t = thr; thr = brk; brk = t; }
+    // hill hold (auto gearbox): stopped with no pedal input, the brakes hold the car instead of letting it
+    // roll down the slope (on the Nordschleife's grades it reached 40 km/h backwards)
+    // reverse is for getting out of a gravel trap, not a 60 km/h drag race: cut drive above ~25 km/h
+    if (this.gear === -1 && vFwd < -7) thr = 0;
+    if (this.assists.transmission === 'auto' && inp.throttle < 0.02 && inp.brake < 0.02 && Math.abs(vFwd) < 0.8) brk = 1;
     this.thr = thr; this.brk = brk;
 
     const st = this.spec.steering;
     const sIn = clamp(inp.steer, -1, 1);
     const V = Math.abs(vFwd);
+    this.slipState(vFwd);
     // keyboard-friendly: soft response to light input, and the lock shrinks with speed so a full press
-    // asks for roughly the grip limit instead of 24 degrees at motorway speed
-    const lockV = st.lock / (1 + V / 7);
-    const shaped = Math.sign(sIn) * Math.pow(Math.abs(sIn), 1.5);
+    // asks for roughly the grip limit instead of 24 degrees at motorway speed. Below ~90 km/h the
+    // 1/(1 + V/7) taper would stop short of the limit (1.2 g at 60 km/h), so there the lock is the
+    // kinematic angle for the limit radius plus the front/rear slip-angle difference at the limit.
+    const lockV = this.lockAt(V);
+    const shaped = Math.sign(sIn) * Math.pow(Math.abs(sIn), STEER_GAMMA);
+    const raw = shaped * lockV;
     let target: number, rate: number;
     if (this.assists.steeringAssist) {
-      // direction of travel of the front axle relative to the heading
+      // Stability-assisted steering (pad/keyboard style). Three layers on top of the driver's angle:
+      //  1. yaw damper: steer against the rate the body slip angle changes. Zero in any steady state,
+      //     so it never fights a held input; it trims the yaw overshoot of a sudden key press and
+      //     catches the start of a slide before the driver could.
+      //  2. with the key released the front wheels follow the front axle's direction of travel
+      //  3. front slip limited to the tyre's peak, and in the direction that adds rotation only while
+      //     the rear holds: as the rear axle slides past its peak the front may no longer pull the nose
+      //     in (holding the key into a slide straightens the car instead of spinning it)
+      const w = smooth01((V - 3) / 7);
       _a.set(0, 0, this.frontZ - this.cg.z).applyQuaternion(this.quat);
       _v.crossVectors(this.angVel, _a).add(this.vel);
       const vf = _v.dot(_fwd), vr = _v.dot(_right);
       const betaF = vf > 0.5 ? Math.atan(vr / vf) : 0;
-      const w = smooth01((V - 3) / 7);
-      const aLim = Math.atan(this.tyre.tanAlphaPeak) * 1.1;
-      const raw = shaped * lockV;
-      const assisted = clamp(raw + (1 - Math.abs(sIn)) * 0.5 * betaF, betaF - aLim, betaF + aLim);
-      target = w * assisted + (1 - w) * raw;
+      const aPk = Math.atan(this.tyre.tanAlphaPeak);
+      // damper gain: scheduled with speed (the yaw mode loses damping as speed rises) and with how far
+      // the rear is into its slip curve (catches a slide at any speed)
+      const kd = ASSIST.yawDamp * smooth01((V - ASSIST.dampV0) / ASSIST.dampVSpan) +
+        ASSIST.slideDamp * smooth01((this.rearSlide - ASSIST.slideDampStart) / 0.4);
+      let cmd = raw + kd * this.betaRate + (1 - Math.abs(sIn)) * ASSIST.follow * betaF;
+      const e = smooth01((this.rearSlide - ASSIST.slideStart) / ASSIST.slideSpan);
+      let hi = aPk, lo = -aPk;
+      if (this.slideDir > 0) hi = aPk * (1 - ASSIST.slideCounter * e);
+      else if (this.slideDir < 0) lo = -aPk * (1 - ASSIST.slideCounter * e);
+      cmd = clamp(cmd, betaF + lo, betaF + hi);
+      target = w * cmd + (1 - w) * raw;
       rate = 2.2 / (1 + V / 14);
-      if (Math.abs(target) < Math.abs(this.steerAngle)) rate *= 1.8;
+      if (Math.abs(target) < Math.abs(this.steerAngle) || Math.sign(target) !== Math.sign(this.steerAngle)) rate *= 1.8;
     } else {
-      target = shaped * lockV;
+      target = raw;
       rate = 2.6;
     }
     const d = target - this.steerAngle;
@@ -385,10 +447,48 @@ export class Vehicle {
     this.wheels[2].steer = this.wheels[3].steer = 0;
   }
 
+  /** road-wheel angle a full steering input asks for at forward speed V (m/s) */
+  lockAt(V: number): number {
+    const lock = this.spec.steering.lock;
+    return Math.min(lock, Math.max(lock / (1 + V / 7), this.limitLock(V)));
+  }
+
+  /** steering input (-1..1) that asks for road-wheel angle `angle` at the current speed: inverse of the input map */
+  steerInputFor(angle: number): number {
+    const V = Math.abs(this.telemetry.speed);
+    return Math.sign(angle) * Math.pow(Math.min(1, Math.abs(angle) / this.lockAt(V)), 1 / STEER_GAMMA);
+  }
+
+  /** road-wheel angle for a steady turn at the grip limit at speed V (flat road, aero included) */
+  private limitLock(V: number): number {
+    const ae = this.spec.aero, v2 = Math.max(V * V, 1);
+    const aLim = 0.95 * this.tyre.mu * (GRAV + (0.5 * ae.rho * ae.cla * v2) / this.spec.mass);
+    return (this.wheelbase * aLim) / v2 + ASSIST.lockSlip;
+  }
+
+  /** body slip angle, its rate, and how far the rear axle is past its grip peak (stability assist inputs) */
+  private slipState(vFwd: number) {
+    const valid = vFwd > 2;
+    const beta = valid ? Math.atan2(this.vel.dot(_right), vFwd) : 0;
+    const db = valid && this.beta !== 0 ? clamp((beta - this.beta) / H, -4, 4) : 0;
+    this.beta = beta;
+    this.betaRate += (db - this.betaRate) * (H / ASSIST.rateFilter);
+    // the rear axle's direction of travel is its slip angle (no rear steer)
+    _a.set(0, 0, this.rearZ - this.cg.z).applyQuaternion(this.quat);
+    _v.crossVectors(this.angVel, _a).add(this.vel);
+    const rf = _v.dot(_fwd), rr = _v.dot(_right);
+    const betaR = rf > 2 ? Math.atan(rr / rf) : 0;
+    this.rearSlide = Math.abs(betaR) / Math.atan(this.tyreR.tanAlphaPeak);
+    // rear moving out to the left rotates the car to the right
+    this.slideDir = betaR < -1e-4 ? 1 : betaR > 1e-4 ? -1 : 0;
+    // stability control: once the rear is clearly past its peak, brake the outside front wheel
+    this.esc = this.assists.steeringAssist && vFwd > 5 ? smooth01((this.rearSlide - ASSIST.escStart) / ASSIST.escSpan) : 0;
+  }
+
   // ------------------------------------------------------------------ substep
 
   private substep(inp: DriverInput) {
-    const sp = this.spec, tr = this.track, tyre = this.tyre;
+    const sp = this.spec, tr = this.track;
     const m = sp.mass;
     const q = this.quat;
     _right.set(1, 0, 0).applyQuaternion(q);
@@ -453,6 +553,7 @@ export class Vehicle {
     // ---------------- tyres: kinematics + linearization
     const eng = sp.engine;
     for (const w of W) {
+      const tyre = w.tyre;
       w.load = w.contact ? Math.max(0, w.spring) / Math.max(0.3, w.cosA) : 0;
       // wheel heading on the ground plane
       const cs = Math.cos(w.steer), sn = Math.sin(w.steer);
@@ -544,13 +645,17 @@ export class Vehicle {
     // ---------------- brakes, ABS, rolling resistance -> friction capacity per wheel
     const bt = sp.brakes;
     let absAny = false;
+    // stability brake on the outside front: a rear sliding out to the left rotates the car right, so the
+    // left front (0) is braked to pull the nose back
+    const escWheel = this.esc > 0 ? (this.slideDir > 0 ? 0 : 1) : -1;
     for (const w of W) {
       const share = w.front ? bt.bias / 2 : (1 - bt.bias) / 2;
-      if (this.assists.abs && this.brk > 0.05 && Math.abs(w.vx) > 2.5 && w.load > 0) {
+      const demand = this.brk * bt.torque * share + (w.index === escWheel ? this.esc * ASSIST.escTorque : 0);
+      if (this.assists.abs && demand > 0.05 * bt.torque * share && Math.abs(w.vx) > 2.5 && w.load > 0) {
         const slip = (-(w.omega * w.radius - w.vx) * Math.sign(w.vx)) / Math.abs(w.vx);
         // cornering ABS: the slip-ratio target shrinks as the tyre's lateral slip uses up the friction
         // circle, so the car keeps steering under trail braking; the rear axle runs a little tighter
-        const sy = Math.abs(w.uy) / tyre.uyPeak;
+        const sy = Math.abs(w.uy) / w.tyre.uyPeak;
         const k = Math.sqrt(Math.max(0.12, 1.1 - sy * sy)) / 1.05 * (w.front ? 1 : 0.85);
         if (slip > 0.13 * k) w.absFactor -= H * 30;
         else if (slip < 0.08 * k) w.absFactor += H * 9;
@@ -559,7 +664,7 @@ export class Vehicle {
         w.absFactor = Math.min(1, w.absFactor + H * 9);
       }
       if (w.absFactor < 0.97 && this.brk > 0.05) absAny = true;
-      w.brakeTorque = this.brk * bt.torque * share * w.absFactor;
+      w.brakeTorque = demand * w.absFactor;
       w.cap = w.brakeTorque + sp.tyre.rollingRes * SURF_ROLL[w.surface] * w.load * w.radius;
       w.lam = 0;
       w.heat += (Math.abs(w.omega) * w.brakeTorque * 1.2e-6 - w.heat * 0.18) * H;
@@ -606,16 +711,17 @@ export class Vehicle {
     // traction control
     if (this.assists.tc && this.thr > 0.05) {
       // slip ratio limit plus a friction-circle limit: drive slip is only allowed while the rear tyre
-      // still has grip left after the cornering force (power oversteer on corner exit)
-      let over = 0;
+      // still has grip left after the cornering force (power oversteer on corner exit); and no drive
+      // at all to an axle already sliding past its peak slip angle
+      let over = (this.rearSlide - 1) / 0.25;
       const dir = Math.sign(G || 1);
       for (let i = 2; i < 4; i++) {
         const w = W[i];
         if (w.load <= 0) continue;
         const sl = ((w.omega * w.radius - w.vx) * dir) / Math.max(Math.abs(w.vx), 3);
-        const sx = (w.ux * dir) / tyre.uxPeak, sy = w.uy / tyre.uyPeak;
+        const sx = (w.ux * dir) / w.tyre.uxPeak, sy = w.uy / w.tyre.uyPeak;
         const rho = Math.hypot(sx, sy);
-        const o = Math.max((sl - 0.12) / 0.04, sx > 0.15 ? (rho - 1.06) / 0.12 : 0);
+        const o = Math.max((sl - 0.11) / 0.04, sx > 0.15 ? (rho - 1.0) / 0.12 : 0);
         if (o > over) over = o;
       }
       if (over > 0) this.tcFactor -= H * (10 + 25 * Math.min(1, over));
@@ -632,6 +738,7 @@ export class Vehicle {
       if (w.load <= 0) { w.fx = 0; w.fy = 0; w.rho = 0; w.slipRatio = 0; w.slipAngle = 0; continue; }
       const R = w.radius;
       w.ux = (w.ux + H * (w.omega * R - w.vx)) / w.A;
+      const tyre = w.tyre;
       tyre.force(w.ux, w.uy, w.load, w.grip, _tf);
       let fx = _tf.fx + w.damp * (w.omega * R - w.vx);
       let fy = _tf.fy - w.damp * 0.6 * w.vy;

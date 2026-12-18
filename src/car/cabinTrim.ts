@@ -51,3 +51,40 @@ export function insideMask(pos: ArrayLike<number>, index: ArrayLike<number> | nu
   }
   return mask;
 }
+
+export interface CabinCut {
+  /** windscreen base and top: [z, y] at the centre line */
+  screenBase: [number, number];
+  screenTop: [number, number];
+  halfWidth: number;
+  floorY: number;
+  roofY: number;
+  rearZ: number;
+}
+
+/**
+ * Flags triangles of the road car's own trim that sit inside the cabin the procedural cockpit
+ * fills: within the side walls, above the floor, ahead of the rear bulkhead, under the roof and
+ * behind (under) the windscreen. Anything outside the glass line (cowl, wipers, exterior trim)
+ * is kept, so the exterior stays closed.
+ */
+export function cabinCutMask(pos: ArrayLike<number>, index: ArrayLike<number> | null, c: CabinCut): Uint8Array {
+  const triCount = (index ? index.length : pos.length / 3) / 3;
+  const mask = new Uint8Array(triCount);
+  const [bz, by] = c.screenBase, [tz, ty] = c.screenTop;
+  const slope = (ty - by) / (tz - bz);
+  const xw = c.halfWidth - 0.05;
+  for (let t = 0; t < triCount; t++) {
+    let mx = 0, my = 0, mz = 0;
+    for (let k = 0; k < 3; k++) {
+      const i = index ? index[t * 3 + k] : t * 3 + k;
+      mx += pos[i * 3]; my += pos[i * 3 + 1]; mz += pos[i * 3 + 2];
+    }
+    mx /= 3; my /= 3; mz /= 3;
+    if (Math.abs(mx) >= xw || my <= c.floorY - 0.05 || my >= c.roofY + 0.2 || mz <= bz - 0.02 || mz >= c.rearZ) continue;
+    // under the windscreen: below the glass line (with a small margin so the cowl stays)
+    if (mz < tz && my > by + slope * (mz - bz) - 0.006) continue;
+    mask[t] = 1;
+  }
+  return mask;
+}

@@ -43,3 +43,13 @@ Personal browser racing sim (Three.js + Vite + TS), deployed to GitHub Pages. Lo
 - Track: road repair patches desaturated (road_damaged scan looked like dirt).
 - In flight when handed off: handling agent (Vehicle/Tyre/Input/GT3_SPEC: stop the drifting, stability assist) and car-visuals agent (transparency bug, GT3 interior rebuild, livery). Their edits in src/car may be partial/uncommitted.
 - Gamedev skills repo cloned to scratch only; install into ~/.claude/skills was blocked (would overwrite existing physics-tuning/game-feel/procedural-gen).
+- UPDATE: handling agent finished (uncommitted: Vehicle.ts, Tyre.ts, Input.ts, GT3_SPEC in config.ts, sim-test.mjs, steer-test.mjs).
+  Root causes: steering assist fed spins (front-slip clamp ignored rear slide), identical front/rear tyres with 57% rear weight,
+  brake bias 0.60, soft 7 deg tyre peak, loose TC. Fixes: per-axle tyres (rear mu x1.04), yaw damper + rear-referenced countersteer,
+  ESC on outside front, bias 0.67, alphaPeak 5.5. Step steer 220 km/h: spun -> beta 1.8 deg; keys bot lap 8:45 (6 resets) -> 7:39.7 (0).
+  Not yet playtested by the user. Still running: car-visuals agent.
+- UPDATE: car-visuals agent finished. Transparency root cause: cockpitHide hid interior_light/interior_dark, which are whole-car meshes
+  (diffuser, exhaust surround, underbody, arches); now shown with a cabinCutMask (cabinTrim.ts). Interior rebuilt (src/car/cockpit/*,
+  Cockpit.ts): dash, binnacle display, detailed wheel, button box, cage with padding, seat/harness, small mirror. Livery "Redline Apex"
+  (src/car/livery.ts, LIVERIES incl. 'nightfall'), projected in car space in the paint shader. Cockpit 36 calls/44k tris; model 75/310k.
+- Lead: hill hold when stopped with no input (car rolled up to 40 km/h on grades), reverse capped ~25 km/h. Verified in :5189 build.

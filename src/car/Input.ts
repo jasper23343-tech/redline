@@ -9,8 +9,8 @@ const RIGHT = ['KeyD', 'ArrowRight'];
 const ACTIONS: Record<string, CarAction> = { KeyC: 'camera', KeyR: 'reset', KeyH: 'hud' };
 const PREVENT = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
 
-/** full-travel times (s) of the keyboard ramps: [press, release] */
-const RAMP = {
+/** full-travel times (s) of the keyboard ramps: [press, release] (exported for the headless tests) */
+export const RAMP = {
   throttle: [0.16, 0.09],
   brake: [0.1, 0.07],
   steer: [0.34, 0.16],

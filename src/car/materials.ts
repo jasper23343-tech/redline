@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import {
+  type Livery, type LiveryAtlas, liveryAtlas, liveryUniforms, LIVERY_FRAG_DECL, LIVERY_FRAG_COLOR, BANNER_FRAG_DECL, BANNER_FRAG_COLOR, type BannerShape,
+} from './livery';
 
 /**
  * Procedural surface detail for the car (no downloads): carbon twill, alcantara, stitched
@@ -35,17 +38,17 @@ const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
 // ------------------------------------------------------------------ carbon twill
 
-interface TexSet { map: THREE.Texture; normalMap: THREE.Texture; roughnessMap?: THREE.Texture }
+interface TexSet { map: THREE.Texture; normalMap: THREE.Texture; roughnessMap?: THREE.Texture; anisotropyMap?: THREE.Texture }
 let carbonSet: TexSet | null | undefined;
 
 /** 2x2 twill, 16 tows per tile; tile = 4.8 cm when UVs are in metres (repeat 1/0.048) */
 export function carbonTextures(): TexSet | null {
   if (carbonSet !== undefined) return carbonSet;
   const N = 16, P = 32, S = N * P;
-  const a = canvas(S, S), n = canvas(S, S);
-  if (!a || !n) return (carbonSet = null);
-  const [ac, ag] = a, [nc, ng] = n;
-  const img = ag.createImageData(S, S), nimg = ng.createImageData(S, S);
+  const a = canvas(S, S), n = canvas(S, S), an = canvas(S, S);
+  if (!a || !n || !an) return (carbonSet = null);
+  const [ac, ag] = a, [nc, ng] = n, [anc, ang] = an;
+  const img = ag.createImageData(S, S), nimg = ng.createImageData(S, S), aimg = ang.createImageData(S, S);
   for (let j = 0; j < N; j++) {
     for (let i = 0; i < N; i++) {
       const warp = ((i + j) & 3) < 2; // which tow is on top in this cell
@@ -66,13 +69,19 @@ export function carbonTextures(): TexSet | null {
           const nx = warp ? d : 0, ny = warp ? 0 : d;
           const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
           nimg.data[k] = (nx * 0.5 + 0.5) * 255; nimg.data[k + 1] = (-ny * 0.5 + 0.5) * 255; nimg.data[k + 2] = nz * 255; nimg.data[k + 3] = 255;
+          // anisotropy along the fibres of the tow on top: the woven sheen flips between tows
+          aimg.data[k] = warp ? 128 : 255; aimg.data[k + 1] = warp ? 255 : 128; aimg.data[k + 2] = 255 * (0.35 + 0.65 * c); aimg.data[k + 3] = 255;
         }
       }
     }
   }
   ag.putImageData(img, 0, 0);
   ng.putImageData(nimg, 0, 0);
-  return (carbonSet = { map: tex(ac, true), normalMap: tex(nc, false) });
+  ang.putImageData(aimg, 0, 0);
+  const am = tex(anc, false);
+  am.generateMipmaps = false;
+  am.minFilter = THREE.LinearFilter;
+  return (carbonSet = { map: tex(ac, true), normalMap: tex(nc, false), anisotropyMap: am });
 }
 
 // ------------------------------------------------------------------ suede / alcantara
@@ -187,6 +196,12 @@ export function carbonMaterial(gloss: boolean, repeat = 1 / 0.048): THREE.MeshPh
     m.map.repeat.set(repeat, repeat); m.normalMap.repeat.set(repeat, repeat);
     m.map.needsUpdate = m.normalMap.needsUpdate = true;
     m.normalScale.set(0.6, 0.6);
+    if (t.anisotropyMap) {
+      m.anisotropyMap = t.anisotropyMap.clone();
+      m.anisotropyMap.repeat.set(repeat, repeat);
+      m.anisotropyMap.needsUpdate = true;
+      m.anisotropy = gloss ? 0.55 : 0.7;
+    }
   } else {
     m.color.setHex(0x1c1c1e);
   }
@@ -213,15 +228,25 @@ export function suedeMaterial(tint = 0xffffff, repeat = 1 / 0.12): THREE.MeshPhy
  * Body paint: base coat with metallic flake (a hashed micro-normal on the base layer only,
  * faded out once the flakes get smaller than a pixel) under a smooth clearcoat.
  */
-export function paintMaterial(color: number): THREE.MeshPhysicalMaterial {
+export function paintMaterial(color: number, livery?: Livery, atlas?: LiveryAtlas | null): THREE.MeshPhysicalMaterial {
   const m = new THREE.MeshPhysicalMaterial({
     color, metalness: 0.45, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.035,
     envMapIntensity: 1.1,
   });
+  // livery: colour field + decals in car space (the paint meshes' geometry is baked into car space)
+  const lv = livery ? liveryUniforms(livery, atlas === undefined ? liveryAtlas(livery) : atlas) : null;
+  if (livery) { m.color.setHex(0xffffff); m.metalness = livery.metalness; m.roughness = 0.34; }
   m.onBeforeCompile = (sh) => {
+    if (lv) Object.assign(sh.uniforms, lv);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vFlakePos;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFlakePos = position;');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vFlakePos;\nvarying vec3 vLvPos;\nvarying vec3 vLvNrm;')
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvLvNrm = objectNormal;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFlakePos = position;\nvLvPos = position;');
+    if (lv) {
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\n' + LIVERY_FRAG_DECL)
+        .replace('#include <color_fragment>', '#include <color_fragment>\n' + LIVERY_FRAG_COLOR);
+    }
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 varying vec3 vFlakePos;
@@ -239,31 +264,65 @@ vec3 flakeHash(vec3 p) {
   normal = normalize(normal + h * 0.32 * fade);
 }`);
   };
-  m.customProgramCacheKey = () => 'redline-paint-flake';
+  m.customProgramCacheKey = () => (lv ? 'redline-paint-livery' : 'redline-paint-flake');
   return m;
 }
 
 /**
  * Glass that keeps its full Fresnel reflection while the body behind it stays visible:
  * the specular term is divided by the alpha it is about to be blended with.
+ * With a banner, an opaque strip is printed along the windscreen's top edge (car-space geometry).
  */
-export function glassMaterial(tint = 0x1a2026, opacity = 0.22): THREE.MeshPhysicalMaterial {
+export function glassMaterial(tint = 0x1a2026, opacity = 0.22, banner?: { texture: THREE.Texture; shape: BannerShape }): THREE.MeshPhysicalMaterial {
   const m = new THREE.MeshPhysicalMaterial({
     color: tint, metalness: 0, roughness: 0.04, transparent: true, opacity,
     side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.2, specularIntensity: 1,
   });
   m.onBeforeCompile = (sh) => {
+    if (banner) {
+      const b = banner.shape;
+      sh.uniforms.bnTex = { value: banner.texture };
+      sh.uniforms.bnShape = { value: new THREE.Vector4(b.top, b.curve, b.height, b.halfWidth) };
+      sh.uniforms.bnZ = { value: new THREE.Vector2(b.z0, b.z1) };
+      sh.uniforms.bnInside = bannerInside;
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vLvPos;\nvarying vec3 vLvNrm;')
+        .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvLvNrm = objectNormal;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLvPos = position;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\n' + BANNER_FRAG_DECL)
+        .replace('#include <color_fragment>', '#include <color_fragment>\n' + BANNER_FRAG_COLOR);
+    }
     sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
 gl_FragColor = vec4( outgoingLight + totalSpecular * ( 1.0 / max( diffuseColor.a, 0.05 ) - 1.0 ), diffuseColor.a );`);
   };
-  m.customProgramCacheKey = () => 'redline-glass';
+  m.customProgramCacheKey = () => (banner ? 'redline-glass-banner' : 'redline-glass');
+  const entry = { m, opacity, env: m.envMapIntensity };
+  cabinGlass.add(entry);
+  m.addEventListener('dispose', () => cabinGlass.delete(entry));
   return m;
+}
+
+/**
+ * Glass seen from inside the cabin is lighter and reflects less, so the windscreen does not grey
+ * out the view or flare. Every glass material registers here; the cockpit flips them all.
+ */
+const cabinGlass = new Set<{ m: THREE.MeshPhysicalMaterial; opacity: number; env: number }>();
+/** shared by every banner shader: 1 while the camera is in the cabin */
+const bannerInside = { value: 0 };
+export function setGlassInterior(inside: boolean) {
+  bannerInside.value = inside ? 1 : 0;
+  for (const g of cabinGlass) {
+    g.m.opacity = inside ? g.opacity * 0.3 : g.opacity;
+    g.m.envMapIntensity = inside ? g.env * 0.25 : g.env;
+  }
 }
 
 /** box-projected UVs in metres, so every procedural part shares one texture scale */
 export function boxUV(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  // keep the geometry's own (smooth) normals; only faceted soups get computed ones
+  if (!geo.attributes.normal) geo.computeVertexNormals();
   const g = geo.index ? geo.toNonIndexed() : geo;
-  g.computeVertexNormals();
   const p = g.attributes.position as THREE.BufferAttribute;
   const nrm = g.attributes.normal as THREE.BufferAttribute;
   const uv = new Float32Array(p.count * 2);

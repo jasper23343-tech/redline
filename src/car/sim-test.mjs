@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import { TrackData } from '../world/TrackData.ts';
 import { Vehicle } from './Vehicle.ts';
 import { GT3_SPEC, FERRARI_PLACEHOLDER } from './config.ts';
+import { RAMP } from './Input.ts';
 
 const track = new TrackData(JSON.parse(fs.readFileSync('public/data/nordschleife/track.json', 'utf8')));
 const which = process.argv[2] || 'all';
@@ -52,7 +53,7 @@ function buildProfile(mu, latScale) {
 function makeBot(v, profile, opts = {}) {
   const lineK = opts.lineK ?? 1;
   const R = v.pos.clone();
-  let pwmT = 0;
+  let pwmT = 0, steerKey = 0, latch = 0;
   return (keyboard) => {
     const tl = v.telemetry;
     const spd = Math.max(0, tl.speed);
@@ -65,7 +66,9 @@ function makeBot(v, profile, opts = {}) {
     const psi = Math.atan2(tx * rx + tz * rz, tx * fx + tz * fz);
     const e = track.racingLine(tl.s) * lineK - tl.t;
     const delta = psi + Math.atan((1.4 * e) / (spd + 3));
-    let steer = Math.max(-1, Math.min(1, delta / GT3_SPEC.steering.lock));
+    // invert the car's speed-sensitive steering map (road-wheel angle -> key/stick value)
+    const lockV = GT3_SPEC.steering.lock / (1 + spd / 7);
+    let steer = v.steerInputFor ? v.steerInputFor(delta) : Math.sign(delta) * Math.min(1, Math.abs(delta) / lockV) ** (1 / 1.5);
     const i = Math.floor(track.wrap(tl.s + spd * 0.3) / track.step) % track.n;
     const vt = profile[i] * (tl.onTrack ? 1 : 0.6);
     let throttle = 0, brake = 0;
@@ -78,11 +81,24 @@ function makeBot(v, profile, opts = {}) {
     const margin = hw - Math.abs(tAhead);
     if (margin < 1.2 && Math.sign(vLat) === Math.sign(tl.t)) throttle *= Math.max(0, margin / 1.2);
     if (keyboard) {
-      // binary keys tapped like a human: on for a fraction of a ~0.15 s period (pulse-width modulation)
+      // binary keys tapped like a human: pedals on for a fraction of a ~0.15 s period (pulse-width
+      // modulation); steering held while Input's ramped value is short of what the line needs and
+      // released once it is past it, each decision held for at least 3 frames (50 ms)
       pwmT = (pwmT + DT) % 0.15;
       const ph = pwmT / 0.15;
       const key = (x) => (x > 0.85 || ph < x ? 1 : 0);
-      steer = Math.sign(steer) * key(Math.abs(steer));
+      if (opts.kb && opts.steerTrack !== false) {
+        if (latch > 0) latch--;
+        else {
+          const cur = opts.kb.steer, want = Math.abs(steer), sg = Math.sign(steer);
+          let k = steerKey;
+          if (want < 0.04) k = 0;
+          else if ((cur !== 0 && Math.sign(cur) !== sg) || want > 0.97 || Math.abs(cur) < want - 0.03) k = sg;
+          else if (Math.abs(cur) > want + 0.03) k = 0;
+          if (k !== steerKey) { steerKey = k; latch = 2; }
+        }
+        steer = steerKey;
+      } else steer = Math.sign(steer) * key(Math.abs(steer));
       throttle = key(throttle);
       brake = key(brake);
     }
@@ -90,14 +106,15 @@ function makeBot(v, profile, opts = {}) {
   };
 }
 
-// keyboard-style smoothing (same ramps as KeyboardInput)
+// keyboard smoothing, the same ramps and rules as KeyboardInput.poll (target steer is -1, 0 or +1)
 function ramp(state, target, dt) {
-  const r = (cur, tgt, up, down) => (tgt > cur ? Math.min(tgt, cur + dt / up) : Math.max(tgt, cur - dt / down));
-  state.throttle = r(state.throttle, target.throttle, 0.16, 0.09);
-  state.brake = r(state.brake, target.brake, 0.1, 0.07);
-  const st = target.steer;
-  const back = Math.sign(state.steer) !== Math.sign(st) || Math.abs(st) < Math.abs(state.steer);
-  state.steer = r(state.steer, st, back ? 0.07 : 0.11, back ? 0.07 : 0.11);
+  const r = (cur, tgt, [up, down]) => (tgt > cur ? Math.min(tgt, cur + dt / up) : Math.max(tgt, cur - dt / down));
+  state.throttle = r(state.throttle, target.throttle, RAMP.throttle);
+  state.brake = r(state.brake, target.brake, RAMP.brake);
+  const dir = Math.sign(target.steer);
+  const back = dir === 0 || (state.steer !== 0 && Math.sign(state.steer) !== dir);
+  const st = back ? RAMP.steer[1] : RAMP.steer[0];
+  state.steer = dir > state.steer ? Math.min(dir, state.steer + dt / st) : Math.max(dir, state.steer - dt / st);
   return inp({ throttle: state.throttle, brake: state.brake, steer: state.steer });
 }
 
@@ -205,13 +222,13 @@ function lapTest(opts = {}, label = 'lap', keyboard = false, mu = +(process.env.
   const v = mk(opts);
   v.reset(START_S);
   const profile = buildProfile(mu, 0.82);
-  const bot = makeBot(v, profile);
   const kb = { throttle: 0, brake: 0, steer: 0 };
+  const bot = makeBot(v, profile, { kb, steerTrack: !process.env.PWMSTEER });
   let t = 0, lastS = v.telemetry.s, laps = 0, tLap0 = 0;
   const airBy = {};
   let latMidAt = '', stuckT = 0, resets = 0;
   let latF = 0, latMid = 0, latHi = 0, cleanT = 0;
-  let maxLat = 0, maxBrake = 0, impacts = 0, offT = 0, maxBeta = 0, vtop = 0, maxSlip = 0, spins = 0, airT = 0;
+  let maxLat = 0, maxBrake = 0, impacts = 0, offT = 0, maxBeta = 0, vtop = 0, maxSlip = 0, spins = 0, airT = 0, offs = 0, wasOn = true;
   let nextLog = 1000, stepCost = 0, steps = 0, yawHi = 0, yawHiN = 0;
   const secTimes = [];
   let lastSec = '', secT0 = 0;
@@ -256,6 +273,8 @@ function lapTest(opts = {}, label = 'lap', keyboard = false, mu = +(process.env.
       maxBrake = Math.max(maxBrake, -tl.gLong);
       if (tl.impact > 1) impacts++;
       if (!tl.onTrack) offT += DT;
+      if (wasOn && !tl.onTrack) offs++;
+      wasOn = tl.onTrack;
       if (tl.airborne >= 2) { airT += DT; const sec = track.sectionAt(tl.s); airBy[sec] = (airBy[sec] || 0) + DT; }
       vtop = Math.max(vtop, tl.speed * KMH);
       // body slip angle
@@ -271,11 +290,22 @@ function lapTest(opts = {}, label = 'lap', keyboard = false, mu = +(process.env.
         const beta2 = Math.atan2(v.vel.x * -fz2 + v.vel.z * fx2, v.vel.x * fx2 + v.vel.z * fz2);
         console.log(`  ${f(t, 2)} v=${f(tl.speed * KMH, 0)} st=${f(i.steer)} sa=${f(v.steerAngle, 3)} beta=${f(beta2 * 57.3, 1)} r=${f(tl.yawRate, 3)} thr=${f(tl.throttle)} brk=${f(tl.brake)} tc=${f(v.tcFactor)} g${tl.gear} lat=${f(tl.gLat)} lon=${f(tl.gLong)} slip=${tl.wheelSlip.map((x) => f(x, 2)).join(',')} load=${tl.wheelLoad.map((x) => f(x / 1000, 1)).join(',')} fy=${v.wheels.map((w) => f(w.fy / 1000, 1)).join(',')} fx=${v.wheels.map((w) => f(w.fx / 1000, 1)).join(',')} t=${f(tl.t, 1)}`);
       }
+      if (process.env.OFFDIAG) {
+        // what the car was doing in the 1.5 s before each excursion: key, front/rear tyre use, speed vs plan
+        const hist = (globalThis.__hist ||= []);
+        hist.push({ t, key: Math.abs(i.steer), fr: (tl.wheelSlip[0] + tl.wheelSlip[1]) / 2, rr: (tl.wheelSlip[2] + tl.wheelSlip[3]) / 2, v: tl.speed * KMH, lat: Math.abs(tl.gLat), brk: tl.brake, thr: tl.throttle });
+        if (hist.length > 90) hist.shift();
+        if ((globalThis.__wasOn ?? true) && !tl.onTrack) {
+          const m = (k) => hist.reduce((a, h) => a + h[k], 0) / hist.length;
+          console.log(`  OFF ${f(t, 1)} s=${f(tl.s, 0)} ${track.sectionAt(tl.s).padEnd(20)} v=${f(tl.speed * KMH, 0)} | last 1.5 s: key ${f(m('key'))} front ${f(m('fr'))} rear ${f(m('rr'))} lat ${f(m('lat'))} brk ${f(m('brk'))} thr ${f(m('thr'))}`);
+        }
+        globalThis.__wasOn = tl.onTrack;
+      }
       if (process.env.EV) {
         const fx2 = Math.cos(tl.heading), fz2 = Math.sin(tl.heading);
         const beta2 = tl.speed > 5 ? Math.atan2(v.vel.x * -fz2 + v.vel.z * fx2, v.vel.x * fx2 + v.vel.z * fz2) : 0;
         const ev = (!tl.onTrack ? 'OFF ' : '') + (tl.impact > 1 ? `IMPACT ${f(tl.impact, 1)} ` : '') + (Math.abs(beta2) > 0.26 ? `SLIDE ${f(beta2 * 57.3, 0)} ` : '');
-        if (ev && t - (globalThis.__lastEv || 0) > 0.4) { globalThis.__lastEv = t; console.log(`  ${f(t, 1)} s=${f(tl.s, 0)} ${track.sectionAt(tl.s)} v=${f(tl.speed * KMH, 0)} g${tl.gear} t=${f(tl.t, 1)}/${f(track.halfWidth(tl.s), 1)} lat=${f(tl.gLat)} thr=${f(tl.throttle)} brk=${f(tl.brake)} sa=${f(v.steerAngle, 3)} tc=${f(v.tcFactor)} ${ev}`); }
+        if (ev && t - (globalThis.__lastEv || 0) > 0.4) { globalThis.__lastEv = t; console.log(`  ${f(t, 1)} s=${f(tl.s, 0)} ${track.sectionAt(tl.s)} v=${f(tl.speed * KMH, 0)} g${tl.gear} t=${f(tl.t, 1)}/${f(track.halfWidth(tl.s), 1)} lat=${f(tl.gLat)} thr=${f(tl.throttle)} brk=${f(tl.brake)} sa=${f(v.steerAngle, 3)} tc=${f(v.tcFactor)} key=${f(i.steer)} slip=${tl.wheelSlip.map((x) => f(x, 2)).join(',')} ${ev}`); }
       }
       if (tl.speed * KMH > 240) { yawHi += tl.yawRate * tl.yawRate; yawHiN++; }
       if (laps >= 1 && track.wrap(tl.s) > nextLog && track.wrap(tl.s) < nextLog + 200) {
@@ -287,7 +317,7 @@ function lapTest(opts = {}, label = 'lap', keyboard = false, mu = +(process.env.
   if (process.env.AIR) console.log('airborne by section', Object.entries(airBy).map(([k, x]) => `${k} ${f(x, 2)}`).join(', '));
   console.log(`sustained lateral (0.5 s avg, on track): ${f(latMid)} g at 80-160 km/h (${latMidAt}), ${f(latHi)} g above 160 km/h`);
   if (resets) console.log(`bot needed ${resets} reset(s) after getting stuck`);
-  console.log(`max lat ${f(maxLat)} g, max braking ${f(maxBrake)} g, top ${f(vtop, 1)} km/h, impacts ${impacts}, off-track ${f(offT, 1)} s, 2+ wheels airborne ${f(airT, 2)} s`);
+  console.log(`max lat ${f(maxLat)} g, max braking ${f(maxBrake)} g, top ${f(vtop, 1)} km/h, impacts ${impacts}, off-track ${offs}x / ${f(offT, 1)} s, 2+ wheels airborne ${f(airT, 2)} s`);
   console.log(`max body slip ${f(maxBeta * 57.3, 1)} deg, frames >34deg ${spins}, max wheel slip ${f(maxSlip)}, yaw-rate RMS >240 km/h ${f(Math.sqrt(yawHi / Math.max(1, yawHiN)), 4)} rad/s`);
   console.log(`physics cost ${f((stepCost / steps), 3)} ms per 60 Hz frame (8 substeps)`);
   if (which === 'lap' || which === 'keys') console.log('sectors: ' + secTimes.join(', '));
