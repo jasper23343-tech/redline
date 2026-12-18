@@ -1,0 +1,45 @@
+{
+ "name": "sapling",
+ "views": 8,
+ "tileW": 424,
+ "tileH": 512,
+ "atlasW": 3392,
+ "atlasH": 1536,
+ "aspect": 0.831021393541376,
+ "normalSpace": "view (MeshNormalMaterial), camera dir from tree = (sin a, 0, cos a), a = k*2PI/views",
+ "variants": [
+  {
+   "name": "fir_sapling_medium_a_LOD0",
+   "pivot": [
+    -0.004367335863388309,
+    0,
+    -0.0007038704979940192
+   ],
+   "radius": 3.015752854338496,
+   "yMin": -0.08824774622917175,
+   "height": 8.914590085446834
+  },
+  {
+   "name": "fir_sapling_medium_b_LOD0",
+   "pivot": [
+    5.01501241803983,
+    0,
+    -0.011300010381551132
+   ],
+   "radius": 2.4320928533109694,
+   "yMin": -0.1179756447672844,
+   "height": 7.873205741867423
+  },
+  {
+   "name": "fir_sapling_medium_c_LOD0",
+   "pivot": [
+    10.057978142324323,
+    0,
+    -0.04818170685309029
+   ],
+   "radius": 2.478861959077464,
+   "yMin": -0.15227434039115906,
+   "height": 5.965819841325283
+  }
+ ]
+}

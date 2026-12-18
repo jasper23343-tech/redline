@@ -1,0 +1,23 @@
+{
+ "name": "broadleaf",
+ "views": 8,
+ "tileW": 1024,
+ "tileH": 1024,
+ "atlasW": 8192,
+ "atlasH": 1024,
+ "aspect": 1,
+ "normalSpace": "view (MeshNormalMaterial), camera dir from tree = (sin a, 0, cos a), a = k*2PI/views",
+ "variants": [
+  {
+   "name": "Scene",
+   "pivot": [
+    0.002925906043264617,
+    0,
+    -0.0038517714080816166
+   ],
+   "radius": 2.987053160209079,
+   "yMin": -0.02410384640097618,
+   "height": 4.602308375351131
+  }
+ ]
+}

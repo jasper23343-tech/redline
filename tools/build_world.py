@@ -259,6 +259,11 @@ def road_height(i, t):
     b = np.radians(bank[i])
     y = h[i] - np.tan(b) * t                                  # + bank lowers the right side
     y = y - 0.015 * np.minimum(np.abs(t), width[i] * 0.5)     # crown
+    # Karussell / Mini-Karussell dish (matches TrackData.surfaceHeight)
+    bw = bowl[i]; hw_ = width[i] * 0.5
+    on = (bw != 0) & (np.sign(t) == np.sign(bw))
+    u = np.maximum(0, np.minimum(np.abs(t), hw_ + 1.5) - hw_ * 0.15)
+    y = y - np.where(on, np.abs(bw) * 0.24 * u, 0)
     return y
 edge = hw + verge[ni]
 yr = road_height(ni, np.clip(lat_t, -edge, edge))

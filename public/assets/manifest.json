@@ -1,0 +1,141 @@
+{
+ "license": "CC0, polyhaven.com",
+ "note": "paths are relative to import.meta.env.BASE_URL; textures: diff (sRGB), nor_gl (OpenGL normal), arm (R=AO, G=roughness, B=metalness); models are meshopt-compressed GLB with WebP textures (GLTFLoader + MeshoptDecoder); impostors: see impostors README in manifest",
+ "textures": {
+  "asphalt_track": {
+   "diff": "assets/ph/asphalt_track/asphalt_track_diff_2k.webp",
+   "nor_gl": "assets/ph/asphalt_track/asphalt_track_nor_gl_2k.webp",
+   "arm": "assets/ph/asphalt_track/asphalt_track_arm_2k.webp"
+  },
+  "worn_asphalt": {
+   "diff": "assets/ph/worn_asphalt/worn_asphalt_diff_1k.webp",
+   "nor_gl": "assets/ph/worn_asphalt/worn_asphalt_nor_gl_1k.webp",
+   "arm": "assets/ph/worn_asphalt/worn_asphalt_arm_1k.webp"
+  },
+  "road_damaged": {
+   "diff": "assets/ph/road_damaged/road_damaged_diff_1k.webp",
+   "nor_gl": "assets/ph/road_damaged/road_damaged_nor_gl_1k.webp",
+   "arm": "assets/ph/road_damaged/road_damaged_arm_1k.webp"
+  },
+  "brushed_concrete": {
+   "diff": "assets/ph/brushed_concrete/brushed_concrete_diff_1k.webp",
+   "nor_gl": "assets/ph/brushed_concrete/brushed_concrete_nor_gl_1k.webp",
+   "arm": "assets/ph/brushed_concrete/brushed_concrete_arm_1k.webp"
+  },
+  "concrete_wall_008": {
+   "diff": "assets/ph/concrete_wall_008/concrete_wall_008_diff_1k.webp",
+   "nor_gl": "assets/ph/concrete_wall_008/concrete_wall_008_nor_gl_1k.webp",
+   "arm": "assets/ph/concrete_wall_008/concrete_wall_008_arm_1k.webp"
+  },
+  "gravel_road": {
+   "diff": "assets/ph/gravel_road/gravel_road_diff_1k.webp",
+   "nor_gl": "assets/ph/gravel_road/gravel_road_nor_gl_1k.webp",
+   "arm": "assets/ph/gravel_road/gravel_road_arm_1k.webp"
+  },
+  "leafy_grass": {
+   "diff": "assets/ph/leafy_grass/leafy_grass_diff_2k.webp",
+   "nor_gl": "assets/ph/leafy_grass/leafy_grass_nor_gl_2k.webp",
+   "arm": "assets/ph/leafy_grass/leafy_grass_arm_2k.webp"
+  },
+  "sparse_grass": {
+   "diff": "assets/ph/sparse_grass/sparse_grass_diff_1k.webp",
+   "nor_gl": "assets/ph/sparse_grass/sparse_grass_nor_gl_1k.webp",
+   "arm": "assets/ph/sparse_grass/sparse_grass_arm_1k.webp"
+  },
+  "forest_ground_04": {
+   "diff": "assets/ph/forest_ground_04/forest_ground_04_diff_2k.webp",
+   "nor_gl": "assets/ph/forest_ground_04/forest_ground_04_nor_gl_2k.webp",
+   "arm": "assets/ph/forest_ground_04/forest_ground_04_arm_2k.webp"
+  },
+  "forest_leaves_02": {
+   "diff": "assets/ph/forest_leaves_02/forest_leaves_02_diff_1k.webp",
+   "nor_gl": "assets/ph/forest_leaves_02/forest_leaves_02_nor_gl_1k.webp",
+   "arm": "assets/ph/forest_leaves_02/forest_leaves_02_arm_1k.webp"
+  },
+  "aerial_grass_rock": {
+   "diff": "assets/ph/aerial_grass_rock/aerial_grass_rock_diff_1k.webp",
+   "nor_gl": "assets/ph/aerial_grass_rock/aerial_grass_rock_nor_gl_1k.webp",
+   "arm": "assets/ph/aerial_grass_rock/aerial_grass_rock_arm_1k.webp"
+  },
+  "rock_face": {
+   "diff": "assets/ph/rock_face/rock_face_diff_1k.webp",
+   "nor_gl": "assets/ph/rock_face/rock_face_nor_gl_1k.webp",
+   "arm": "assets/ph/rock_face/rock_face_arm_1k.webp"
+  },
+  "mossy_rock": {
+   "diff": "assets/ph/mossy_rock/mossy_rock_diff_1k.webp",
+   "nor_gl": "assets/ph/mossy_rock/mossy_rock_nor_gl_1k.webp",
+   "arm": "assets/ph/mossy_rock/mossy_rock_arm_1k.webp"
+  },
+  "metal_plate": {
+   "diff": "assets/ph/metal_plate/metal_plate_diff_1k.webp",
+   "nor_gl": "assets/ph/metal_plate/metal_plate_nor_gl_1k.webp",
+   "arm": "assets/ph/metal_plate/metal_plate_arm_1k.webp"
+  },
+  "white_plaster_rough_01": {
+   "diff": "assets/ph/white_plaster_rough_01/white_plaster_rough_01_diff_1k.webp",
+   "nor_gl": "assets/ph/white_plaster_rough_01/white_plaster_rough_01_nor_gl_1k.webp",
+   "arm": "assets/ph/white_plaster_rough_01/white_plaster_rough_01_arm_1k.webp"
+  },
+  "roof_slates_02": {
+   "diff": "assets/ph/roof_slates_02/roof_slates_02_diff_1k.webp",
+   "nor_gl": "assets/ph/roof_slates_02/roof_slates_02_nor_gl_1k.webp",
+   "arm": "assets/ph/roof_slates_02/roof_slates_02_arm_1k.webp"
+  },
+  "pine_bark": {
+   "diff": "assets/ph/pine_bark/pine_bark_diff_1k.webp",
+   "nor_gl": "assets/ph/pine_bark/pine_bark_nor_gl_1k.webp",
+   "arm": "assets/ph/pine_bark/pine_bark_arm_1k.webp"
+  },
+  "bark_brown_02": {
+   "diff": "assets/ph/bark_brown_02/bark_brown_02_diff_1k.webp",
+   "nor_gl": "assets/ph/bark_brown_02/bark_brown_02_nor_gl_1k.webp",
+   "arm": "assets/ph/bark_brown_02/bark_brown_02_arm_1k.webp"
+  },
+  "dirt": {
+   "diff": "assets/ph/dirt/dirt_diff_1k.webp",
+   "nor_gl": "assets/ph/dirt/dirt_nor_gl_1k.webp",
+   "arm": "assets/ph/dirt/dirt_arm_1k.webp"
+  }
+ },
+ "models": {
+  "boulder_01": "assets/opt/boulder_01.glb",
+  "celandine_01": "assets/opt/celandine_01.glb",
+  "dandelion_01": "assets/opt/dandelion_01.glb",
+  "dead_tree_trunk": "assets/opt/dead_tree_trunk.glb",
+  "dry_branches_medium_01": "assets/opt/dry_branches_medium_01.glb",
+  "fern_02": "assets/opt/fern_02.glb",
+  "grass_medium_01": "assets/opt/grass_medium_01.glb",
+  "grass_medium_02": "assets/opt/grass_medium_02.glb",
+  "moss_01": "assets/opt/moss_01.glb",
+  "nettle_plant": "assets/opt/nettle_plant.glb",
+  "rock_moss_set_01": "assets/opt/rock_moss_set_01.glb",
+  "rock_moss_set_02": "assets/opt/rock_moss_set_02.glb",
+  "shrub_01": "assets/opt/shrub_01.glb",
+  "shrub_02": "assets/opt/shrub_02.glb",
+  "shrub_03": "assets/opt/shrub_03.glb",
+  "shrub_04": "assets/opt/shrub_04.glb",
+  "tree_stump_01": "assets/opt/tree_stump_01.glb"
+ },
+ "hdris": {
+  "kloppenheim_06_puresky": "assets/ph/kloppenheim_06_puresky/kloppenheim_06_puresky_2k.hdr",
+  "kloppenheim_06": "assets/ph/kloppenheim_06/kloppenheim_06_1k.hdr"
+ },
+ "impostors": {
+  "fir": {
+   "meta": "assets/impostors/fir.json",
+   "albedo": "assets/impostors/fir_albedo.webp",
+   "normal": "assets/impostors/fir_normal.webp"
+  },
+  "broadleaf": {
+   "meta": "assets/impostors/broadleaf.json",
+   "albedo": "assets/impostors/broadleaf_albedo.webp",
+   "normal": "assets/impostors/broadleaf_normal.webp"
+  },
+  "sapling": {
+   "meta": "assets/impostors/sapling.json",
+   "albedo": "assets/impostors/sapling_albedo.webp",
+   "normal": "assets/impostors/sapling_normal.webp"
+  }
+ }
+}

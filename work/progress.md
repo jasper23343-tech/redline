@@ -23,3 +23,12 @@ Personal browser racing sim (Three.js + Vite + TS), deployed to GitHub Pages. Lo
   (albedo + view-space normals) in the browser via tools/bake/index.html + save_server.py → public/assets/impostors
   (fir 3 variants, broadleaf 1, sapling 3). pine_tree_01 (914 MB) not baked: tab crashes; not needed.
 - Env agent resumed with the upgrade brief; track and car agents told about the assets.
+
+## First playtest feedback (2026-12-17)
+- User: env looks nice; glare far too bright; a black box sticks out of the car; steering far too sensitive.
+- Fixed steering (src/car/Vehicle.ts, Input.ts): speed-scaled lock (lock/(1+V/7)), input curve |s|^1.5, key ramp 0.34 s in / 0.16 s out,
+  slower assisted wheel rate. src/car/steer-test.mjs compares full-press response (bundle with rolldown like sim-test).
+- Fixed black box: cockpit rear bulkhead (Cockpit.ts) was a full-width rectangle whose top corners poked through the narrowing roof.
+- Glare: sent to env agent (bloom/threshold, sun-side haze and god rays, exposure clamp). Not yet fixed.
+- Pending tsc errors: env/index.ts (env agent mid-edit), track/veg.ts simplifySloppy typing.
+- Karussell terrain carve fixed in tools/build_world.py (bowl dish now in road_height).

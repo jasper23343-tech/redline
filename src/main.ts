@@ -35,7 +35,7 @@ async function main() {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping; // tone mapping happens in PostFX output pass
   renderer.shadowMap.enabled = settings.shadows;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   const maxDpr = () => Math.min(window.devicePixelRatio, budget(settings.quality).maxPixelRatio) * settings.renderScale;
   renderer.setPixelRatio(maxDpr());
   renderer.setSize(window.innerWidth, window.innerHeight);
@@ -170,7 +170,7 @@ async function main() {
   const clock = new THREE.Clock();
   const focus = new THREE.Vector3();
   const debug = { fps: 0 };
-  (window as unknown as { __redline: unknown }).__redline = { scene, renderer, camera, car, track, env, timer, settings, debug, get state() { return state; } };
+  (window as unknown as { __redline: unknown }).__redline = { scene, renderer, camera, car, track, env, timer, settings, debug, post, ui, input, get state() { return state; } };
 
   renderer.setAnimationLoop(() => {
     const dt = Math.min(clock.getDelta(), 0.1);
