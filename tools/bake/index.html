@@ -1,0 +1,154 @@
+<!doctype html>
+<html><body style="margin:0;background:#222;color:#ddd;font:13px monospace">
+<pre id="log"></pre>
+<script type="module">
+/*
+ * Impostor baker. Renders every top-level variant of a scanned glTF tree from V azimuths (orthographic,
+ * horizontal) into two atlases: albedo (sRGB, alpha = coverage) and view-space normals (linear RGB, alpha = coverage).
+ * Tiles: column = view k, row = variant. View k camera sits at pivot + (sin a, 0, cos a) * D, a = k * 2PI / V,
+ * looking at the tree. Output is POSTed to tools/bake/save_server.py (127.0.0.1:5199) -> data/bake/.
+ *   ?m=<gltf url>&name=<out name>&views=8&tile=1024&variants=0,1,2
+ */
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+const q = new URLSearchParams(location.search);
+const url = q.get('m'), name = q.get('name'), V = +(q.get('views') || 8), TILE = +(q.get('tile') || 1024);
+const pick = q.get('variants') ? q.get('variants').split(',').map(Number) : null;
+const logEl = document.getElementById('log');
+const log = (s) => { logEl.textContent += s + '\n'; console.log(s); };
+window.__bake = { done: false, error: null };
+
+const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.toneMapping = THREE.NoToneMapping;
+renderer.setClearColor(0x000000, 0);
+
+async function post(file, blob) {
+  const r = await fetch('http://127.0.0.1:5199/' + file, { method: 'POST', body: blob });
+  if (!r.ok) throw new Error('save failed ' + file);
+}
+function toPNG(w, h, px) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const ctx = c.getContext('2d'); const id = ctx.createImageData(w, h);
+  id.data.set(px); ctx.putImageData(id, 0, 0);
+  return new Promise((res) => c.toBlob(res, 'image/png'));
+}
+
+try {
+  const gltf = await new GLTFLoader().loadAsync(url);
+  const root = gltf.scene;
+  root.updateMatrixWorld(true);
+  let variants = root.children.length > 1 ? root.children.slice() : [root];
+  if (variants.length === 1 && variants[0].children.length > 1 && !variants[0].isMesh) {
+    // single wrapper: look one level down for separate trees
+    const kids = variants[0].children.filter((c) => new THREE.Box3().setFromObject(c).getSize(new THREE.Vector3()).y > 0.5);
+    if (kids.length > 1) variants = kids;
+  }
+  if (pick) variants = pick.map((i) => variants[i]).filter(Boolean);
+  log(`${name}: ${variants.length} variants: ` + variants.map((v) => v.name).join(', '));
+
+  // materials for the two passes
+  const albedoMats = new Map(), normalMats = new Map();
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const m = o.material;
+    if (!albedoMats.has(m)) {
+      const cutout = m.transparent || m.alphaTest > 0 || (m.userData && m.userData.alphaMode === 'BLEND');
+      albedoMats.set(m, new THREE.MeshBasicMaterial({ map: m.map, color: m.color, side: THREE.DoubleSide, alphaTest: cutout ? 0.4 : 0, transparent: false }));
+      normalMats.set(m, new THREE.MeshNormalMaterial({ normalMap: m.normalMap, side: THREE.DoubleSide }));
+    }
+  });
+  const setPass = (map) => root.traverse((o) => { if (o.isMesh) o.material = map.get(o.userData.__orig || (o.userData.__orig = o.material)); });
+  root.traverse((o) => { if (o.isMesh) o.userData.__orig = o.material; });
+
+  // per-variant framing
+  const meta = [];
+  const v3 = new THREE.Vector3();
+  for (const v of variants) {
+    const box = new THREE.Box3().setFromObject(v);
+    const pivot = new THREE.Vector3(); v.getWorldPosition(pivot);
+    // if the node origin is far from the trunk (baked transforms), use the bottom-center of the lowest 5% of vertices
+    let sx = 0, sz = 0, sn = 0; const yCut = box.min.y + (box.max.y - box.min.y) * 0.04;
+    let R = 0;
+    v.traverse((o) => {
+      if (!o.isMesh) return;
+      const p = o.geometry.attributes.position; const step = Math.max(1, Math.floor(p.count / 40000));
+      for (let i = 0; i < p.count; i += step) { v3.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); if (v3.y < yCut) { sx += v3.x; sz += v3.z; sn++; } }
+    });
+    if (sn > 0) { pivot.x = sx / sn; pivot.z = sz / sn; }
+    v.traverse((o) => {
+      if (!o.isMesh) return;
+      const p = o.geometry.attributes.position; const step = Math.max(1, Math.floor(p.count / 200000));
+      for (let i = 0; i < p.count; i += step) { v3.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); R = Math.max(R, Math.hypot(v3.x - pivot.x, v3.z - pivot.z)); }
+    });
+    meta.push({ name: v.name, pivot: pivot.toArray(), radius: R * 1.02, yMin: box.min.y, height: (box.max.y - box.min.y) * 1.01 });
+  }
+  // uniform tile aspect across variants: width/height = max(2R/H)
+  const aspect = Math.min(1, Math.max(...meta.map((m) => (2 * m.radius) / m.height)));
+  const TH = TILE, TW = Math.max(64, Math.round((TILE * aspect) / 8) * 8);
+  const AW = TW * V, AH = TH * variants.length;
+  log(`tile ${TW}x${TH}, atlas ${AW}x${AH}`);
+
+  const SS = 2; // supersample
+  const rt = new THREE.WebGLRenderTarget(TW * SS, TH * SS, { type: THREE.UnsignedByteType });
+  const buf = new Uint8Array(TW * SS * TH * SS * 4);
+  const atlasA = new Uint8ClampedArray(AW * AH * 4), atlasN = new Uint8ClampedArray(AW * AH * 4);
+  const scene = new THREE.Scene(); scene.add(root);
+
+  for (let vi = 0; vi < variants.length; vi++) {
+    variants.forEach((v, j) => (v.visible = j === vi));
+    const m = meta[vi];
+    const halfW = (m.height * aspect) / 2, halfH = m.height / 2;
+    const cam = new THREE.OrthographicCamera(-halfW, halfW, halfH, -halfH, 0.1, 400);
+    for (let k = 0; k < V; k++) {
+      const a = (k * Math.PI * 2) / V;
+      const cy = m.yMin + halfH;
+      cam.position.set(m.pivot[0] + Math.sin(a) * 150, cy, m.pivot[2] + Math.cos(a) * 150);
+      cam.lookAt(m.pivot[0], cy, m.pivot[2]);
+      cam.updateMatrixWorld();
+      for (const pass of ['albedo', 'normal']) {
+        setPass(pass === 'albedo' ? albedoMats : normalMats);
+        rt.texture.colorSpace = pass === 'albedo' ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+        renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, cam);
+        renderer.readRenderTargetPixels(rt, 0, 0, TW * SS, TH * SS, buf);
+        const dst = pass === 'albedo' ? atlasA : atlasN;
+        // downsample SSxSS (premultiplied average), flip Y, write into the atlas tile
+        for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) {
+          let r = 0, g = 0, b = 0, al = 0;
+          for (let dy = 0; dy < SS; dy++) for (let dx = 0; dx < SS; dx++) {
+            const si = (((y * SS + dy) * TW * SS) + x * SS + dx) * 4; const sa = buf[si + 3] / 255;
+            r += buf[si] * sa; g += buf[si + 1] * sa; b += buf[si + 2] * sa; al += sa;
+          }
+          const n = SS * SS; const A = al / n;
+          const di = (((AH - 1 - (vi * TH + y)) * AW) + k * TW + x) * 4; // flip: GL rows are bottom-up
+          if (al > 0) { dst[di] = r / al; dst[di + 1] = g / al; dst[di + 2] = b / al; }
+          dst[di + 3] = A * 255;
+        }
+      }
+      log(`  variant ${vi} view ${k}`);
+      await new Promise((r) => setTimeout(r));
+    }
+  }
+  // dilate color into empty texels so mips/bilinear do not pull in black halos
+  for (const img of [atlasA, atlasN]) {
+    for (let pass = 0; pass < 10; pass++) {
+      const src = img.slice();
+      for (let y = 1; y < AH - 1; y++) for (let x = 1; x < AW - 1; x++) {
+        const i = (y * AW + x) * 4; if (src[i + 3] > 0 || (src[i] | src[i + 1] | src[i + 2])) continue;
+        let r = 0, g = 0, b = 0, c = 0;
+        for (const o of [-4, 4, -AW * 4, AW * 4]) { const j = i + o; if (src[j + 3] > 0 || (src[j] | src[j + 1] | src[j + 2])) { r += src[j]; g += src[j + 1]; b += src[j + 2]; c++; } }
+        if (c) { img[i] = r / c; img[i + 1] = g / c; img[i + 2] = b / c; }
+      }
+    }
+  }
+  await post(`${name}_albedo.png`, await toPNG(AW, AH, atlasA));
+  await post(`${name}_normal.png`, await toPNG(AW, AH, atlasN));
+  const out = { name, views: V, tileW: TW, tileH: TH, atlasW: AW, atlasH: AH, aspect, normalSpace: 'view (MeshNormalMaterial), camera dir from tree = (sin a, 0, cos a), a = k*2PI/views', variants: meta };
+  await post(`${name}.json`, new Blob([JSON.stringify(out, null, 1)]));
+  log('saved ' + name);
+  window.__bake = { done: true, meta: out };
+} catch (e) {
+  log('ERROR ' + (e.stack || e)); window.__bake = { done: true, error: String(e) };
+}
+</script>
+</body></html>

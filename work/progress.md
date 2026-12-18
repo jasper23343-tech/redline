@@ -14,3 +14,12 @@ Personal browser racing sim (Three.js + Vite + TS), deployed to GitHub Pages. Lo
 ## Next
 - Integrate agents' work, playtest, tune perf on M2/M3
 - Push to GitHub (needs repo name + OK), enable Pages
+
+## Visual upgrade to Strada level (2026-12-17)
+- User raised the bar to Strada Passo Sera quality. Pulled CC0 Poly Haven assets (tools/fetch_polyhaven.py):
+  textures → public/assets/ph (WebP diff/nor_gl/arm), small models → public/assets/opt (tools/optimize_models.sh, meshopt GLB),
+  HDRI kloppenheim_06 (puresky 2k + 1k). Index: public/assets/manifest.json. ~50 MB total.
+- Scanned trees (fir 7M tris, pine 14M) are unusable raw; simplification destroyed foliage. Baked 8-view impostor atlases
+  (albedo + view-space normals) in the browser via tools/bake/index.html + save_server.py → public/assets/impostors
+  (fir 3 variants, broadleaf 1, sapling 3). pine_tree_01 (914 MB) not baked: tab crashes; not needed.
+- Env agent resumed with the upgrade brief; track and car agents told about the assets.
