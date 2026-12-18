@@ -31,7 +31,8 @@ async function main() {
   canvas.id = 'view';
   root.appendChild(canvas);
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false });
+  renderer.setClearColor(0x0b0d10, 1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping; // tone mapping happens in PostFX output pass
   renderer.shadowMap.enabled = settings.shadows;
@@ -68,18 +69,36 @@ async function main() {
   car.reset(START_S);
   progress('Warming up', 1);
 
-  // compile shaders before the first visible frame
-  renderer.compile(scene, camera);
+  // compile every shader before the first visible frame, including the ones for objects that only appear
+  // later (LOD swaps, roadside plants refilled as you drive) and the shadow-pass variants; otherwise each
+  // first appearance stalls a frame for a shader compile
+  await warmShaders();
 
   let state: State = 'menu';
   ui.hideLoading();
+
+  async function warmShaders() {
+    const restore: Array<() => void> = [];
+    scene.traverse((o) => {
+      if (!o.visible) { o.visible = true; restore.push(() => { o.visible = false; }); }
+      const m = o as THREE.InstancedMesh;
+      if (m.isInstancedMesh && m.count === 0 && m.instanceMatrix.count > 0) { m.count = 1; restore.push(() => { m.count = 0; }); }
+      if (o.frustumCulled) { o.frustumCulled = false; restore.push(() => { o.frustumCulled = true; }); }
+    });
+    try {
+      await renderer.compileAsync(scene, camera);
+      post.render(0); // one real frame also builds the shadow-pass and post variants
+    } finally {
+      for (const r of restore) r();
+    }
+  }
   ui.showMenu();
 
   const applySettings = (s: Settings) => {
     Object.assign(settings, s);
     saveSettings(settings);
     renderer.shadowMap.enabled = settings.shadows;
-    dyn.max = maxDpr(); dyn.scale = dyn.max; renderer.setPixelRatio(dyn.scale);
+    dyn.max = maxDpr(); dyn.step = 0; renderer.setPixelRatio(dynScale());
     camera.fov = settings.fov; camera.updateProjectionMatrix();
     env.applySettings(settings);
     trackWorld.applySettings?.(settings);
@@ -147,17 +166,24 @@ async function main() {
     camera.lookAt(q.x, q.y + 1.2, q.z);
   };
 
-  // ---- dynamic resolution: hold ~60 fps on the integrated GPU by trading pixel ratio
-  const dyn = { scale: maxDpr(), max: maxDpr(), min: 0.6, acc: 0, frames: 0 };
+  // ---- dynamic resolution: a few fixed steps with hysteresis. Each change reallocates the HDR/MSAA buffers,
+  // so it must be rare: drop a step after 2 slow seconds, climb back after 5 fast ones, and ignore time spent
+  // hidden or in one-off hitches (a throttled background tab used to drag it to the minimum).
+  const DYN_STEPS = [1, 0.87, 0.75, 0.66];
+  const dyn = { step: 0, max: maxDpr(), acc: 0, frames: 0, slow: 0, fast: 0 };
+  const dynScale = () => dyn.max * DYN_STEPS[dyn.step];
   const adaptResolution = (dt: number) => {
+    if (document.hidden || dt > 0.25 || state !== 'driving') { dyn.acc = 0; dyn.frames = 0; return; }
     dyn.acc += dt; dyn.frames++;
     if (dyn.acc < 1.0) return;
     const fps = dyn.frames / dyn.acc; dyn.acc = 0; dyn.frames = 0;
-    let next = dyn.scale;
-    if (fps < 52) next = Math.max(dyn.min, dyn.scale * 0.88);
-    else if (fps > 59 && dyn.scale < dyn.max) next = Math.min(dyn.max, dyn.scale * 1.06);
-    if (Math.abs(next - dyn.scale) > 0.01) {
-      dyn.scale = next; renderer.setPixelRatio(next); post.setSize(window.innerWidth, window.innerHeight);
+    if (fps < 50) { dyn.slow++; dyn.fast = 0; } else if (fps > 58) { dyn.fast++; dyn.slow = 0; } else { dyn.slow = 0; dyn.fast = 0; }
+    let next = dyn.step;
+    if (dyn.slow >= 2 && dyn.step < DYN_STEPS.length - 1) next++;
+    else if (dyn.fast >= 5 && dyn.step > 0) next--;
+    if (next !== dyn.step) {
+      dyn.step = next; dyn.slow = 0; dyn.fast = 0;
+      renderer.setPixelRatio(dynScale()); post.setSize(window.innerWidth, window.innerHeight);
     }
   };
 
@@ -192,8 +218,8 @@ async function main() {
     trackWorld.update(dt, camera, focus);
     if (state === 'driving' || state === 'paused') ui.updateHUD(car.telemetry, timer.state, dt);
     if (state === 'driving') audio.update(car.telemetry, dt);
+    adaptResolution(dt); // before rendering: resizing clears the canvas, so a resize after the frame showed a blank one
     post.render(dt);
-    adaptResolution(dt);
   });
 }
 

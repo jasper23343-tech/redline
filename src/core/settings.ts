@@ -51,8 +51,8 @@ export function saveSettings(s: Settings) {
 /** Per-quality budgets that world/gfx modules read. */
 export function budget(q: Quality) {
   return {
-    low:    { shadowMap: 1024, shadowRange: 50,  treeDistance: 900,  grassDistance: 0,   terrainLodNear: 500,  maxPixelRatio: 1.0, bloom: false },
-    medium: { shadowMap: 2048, shadowRange: 70,  treeDistance: 1400, grassDistance: 70,  terrainLodNear: 800,  maxPixelRatio: 1.5, bloom: true },
-    high:   { shadowMap: 2048, shadowRange: 90,  treeDistance: 2000, grassDistance: 120, terrainLodNear: 1100, maxPixelRatio: 2.0, bloom: true },
+    low:    { shadowMap: 1024, shadowRange: 50,  treeDistance: 900,  grassDistance: 0,   terrainLodNear: 500,  maxPixelRatio: 0.85, bloom: false },
+    medium: { shadowMap: 2048, shadowRange: 70,  treeDistance: 1400, grassDistance: 70,  terrainLodNear: 800,  maxPixelRatio: 1.0,  bloom: true },
+    high:   { shadowMap: 2048, shadowRange: 90,  treeDistance: 2000, grassDistance: 120, terrainLodNear: 1100, maxPixelRatio: 1.25, bloom: true },
   }[q];
 }

@@ -141,6 +141,9 @@ void rl_patchLayer(float layer, float w, float tone, vec2 uv, vec2 gx, vec2 gy, 
   vec3 a, n; vec4 r;
   rl_fetch(tHardAlb, tHardNrm, tHardArm, uv * inf.w, layer, gx * inf.w, gy * inf.w, a, n, r);
   vec3 pc = a * (target / max(rl_lum(inf.rgb), 1e-3)) * mix(1.0, r.r, 0.5) * (1.0 + 0.22 * tone);
+  // keep the scan's texture but not its hue: the damaged-road scan is muddy brown and read as dirt on the track
+  float pl = rl_lum(pc);
+  pc = mix(vec3(pl) * vec3(0.97, 0.99, 1.03), pc, layer > 1.5 ? 0.12 : 0.35);
   col = mix(col, pc, w);
   rough = mix(rough, clamp(r.g, 0.35, 1.0), w);
   nxy = mix(nxy, n.xy, w);
