@@ -32,4 +32,4 @@ npm run build      # static build in dist/, deployed to GitHub Pages by .github/
 - Terrarium elevation tiles (AWS open data, zoom 14) → `tools/dem.py`
 - `tools/build_world.py` writes the centerline (2 m samples, widths, banking, Karussell bowl, kerbs, bridges, corner names), a carved terrain heightmap, a landcover raster, 262k tree positions, buildings and nearby roads.
 
-Map data © OpenStreetMap contributors (ODbL). Placeholder car model from the three.js examples.
+Map data © OpenStreetMap contributors (ODbL). Placeholder car: Ferrari 458 Italia model by vicent091036 (CC BY), from the three.js examples. Textures, HDRI and plant models from Poly Haven (CC0).
