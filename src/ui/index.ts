@@ -39,6 +39,7 @@ const SETTING_ROWS = (): Row[] => [
   { key: 'abs', label: 'ABS', t: 'toggle' },
   { key: 'tc', label: 'Traction control', t: 'toggle' },
   { key: 'steeringAssist', label: 'Steering assist', t: 'toggle' },
+  { key: 'racingLine', label: 'Racing line', t: 'toggle' },
   { key: 'timeOfDay', label: 'Time of day', t: 'range', min: 8, max: 20, step: 0.25, fmt: hhmm },
   { key: 'back', label: 'Back', t: 'back' },
 ];

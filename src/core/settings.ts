@@ -14,6 +14,7 @@ export interface Settings {
   abs: boolean;
   tc: boolean;
   steeringAssist: boolean;   // keyboard steering filter + countersteer help
+  racingLine: boolean;       // ideal line painted on the road, coloured by how much the car must slow
   camera: CameraMode;
   timeOfDay: number;         // hours, 6..20
 }
@@ -30,6 +31,7 @@ export const DEFAULT_SETTINGS: Settings = {
   abs: true,
   tc: true,
   steeringAssist: true,
+  racingLine: true,
   camera: 'cockpit',
   timeOfDay: 17.5,
 };

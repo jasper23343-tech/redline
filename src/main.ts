@@ -9,6 +9,7 @@ import { PostFX } from './gfx/Post';
 import { PlayerCar, KeyboardInput, CarAudio } from './car';
 import { UI } from './ui';
 import { LapTimer } from './game/LapTimer';
+import { RacingLine } from './game/RacingLine';
 
 /*
  * Integration layer (owned by the lead). Module contracts:
@@ -65,6 +66,8 @@ async function main() {
   const audio = new CarAudio();
   audio.setVolume(settings.volume);
   const timer = new LapTimer(track);
+  const racingLine = new RacingLine(track);
+  scene.add(racingLine.mesh);
 
   const START_S = track.length - 60; // grid slot just before the line on the T13 straight
   car.reset(START_S);
@@ -197,7 +200,7 @@ async function main() {
   const clock = new THREE.Clock();
   const focus = new THREE.Vector3();
   const debug = { fps: 0 };
-  (window as unknown as { __redline: unknown }).__redline = { scene, renderer, camera, car, track, env, timer, settings, debug, post, ui, input, get state() { return state; }, frame: () => frame() };
+  (window as unknown as { __redline: unknown }).__redline = { scene, renderer, camera, car, track, env, timer, racingLine, settings, debug, post, ui, input, get state() { return state; }, frame: () => frame() };
 
   // one whole frame; also reachable as __redline.frame() so work/bench-aa.js can drive frames itself
   const frame = () => {
@@ -215,6 +218,8 @@ async function main() {
     } else {
       car.update(dt, true); // visuals + camera rig
     }
+    racingLine.mesh.visible = settings.racingLine && state !== 'menu';
+    racingLine.update(car.telemetry.s, car.telemetry.speed);
     focus.copy(state === 'menu' ? camera.position : car.telemetry.position);
     env.update(dt, camera, focus);
     trackWorld.update(dt, camera, focus);

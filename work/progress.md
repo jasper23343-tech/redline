@@ -72,3 +72,10 @@ Personal browser racing sim (Three.js + Vite + TS), deployed to GitHub Pages. Lo
 - __redline.frame() runs one whole frame (used by the benchmark). .claude/launch.json has a redline-play entry.
 - The car commit bd29237 (handling, cockpit, livery) was made by another chat while this checkout was on perf/taa, so it sits on
   perf/taa and master does not have it yet.
+
+## Racing line (2026-12-17)
+- src/game/RacingLine.ts: ribbon along track.json's `line` offsets for the next 260 m, drawn with a draw range so it costs ~260 triangles.
+  Colour compares the car's speed with a target speed per sample (cornering grip + downforce on the line's own curvature, then a
+  backward braking pass): green fine, amber to red = slow down. Margins (GRIP, BRAKING) are set under the car's real limits.
+- Setting `racingLine` (default on), toggle in Settings. Hidden in the menu. Crests, banking and gradient are not in the speed model.
+- Checked in a chase-view drive off the start: green on the straight, amber then red into the first bend. Target speeds span 65-288 km/h.
