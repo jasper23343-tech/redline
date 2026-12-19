@@ -1,4 +1,5 @@
 import type { CameraMode } from './types';
+import type { Weather } from '../gfx/Weather';
 
 export type Quality = 'low' | 'medium' | 'high';
 
@@ -11,12 +12,14 @@ export interface Settings {
   units: 'kmh' | 'mph';
   volume: number;            // 0..1
   transmission: 'auto' | 'manual';
-  abs: boolean;
-  tc: boolean;
   steeringAssist: boolean;   // keyboard steering filter + countersteer help
   racingLine: boolean;       // ideal line painted on the road, coloured by how much the car must slow
   camera: CameraMode;
   timeOfDay: number;         // hours, 6..20
+  weather: Weather;
+  reflections: 'off' | 'low' | 'high'; // planar puddle reflections in the wet
+  particles: number;   // 0..1 amount of tyre smoke, spray, grass and dust behind the wheels; 0 = off
+  headlights: 'auto' | 'on' | 'off';    // auto: on from dusk, in fog and in the rain
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -28,12 +31,14 @@ export const DEFAULT_SETTINGS: Settings = {
   units: 'kmh',
   volume: 0.8,
   transmission: 'auto',
-  abs: true,
-  tc: true,
   steeringAssist: true,
   racingLine: true,
   camera: 'cockpit',
   timeOfDay: 17.5,
+  weather: 'clear',
+  reflections: 'high',
+  particles: 1,
+  headlights: 'auto',
 };
 
 const KEY = 'redline.settings.v1';
@@ -41,7 +46,12 @@ const KEY = 'redline.settings.v1';
 export function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+    if (raw) {
+      const s = { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+      // the particles setting was Off/Low/High before it became a slider
+      if (typeof s.particles !== 'number') s.particles = s.particles === 'off' ? 0 : s.particles === 'low' ? 0.5 : 1;
+      return s;
+    }
   } catch { /* ignore */ }
   return { ...DEFAULT_SETTINGS };
 }

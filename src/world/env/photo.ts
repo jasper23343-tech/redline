@@ -4,7 +4,7 @@ import type { ImpostorMeta, ImpostorSet, ImpostorSpecies } from './Forest';
 
 /*
  * Photo material sets built from the manifest: terrain layers packed into two texture arrays,
- * plaster/slate for the buildings, and the baked tree impostor atlases. Each loader returns null when
+ * the building wall / roof layers (another pair of arrays), and the baked tree impostor atlases. Each loader returns null when
  * anything it needs is missing, and the consumer keeps its procedural look.
  */
 
@@ -33,10 +33,29 @@ export interface TerrainPhoto {
   tiles: number[];
 }
 
-export interface BuildingPhoto {
-  plaster: THREE.Texture; plasterN: THREE.Texture; plasterMean: THREE.Vector3;
-  slate: THREE.Texture; slateN: THREE.Texture; slateMean: THREE.Vector3;
-}
+/** building materials, in the order the building shader indexes them (BLD_LAYER in Buildings.ts) */
+export const BUILDING_LAYERS = [
+  'white_plaster_rough_01',  // 0 render
+  'painted_plaster_wall',    // 1 render, painted
+  'beige_wall_001',          // 2 render, smooth
+  'red_brick_03',            // 3 brick
+  'brick_wall_001',          // 4 brick, darker
+  'stone_wall',              // 5 rubble stone
+  'castle_brick_07',         // 6 dressed stone
+  'corrugated_iron_02',      // 7 metal cladding / sheet roofs
+  'blue_metal_plate',        // 8 painted metal panels
+  'concrete_wall_006',       // 9 concrete
+  'weathered_planks',        // 10 boards
+  'wood_planks_grey',        // 11 boards, grey
+  'clay_roof_tiles_02',      // 12 clay tiles
+  'roof_slates_02',          // 13 slate
+  'roof_slates_03',          // 14 slate, second
+] as const;
+/** meters covered by one repeat of each layer */
+const BUILDING_TILE_M = [2.2, 2.0, 2.0, 1.0, 1.2, 2.0, 2.0, 2.0, 2.0, 3.0, 2.0, 2.0, 2.4, 2.4, 2.4];
+
+/** same packing as TerrainPhoto: albedo (sRGB) + detail (normal xy, roughness, AO) texture arrays */
+export type BuildingPhoto = TerrainPhoto;
 
 const SRGB_TO_LINEAR = new Float32Array(256).map((_, i) => {
   const c = i / 255;
@@ -49,9 +68,18 @@ function meanLinear(px: Uint8ClampedArray): THREE.Vector3 {
   return new THREE.Vector3(r / n, g / n, b / n).max(new THREE.Vector3(0.004, 0.004, 0.004));
 }
 
-export async function loadTerrainPhoto(man: Manifest, size: number, aniso: number): Promise<TerrainPhoto | null> {
-  const sets = TERRAIN_LAYERS.map((k) => man.textures[k]);
-  if (sets.some((s) => !s)) { console.warn('[env] terrain photo layers missing from the manifest'); return null; }
+export function loadTerrainPhoto(man: Manifest, size: number, aniso: number): Promise<TerrainPhoto | null> {
+  return loadLayers(man, TERRAIN_LAYERS, TERRAIN_TILE_M, size, aniso, 'terrain');
+}
+
+/** building walls and roofs: 512 px layers (256 on Low), ~40 MB of VRAM at 512 */
+export function loadBuildingPhoto(man: Manifest, size: number, aniso: number): Promise<BuildingPhoto | null> {
+  return loadLayers(man, BUILDING_LAYERS, BUILDING_TILE_M, size, aniso, 'building');
+}
+
+async function loadLayers(man: Manifest, names: readonly string[], tiles: number[], size: number, aniso: number, what: string): Promise<TerrainPhoto | null> {
+  const sets = names.map((k) => man.textures[k]);
+  if (sets.some((s) => !s)) { console.warn(`[env] ${what} photo layers missing from the manifest`); return null; }
   const L = sets.length, plane = size * size * 4;
   const albedo = new Uint8Array(plane * L), detail = new Uint8Array(plane * L);
   const means: THREE.Vector3[] = [];
@@ -82,21 +110,9 @@ export async function loadTerrainPhoto(man: Manifest, size: number, aniso: numbe
     t.needsUpdate = true;
     return t;
   };
-  return { albedo: mk(albedo, true), detail: mk(detail, false), means, tiles: TERRAIN_TILE_M.slice() };
+  return { albedo: mk(albedo, true), detail: mk(detail, false), means, tiles: tiles.slice() };
 }
 
-export async function loadBuildingPhoto(man: Manifest, aniso: number): Promise<BuildingPhoto | null> {
-  const w = man.textures.white_plaster_rough_01, r = man.textures.roof_slates_02;
-  if (!w || !r) return null;
-  const bmps = await Promise.all([w.diff, w.nor_gl, r.diff, r.nor_gl].map((p) => loadBitmap(p)));
-  if (bmps.some((b) => !b)) return null;
-  const [pa, pn, sa, sn] = bmps as ImageBitmap[];
-  const plasterMean = meanLinear(bitmapPixels(pa)), slateMean = meanLinear(bitmapPixels(sa));
-  return {
-    plaster: bitmapTexture(pa, true, aniso, true), plasterN: bitmapTexture(pn, false, aniso, true), plasterMean,
-    slate: bitmapTexture(sa, true, aniso, true), slateN: bitmapTexture(sn, false, aniso, true), slateMean,
-  };
-}
 
 /** fir, broadleaf and sapling atlases; `scale` < 1 decodes them smaller (low quality) */
 export async function loadImpostors(man: Manifest, aniso: number, scale: number): Promise<ImpostorSet | null> {

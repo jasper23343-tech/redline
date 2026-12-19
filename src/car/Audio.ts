@@ -1,6 +1,6 @@
 import type { CarTelemetry } from '../core/types';
 import type { CarTelemetryEx } from './Vehicle';
-import { GT3_SPEC } from './config';
+import type { CarSpec } from './config';
 
 /**
  * Fully synthesized car sound. The flat-six runs in an AudioWorklet: a firing-pulse train
@@ -138,6 +138,10 @@ export class CarAudio {
   private overrun = 0;
   private prevThrottle = 0;
 
+  /** the gear whine follows the driven wheels, so it needs the car's wheel size and final drive */
+  /** the car's wheel and gearing (whine pitch); set again when another car is swapped in */
+  constructor(public spec: Pick<CarSpec, 'wheelRadius' | 'gearbox'>) {}
+
   /** create / resume the audio context; call from a user gesture */
   resume() {
     if (!this.ctx) {
@@ -229,8 +233,8 @@ export class CarAudio {
     set(this.grass.lp.frequency, 300 + speed * 12, 0.1);
 
     // ---- straight-cut gear whine, tied to the driven wheels
-    const wheelRev = speed / (2 * Math.PI * GT3_SPEC.wheelRadius);
-    const whineF = wheelRev * GT3_SPEC.gearbox.final * 23;
+    const wheelRev = speed / (2 * Math.PI * this.spec.wheelRadius);
+    const whineF = wheelRev * this.spec.gearbox.final * 23;
     set(this.whine.osc.frequency, Math.max(30, whineF), 0.03);
     set(this.whine.gain.gain, t.gear === 0 ? 0 : 0.012 * clamp01(speed / 50) * (0.5 + t.throttle), 0.08);
   }

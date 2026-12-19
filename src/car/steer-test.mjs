@@ -7,15 +7,18 @@ globalThis.document = { addEventListener() {}, removeEventListener() {}, hidden:
 import * as THREE from 'three';
 import { Vehicle } from './Vehicle.ts';
 import { KeyboardInput } from './Input.ts';
-import { GT3_SPEC, FERRARI_PLACEHOLDER } from './config.ts';
+import { CARS, carById } from './cars.ts';
+// CAR=<id> (src/car/cars.ts) drives another car
+const CAR = carById(process.env.CAR || 'redline') ?? CARS[0];
+const SPEC = CAR.spec;
 
 const DT = 1 / 60, KMH = 3.6, G = 9.81, R2D = 180 / Math.PI;
 const which = process.argv[2] || 'all';
 const TRACE = !!process.env.TRACE;
 const f = (x, n = 1) => (Number.isFinite(x) ? x.toFixed(n) : 'NaN');
 const inp = (o) => ({ throttle: 0, brake: 0, steer: 0, shiftUp: false, shiftDown: false, lookBack: false, lookLeft: false, lookRight: false, ...o });
-const ON = { transmission: 'auto', abs: true, tc: true, steeringAssist: true };
-const OFF = { transmission: 'auto', abs: false, tc: false, steeringAssist: false };
+const ON = { transmission: 'auto', abs: 4, tc: 3, steeringAssist: true };
+const OFF = { transmission: 'auto', abs: 0, tc: 0, steeringAssist: false };
 
 // ---------------------------------------------------------------- flat skidpad: 20 km "track" along +x
 // right = +z, so the lateral coordinate t is z. Optional kerb band z in [kerbZ, kerbZ + 1.1] with the
@@ -37,6 +40,7 @@ function makePad(kerbZ = null, surface = 'asphalt') {
     surfaceHeight: (_s, t) => (inKerb(t) ? 0.03 * Math.min(1, (t - kerbZ) / 0.15 + 0.4) : 0),
     surfaceAt: (_s, t) => (inKerb(t) ? 'kerb' : surface),
     barrierOffset: () => 1e6, halfWidth: () => 1e6, sectionAt: () => 'pad', racingLine: () => 0,
+    pitSpeedCap: () => Infinity, // no pit lane on the pad
   };
 }
 
@@ -49,7 +53,7 @@ function makeKb() {
   return { kb, down: (c) => ev('keydown', c), up: (c) => ev('keyup', c) };
 }
 
-const L = GT3_SPEC.wheelPos[2][2] - GT3_SPEC.wheelPos[0][2];
+const L = SPEC.wheelPos[2][2] - SPEC.wheelPos[0][2];
 const _f = new THREE.Vector3(), _r = new THREE.Vector3(), _u = new THREE.Vector3();
 function state(v) {
   _f.set(0, 0, -1).applyQuaternion(v.quat); _r.set(1, 0, 0).applyQuaternion(v.quat); _u.set(0, 1, 0).applyQuaternion(v.quat);
@@ -64,10 +68,10 @@ function state(v) {
 /** car on the pad at speed in a sensible gear, then 2 s of straight cruise to settle springs, aero and tyres */
 function launchAt(assists, kmh, kerbZ = null, surface = 'asphalt') {
   const pad = makePad(kerbZ, surface);
-  const v = new Vehicle(GT3_SPEC, pad, FERRARI_PLACEHOLDER.hull);
+  const v = new Vehicle(SPEC, pad, CAR.model.hull);
   Object.assign(v.assists, assists);
   v.reset(pad.start);
-  const V = kmh / KMH, gb = GT3_SPEC.gearbox, R = GT3_SPEC.wheelRadius;
+  const V = kmh / KMH, gb = SPEC.gearbox, R = SPEC.wheelRadius;
   _f.set(0, 0, -1).applyQuaternion(v.quat);
   v.vel.copy(_f).multiplyScalar(V);
   let g = 1;

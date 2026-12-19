@@ -34,6 +34,11 @@ uniform vec3 uHazeSide;
 uniform sampler2D uNoise;
 uniform vec2 uCloudOffset;
 uniform float uCloudCover;
+uniform float uOvercast;
+uniform vec3 uNightSky;
+uniform float uStars;
+uniform vec3 uMoonDir;
+uniform vec3 uOvercastCol;
 uniform vec3 uCloudSun;
 uniform vec3 uCloudAmb;
 uniform sampler2D uHdri;
@@ -74,6 +79,8 @@ void main() {
 		sky = preetham( sd ) * uSkyScale;
 		hb = smoothstep( 0.0, 0.15, dir.y );
 	}
+	// night: a moonlit blue floor under the (by then black) daylight model; the haze already carries it
+	sky += uNightSky * ( 0.55 + 0.45 * sd.y );
 	vec3 col = mix( haze, sky, hb );
 	float cosT = dot( dir, uSunDir );
 	float cmask = 0.0;
@@ -93,6 +100,23 @@ void main() {
 	cloud = mix( cloud, haze, 1.0 - exp( - ( 1800.0 / ( up + 0.035 ) ) * 0.000055 ) );
 	cmask = dens * smoothstep( 0.015, 0.16, dir.y ) * 0.9;
 	col = mix( col, cloud, cmask );
+	}
+
+	// overcast deck: flat grey, a little brighter overhead, hiding the sun
+	float oc = uOvercast * smoothstep( - 0.02, 0.1, dir.y );
+	col = mix( col, uOvercastCol * ( 0.85 + 0.3 * max( dir.y, 0.0 ) ), oc );
+	cmask = max( cmask, oc );
+
+	// stars and the moon through the gaps in the cloud
+	if ( uStars > 0.001 && dir.y > 0.0 ) {
+		vec3 sp = dir * 420.0;
+		vec3 cell = floor( sp );
+		float h = fract( sin( dot( cell, vec3( 12.9898, 78.233, 37.719 ) ) ) * 43758.5453 );
+		float st = step( 0.988, h ) * smoothstep( 0.32, 0.0, length( fract( sp ) - 0.5 ) ) * ( h - 0.988 ) * 80.0;
+		float clear = ( 1.0 - cmask ) * smoothstep( 0.03, 0.25, dir.y );
+		col += vec3( 0.7, 0.78, 1.0 ) * st * uStars * 0.06 * clear;
+		float md = dot( dir, uMoonDir );
+		col += vec3( 0.86, 0.9, 1.0 ) * uStars * ( smoothstep( 0.99985, 0.99993, md ) * 0.9 + pow( max( md, 0.0 ), 900.0 ) * 0.02 ) * ( 1.0 - 0.85 * cmask );
 	}
 
 	// sun disc (bloom turns it into a glow)
@@ -130,6 +154,11 @@ export class SkyDome {
       uNoise: { value: noise },
       uCloudOffset: { value: this.cloudOffset },
       uCloudCover: { value: 0.36 },
+      uOvercast: { value: 0 },
+      uOvercastCol: { value: new THREE.Vector3(1, 1, 1) },
+      uNightSky: { value: new THREE.Vector3() },
+      uStars: { value: 0 },
+      uMoonDir: { value: new THREE.Vector3(0, 1, 0) },
       uCloudSun: { value: new THREE.Vector3(1, 1, 1) },
       uCloudAmb: { value: new THREE.Vector3(0.3, 0.35, 0.4) },
       uHdri: { value: null },
@@ -183,6 +212,12 @@ export class SkyDome {
   }
 
   setCloudCover(c: number) { this.uniforms.uCloudCover.value = c; }
+
+  /** grey cloud deck over the whole sky: amount 0..1, color in the sky's radiance units */
+  setOvercast(amount: number, color: THREE.Vector3) {
+    this.uniforms.uOvercast.value = amount;
+    (this.uniforms.uOvercastCol.value as THREE.Vector3).copy(color);
+  }
 
   /** photographed sky instead of the analytic one (null = analytic); rot/scale as in sampleHdri */
   setHdri(tex: THREE.Texture | null, rot = 0, scale = 1) {

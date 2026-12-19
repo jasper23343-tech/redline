@@ -1,4 +1,5 @@
 # Download selected CC0 Poly Haven assets into public/assets/ph/<id>/ and write manifest.json.
+# --tex <ids>: fetch only those textures (see below).
 import json, os, sys, urllib.request
 OUT = 'public/assets/ph'
 UA = {'User-Agent': 'redline-dev/0.1 (personal project)'}
@@ -21,6 +22,31 @@ def save(url, path):
     if os.path.exists(path) and os.path.getsize(path) > 0: return os.path.getsize(path)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     b = get(url); open(path, 'wb').write(b); return len(b)
+
+if '--tex' in sys.argv:
+    # textures only: python tools/fetch_polyhaven.py --tex id1 id2 ...  -> 1k jpg (diff, nor_gl, arm) into data/raw/ph/tex,
+    # converted to WebP in public/assets/ph/<id>/ and merged into public/assets/manifest.json (nothing else is touched)
+    from PIL import Image
+    ids = sys.argv[sys.argv.index('--tex') + 1:]
+    man_path = 'public/assets/manifest.json'
+    man = json.load(open(man_path, encoding='utf-8'))
+    total = 0
+    for tid in ids:
+        files = json.loads(get(f'https://api.polyhaven.com/files/{tid}'))
+        entry = {}
+        for key, short in (('Diffuse', 'diff'), ('nor_gl', 'nor_gl'), ('arm', 'arm')):
+            f = files.get(key, {}).get('1k', {}).get('jpg')
+            if not f: continue
+            raw = f'data/raw/ph/tex/{tid}/{tid}_{short}_1k.jpg'
+            total += save(f['url'], raw)
+            out = f'{OUT}/{tid}/{tid}_{short}_1k.webp'
+            os.makedirs(os.path.dirname(out), exist_ok=True)
+            Image.open(raw).convert('RGB').save(out, 'WEBP', quality=88 if short == 'diff' else 92, method=6)
+            entry[short] = out.replace('public/', '')
+        man['textures'][tid] = entry
+        print('tex', tid, list(entry), f'{total/1e6:.1f} MB downloaded', flush=True)
+    json.dump(man, open(man_path, 'w', encoding='utf-8'), indent=1)
+    sys.exit(0)
 
 manifest = {'license': 'CC0 (polyhaven.com)', 'textures': {}, 'models': {}, 'hdris': {}}
 total = 0

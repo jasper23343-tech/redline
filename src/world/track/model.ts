@@ -189,13 +189,13 @@ export class TrackModel {
     return Math.min(1, Math.max(0, (Math.abs(c) - 0.008) * 45)) * outside;
   }
   /** barrier lateral offset ignoring the bridge override (the verge-side barrier line) */
-  vergeBarrier(s: number) { return this.track.halfWidth(s) + this.track.vergeWidth(s); }
+  vergeBarrier(s: number, side = 0) { return this.track.halfWidth(s) + this.track.vergeWidth(s, side); }
 
   /** lateral ring layout (e = meters beyond the asphalt edge) */
   ringOffsets(k: number, side: number, out: Float32Array) {
     const T = this.track;
-    const eB = T.verge[k % this.n];
-    const e0 = this.concreteK(k, side) ? 1.5 : 0;
+    const eB = T.vergeAtK(k, side);
+    const e0 = Math.max(this.concreteK(k, side) ? 1.5 : 0, T.apronAtK(k, side));
     const e2 = Math.max(e0 + 0.7, KERB_WIDTH + 0.02);
     const eBf = eB - 0.35;
     out[0] = e0;                 // asphalt / concrete edge
@@ -251,7 +251,7 @@ export class TrackModel {
     if (ya === null || yb === null) {
       if (e > 0 && this.terrain) {
         const p = T.worldPoint(s, t, _p);
-        if (e > T.vergeWidth(s) + 6) return this.terrain(p.x, p.z);
+        if (e > T.vergeWidth(s, side) + 6) return this.terrain(p.x, p.z);
       }
       return T.surfaceHeight(s, t);
     }

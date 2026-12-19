@@ -280,6 +280,9 @@ export class PostFX {
     });
   }
 
+  /** where the scene is drawn before the post passes: compile scene programs against it (no tone mapping, linear output) */
+  get sceneTarget(): THREE.WebGLRenderTarget { return this.composer.readBuffer; }
+
   /** the object TAA tracks with its own motion (the player's car) */
   setMotionBody(root: THREE.Object3D | null) { this.taa.setBody(root); }
 

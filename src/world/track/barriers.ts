@@ -41,11 +41,11 @@ function barrierPoints(model: TrackModel, a: number, b: number, side: number, ex
   const raw: BarrierPt[] = [];
   for (let k = a; k <= b; k++) {
     const s = model.sAt(k);
-    const off = model.vergeBarrier(s);
+    const off = model.vergeBarrier(s, side);
     raw.push({ s, off, y: T.surfaceHeight(s, side * off) });
   }
   if (extraEnd !== null) {
-    const off = model.vergeBarrier(extraEnd);
+    const off = model.vergeBarrier(extraEnd, side);
     raw.push({ s: extraEnd, off, y: T.surfaceHeight(extraEnd, side * off) });
   }
   if (raw.length < 2) return raw;
@@ -145,10 +145,10 @@ export function buildPosts(model: TrackModel, c: Chunk, mat: THREE.Material): TH
   for (let k = c.i0; k < c.i1; k++) {
     if (model.isBridgeK(k)) continue;
     const s = model.sAt(k);
-    const off = model.vergeBarrier(s);
     T.centerAt(s, _c); T.rightAt(s, _r);
     const fx = _r.z, fz = -_r.x; // forward = up x right ... (right = (-tz,0,tx) => forward = (tx,0,tz))
     for (const side of [-1, 1]) {
+      const off = model.vergeBarrier(s, side);
       Z.copy(_r).multiplyScalar(side);
       X.set(fx * side, 0, fz * side); // keeps (X, Y, Z) right-handed on both sides
       const y = T.surfaceHeight(s, side * (off + 0.2));

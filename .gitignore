@@ -4,3 +4,9 @@ data/raw
 .DS_Store
 *.log
 data/bake
+dist-spa
+dist-monza
+dist-fx
+dist-scenery
+dist-scenery-before
+dist-cars

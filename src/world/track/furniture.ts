@@ -4,6 +4,7 @@ import type { PartsRegistry } from './parts';
 import { buildSignAtlas, fitText, GRAFFITI_COLS, GRAFFITI_ROWS, type AtlasRect, type GraffitiSpec, type SignItem } from './textures';
 import { col } from './util';
 import { MAX_DECALS } from './materials';
+import { circuitOf } from '../circuits';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const _c = new THREE.Vector3(), _r = new THREE.Vector3();
@@ -62,6 +63,7 @@ const FONT_NARROW = "'Arial Narrow', 'Roboto Condensed', 'Helvetica Neue', Arial
 
 function boardItems(model: TrackModel, marshalCount: number): SignItem[] {
   const T = model.track;
+  const C = circuitOf(T.name);
   const items: SignItem[] = [];
   T.sections.forEach((sec, i) => items.push({
     key: 'name:' + i, w: 512, h: 96,
@@ -99,7 +101,7 @@ function boardItems(model: TrackModel, marshalCount: number): SignItem[] {
       g.fillStyle = '#f2c414'; g.fillRect(0, 0, w, h);
       g.strokeStyle = '#151515'; g.lineWidth = 5; g.strokeRect(4, 4, w - 8, h - 8);
       g.fillStyle = '#151515';
-      fitText(g, 'POSTEN', w / 2, 20, w - 24, 16, 700, FONT_NARROW);
+      fitText(g, C.marshal, w / 2, 20, w - 24, 16, 700, FONT_NARROW);
       fitText(g, String(i), w / 2, h / 2 + 12, w - 24, 56, 800, FONT_NARROW);
     },
   });
@@ -111,7 +113,7 @@ function boardItems(model: TrackModel, marshalCount: number): SignItem[] {
       g.fillStyle = grd; g.fillRect(0, 0, w, h);
       g.fillStyle = '#3aa64a'; g.fillRect(0, h - 12, w, 6);
       g.fillStyle = '#f3f3ef';
-      fitText(g, 'NÜRBURGRING  NORDSCHLEIFE', w / 2, h / 2 - 4, w - 80, 74, 800, FONT_NARROW);
+      fitText(g, C.gantry[0], w / 2, h / 2 - 4, w - 80, 74, 800, FONT_NARROW);
     },
   });
   items.push({
@@ -120,7 +122,7 @@ function boardItems(model: TrackModel, marshalCount: number): SignItem[] {
       g.fillStyle = '#14181b'; g.fillRect(0, 0, w, h);
       g.fillStyle = '#3aa64a'; g.fillRect(0, 6, w, 6);
       g.fillStyle = '#f3f3ef';
-      fitText(g, 'GRÜNE HÖLLE', w / 2, h / 2 + 4, w - 120, 78, 800, FONT_NARROW);
+      fitText(g, C.gantry[1], w / 2, h / 2 + 4, w - 120, 78, 800, FONT_NARROW);
     },
   });
   items.push({
@@ -161,7 +163,7 @@ function board(cx: Ctx, s: number, side: number, beyond: number, w: number, h: n
   const rect = rects.get(key);
   if (!rect) return;
   const fr = frame(model, s);
-  const t = side * (model.vergeBarrier(s) + beyond);
+  const t = side * (model.vergeBarrier(s, side) + beyond);
   const ground = model.groundHeight(s, t);
   const base = fr.c.clone().addScaledVector(fr.r, t); base.y = ground;
   const yaw = THREE.MathUtils.degToRad(yawDeg);
@@ -223,7 +225,7 @@ export function buildFurniture(renderer: THREE.WebGLRenderer, model: TrackModel,
 function marshalPost(cx: Ctx, s: number, side: number, num: number) {
   const { model, parts, rects } = cx;
   const fr = frame(model, s);
-  const t = side * (model.vergeBarrier(s) + 2.6);
+  const t = side * (model.vergeBarrier(s, side) + 2.6);
   const ground = model.groundHeight(s, t);
   const out = fr.r.clone().multiplyScalar(side);
   const base = fr.c.clone().addScaledVector(fr.r, t); base.y = ground;
@@ -266,21 +268,22 @@ function startGantry(cx: Ctx) {
   const T = model.track;
   const s = 0;
   const fr = frame(model, s);
-  const off = model.vergeBarrier(s) + 0.9;
+  // legs clear of the armco on each side (the left one also spans the pit lane)
+  const offOf = (side: number) => model.vergeBarrier(s, side) + 0.9;
   const yRoad = T.surfaceHeight(s, 0);
   const p = parts.get(0);
   const steel = col(0x2b3035), lamp = col(0x121314);
   const beamBot = yRoad + 6.1, beamTop = yRoad + 7.4;
   for (const side of [-1, 1]) {
-    const t = side * off;
+    const t = side * offOf(side);
     const g = model.groundHeight(s, t);
     const base = fr.c.clone().addScaledVector(fr.r, t);
     const bot = g - 0.4;
     p.structure.box(new THREE.Vector3(base.x, (bot + beamTop) / 2, base.z), fr.f, UP, 0.38, (beamTop - bot) / 2, 0.38, steel);
     p.concrete.box(new THREE.Vector3(base.x, g + 0.1, base.z), fr.f, UP, 0.75, 0.5, 0.75);
   }
-  const mid = fr.c.clone(); mid.y = (beamBot + beamTop) / 2;
-  const halfL = off + 0.38;
+  const mid = fr.c.clone().addScaledVector(fr.r, (offOf(1) - offOf(-1)) / 2); mid.y = (beamBot + beamTop) / 2;
+  const halfL = (offOf(1) + offOf(-1)) / 2 + 0.38;
   p.structure.box(mid, fr.r, UP, halfL, (beamTop - beamBot) / 2, 0.45, steel, false);
   // timing lights pod under the beam
   p.structure.box(new THREE.Vector3(mid.x, beamBot - 0.28, mid.z), fr.r, UP, 0.9, 0.26, 0.22, lamp, false);
@@ -309,12 +312,10 @@ function startGantry(cx: Ctx) {
 
 // ------------------------------------------------------------------ catch fencing at the spectator spots
 
-const FENCE_SECTIONS = ['Brünnchen', 'Pflanzgarten', 'Karussell', 'Schwedenkreuz', 'Adenauer Forst', 'Hohe Acht'];
-
 export function buildCatchFences(model: TrackModel, parts: PartsRegistry) {
   const T = model.track;
   const H = 3.0, CRANK = 0.5, LEAN = 0.45, BEYOND = 1.5;
-  for (const name of FENCE_SECTIONS) {
+  for (const name of circuitOf(T.name).fences) {
     const sec = T.sections.find((q) => q.name === name);
     if (!sec) continue;
     const len = Math.min(650, T.wrap(sec.s1 - sec.s0));
@@ -327,7 +328,7 @@ export function buildCatchFences(model: TrackModel, parts: PartsRegistry) {
     for (let k = k0; k <= k1; k++) {
       const s = T.wrap(k * model.step);
       const fr = frame(model, s);
-      const t = side * (model.vergeBarrier(s) + BEYOND);
+      const t = side * (model.vergeBarrier(s, side) + BEYOND);
       const base = fr.c.clone().addScaledVector(fr.r, t);
       base.y = model.groundHeight(s, t) - 0.05;
       const toRoad = fr.r.clone().multiplyScalar(-side);

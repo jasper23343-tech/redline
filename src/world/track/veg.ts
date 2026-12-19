@@ -441,8 +441,8 @@ export class VegetationField {
       };
       for (let k = cell.i0; k < cell.i1; k++) {
         if (M.isBridgeK(k) || M.isBridgeK(k + 1)) continue;
-        const eB = T.verge[k];
         for (const side of [-1, 1]) {
+          const eB = T.vergeAtK(k, side);
           const e0 = M.ringE[M.ringIndex(k, side, 0)];
           const verge: [number, number] = [Math.max(e0 + 1.0 + M.wear(k, side) * 2.0, M.hasKerbK(k) ? 1.5 : 1.0), eB - 0.35];
           const outer: [number, number] = [eB + 0.7, eB + 5.4];

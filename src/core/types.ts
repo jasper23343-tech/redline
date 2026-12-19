@@ -38,6 +38,7 @@ export interface CarTelemetry {
   position: THREE.Vector3;
   heading: number;        // radians, atan2 of forward vector in x/z (0 = east, + toward south)
   onTrack: boolean;       // false when off the asphalt/kerbs
+  pitLimiter: boolean;    // in the pit lane, speed held by the limiter
   impact: number;         // barrier impact speed this frame (m/s), 0 if none
 }
 

@@ -1,54 +1,11 @@
 import type { TrackData } from '../world/TrackData';
-import type { CarTelemetry, CameraMode } from '../core/types';
+import type { CarTelemetry } from '../core/types';
 import type { Settings } from '../core/settings';
 import type { LapState } from '../game/LapTimer';
-import { loadBestLap } from '../game/LapTimer';
+import type { Session } from '../game/Session';
+import { wordmark } from './front';
 import { icon } from './icons';
-
-export type UIEvent =
-  | { type: 'start'; mode: 'hotlap' | 'free' }
-  | { type: 'resume' }
-  | { type: 'restart' }
-  | { type: 'quit' }
-  | { type: 'settings'; settings: Settings }
-  | { type: 'camera'; mode: CameraMode };
-
-type View = 'list' | 'settings' | 'controls';
-type Mode = 'menu' | 'pause' | null;
-
-interface Item { id: string; icon: string; label: string; value?: string; disabled?: boolean }
-interface Row {
-  key: keyof Settings | 'back'; label: string; t: 'seg' | 'range' | 'toggle' | 'back';
-  opts?: [string, string][]; min?: number; max?: number; step?: number; fmt?: (v: number) => string;
-  el?: HTMLElement;
-}
-
-const CAMS: CameraMode[] = ['cockpit', 'bonnet', 'chase'];
-const CAM_NAME: Record<CameraMode, string> = { cockpit: 'Cockpit', bonnet: 'Bonnet', chase: 'Chase' };
-
-const hhmm = (h: number) => { const m = Math.round(h * 4) * 15; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
-const SETTING_ROWS = (): Row[] => [
-  { key: 'quality', label: 'Quality', t: 'seg', opts: [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']] },
-  { key: 'renderScale', label: 'Render scale', t: 'range', min: 0.5, max: 1, step: 0.05, fmt: (v) => Math.round(v * 100) + '%' },
-  { key: 'fov', label: 'Field of view', t: 'range', min: 45, max: 75, step: 1, fmt: (v) => Math.round(v) + '°' },
-  { key: 'shadows', label: 'Shadows', t: 'toggle' },
-  { key: 'bloom', label: 'Bloom', t: 'toggle' },
-  { key: 'units', label: 'Units', t: 'seg', opts: [['kmh', 'km/h'], ['mph', 'mph']] },
-  { key: 'volume', label: 'Volume', t: 'range', min: 0, max: 1, step: 0.05, fmt: (v) => Math.round(v * 100) + '%' },
-  { key: 'transmission', label: 'Transmission', t: 'seg', opts: [['auto', 'Auto'], ['manual', 'Manual']] },
-  { key: 'abs', label: 'ABS', t: 'toggle' },
-  { key: 'tc', label: 'Traction control', t: 'toggle' },
-  { key: 'steeringAssist', label: 'Steering assist', t: 'toggle' },
-  { key: 'racingLine', label: 'Racing line', t: 'toggle' },
-  { key: 'timeOfDay', label: 'Time of day', t: 'range', min: 8, max: 20, step: 0.25, fmt: hhmm },
-  { key: 'back', label: 'Back', t: 'back' },
-];
-
-const CONTROLS: [string[], string][] = [
-  [['W', '↑'], 'Throttle'], [['S', '↓'], 'Brake'], [['A', 'D', '←', '→'], 'Steer'],
-  [['E'], 'Shift up'], [['Q'], 'Shift down'], [['C'], 'Camera'], [['R'], 'Reset to track'],
-  [['H'], 'Hide HUD'], [['B'], 'Look back'], [['Z', 'X'], 'Look left / right'], [['Esc'], 'Pause'],
-];
+import { circuitOf, sectorSplits, selectedCircuit } from '../world/circuits';
 
 export function fmtTime(t: number | null, digits = 3): string {
   if (t === null || !isFinite(t)) return '--:--.' + '-'.repeat(digits);
@@ -59,7 +16,6 @@ export function fmtTime(t: number | null, digits = 3): string {
 }
 const fmtDelta = (d: number) => (d < 0 ? '−' : '+') + Math.abs(d).toFixed(2);
 const hint = (k: string, l: string) => `<span><kbd>${k}</kbd>${l}</span>`;
-const wordmark = (cls = '') => `<div class="rl-wm ${cls}"><b>Redline</b><i></i></div>`;
 
 const ARC = { cx: 85, cy: 88, r: 70, a0: 135, a1: 405 };
 function arcPt(a: number, r = ARC.r): [number, number] {
@@ -75,13 +31,9 @@ export class UI {
   private root: HTMLElement;
   private settings: Settings;
   private track: TrackData | null = null;
-  private cb: ((e: UIEvent) => void) | null = null;
 
   private el: HTMLElement;
-  private loading: HTMLElement; private screen: HTMLElement; private hud: HTMLElement; private toasts: HTMLElement;
-  private mode: Mode = null; private view: View = 'list'; private sel = 0;
-  private items: Item[] = []; private rows: Row[] = [];
-  private emitTimer = 0;
+  private loading: HTMLElement; private hud: HTMLElement; private toasts: HTMLElement;
 
   private loadFrac = 0; private oDraw: SVGPathElement | null = null; private oDot: SVGGElement | null = null;
   private oPts: [number, number][] = [];
@@ -120,40 +72,51 @@ export class UI {
           <div class="lights" data-k="lights">${'<i></i>'.repeat(11)}</div>
           <div class="ctr"><div class="spd num" data-k="spd">0</div><div class="unit" data-k="unit">km/h</div></div>
           <div class="gear"><b class="num" data-k="gear">N</b><span>GEAR</span></div>
-          <div class="aids"><span data-k="abs">ABS</span><span data-k="tc">TC</span></div>
+          <div class="aids"><span data-k="abs">ABS</span><span data-k="tc">TC</span><span data-k="pit" class="pitl">PIT 60</span></div>
+        </div>
+        <div class="hud-mode plate" data-k="mode" hidden>
+          <div class="mtop"><span data-k="mname"></span><span class="num" data-k="mclock"></span></div>
+          <div class="drift" data-k="drift" hidden>
+            <div class="score num" data-k="dscore">0</div>
+            <div class="chain"><b class="num" data-k="dchain"></b><em class="num" data-k="dcombo"></em></div>
+            <div class="ang"><i data-k="dang"></i></div>
+          </div>
+          <div class="endu" data-k="endu" hidden>
+            <div class="r"><span>Lap</span><b class="num" data-k="elap"></b></div>
+            <div class="r"><span>Fuel</span><b class="num" data-k="efuel"></b></div><div class="bar"><i data-k="efuelbar"></i></div>
+            <div class="r"><span>Tyres</span><b class="num" data-k="ewear"></b></div><div class="bar"><i data-k="ewearbar"></i></div>
+            <div class="pit" data-k="epit"></div>
+          </div>
         </div>
       </div>
-      <div class="rl-screen" data-k="screen"></div>
       <div class="hud-toasts" data-k="toasts"></div>
       <div class="rl-loading" data-k="loading">
         <div class="wm">${wordmark()}</div>
-        <div class="chip">Nürburgring Nordschleife<em>·</em>20.8 km<em>·</em>73 corners</div>
+        <div class="chip">${selectedCircuit().trackName}<em>·</em>${selectedCircuit().km.toFixed(1)} km<em>·</em>${selectedCircuit().corners} corners</div>
         <div class="outline"><svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid meet" data-k="outline"></svg></div>
-        <div class="hints rl-hints">${hint('W', 'Drive')}${hint('A D', 'Steer')}${hint('S', 'Brake')}${hint('C', 'Camera')}${hint('Esc', 'Menu')}</div>
+        <div class="hints rl-hints">${hint('W', 'Drive')}${hint('A D', 'Steer')}${hint('S', 'Brake')}${hint('C', 'Camera')}${hint('L', 'Lights')}${hint('Esc', 'Menu')}</div>
         <div class="prog"><div class="row"><span class="lbl" data-k="lbl">Preparing the road</span><span class="pct num" data-k="pct">0%</span></div><div class="bar"><i data-k="bar"></i></div></div>
       </div>`;
     this.root.appendChild(this.el);
     this.el.querySelectorAll<HTMLElement>('[data-k]').forEach((n) => { this.h[n.dataset.k!] = n; });
-    this.loading = this.h.loading; this.screen = this.h.screen; this.toasts = this.h.toasts;
+    this.loading = this.h.loading; this.toasts = this.h.toasts;
     this.hud = this.el.querySelector('.rl-hud') as HTMLElement;
     this.lights = Array.from(this.h.lights.children) as HTMLElement[];
     this.h.unit.textContent = this.settings.units === 'mph' ? 'mph' : 'km/h';
 
-    this.screen.addEventListener('click', (e) => this.onClick(e));
-    this.screen.addEventListener('pointermove', (e) => this.onHover(e));
-    window.addEventListener('keydown', (e) => this.onKey(e), true);
     window.addEventListener('resize', () => { this.mapSize = 0; });
   }
 
   // ------------------------------------------------------------ public
-  onEvent(cb: (e: UIEvent) => void): void { this.cb = cb; }
+  setSettings(s: Settings): void {
+    this.settings = { ...s };
+    this.h.unit.textContent = s.units === 'mph' ? 'mph' : 'km/h';
+  }
 
   setTrack(track: TrackData): void {
     this.track = track;
-    const find = (re: RegExp, fb: number) => track.sections.find((x) => re.test(x.name))?.s0 ?? fb;
-    const a = find(/adenauer/i, 6500), b = find(/karussell/i, 11900);
-    this.sp = a < b ? [a, b] : [6500, 11900];
-    this.h.reg.textContent = track.name.replace(/^N\S*rburgring\s*/i, '') || track.name;
+    this.sp = sectorSplits(track);
+    this.h.reg.textContent = circuitOf(track.name).short;
     const stride = Math.max(1, Math.round(12 / track.step));
     const pts: number[] = [];
     for (let i = 0; i < track.n; i += stride) pts.push(track.x[i], track.z[i]);
@@ -201,13 +164,40 @@ export class UI {
     window.setTimeout(() => this.loading.classList.add('out'), 250);
   }
 
-  showMenu(): void { this.mode = 'menu'; this.view = 'list'; this.sel = 0; this.render(); this.screen.classList.add('on'); }
-  hideMenu(): void { if (this.mode === 'menu') this.close(); }
-  showPause(): void { this.mode = 'pause'; this.view = 'list'; this.sel = 0; this.render(); this.screen.classList.add('on'); }
-  hidePause(): void { if (this.mode === 'pause') this.close(); }
-  private close(): void {
-    this.mode = null; this.screen.classList.remove('on');
-    if (this.emitTimer) this.flush();
+  /** shows the panels a mode needs: lap plate for timed modes, drift or endurance panel */
+  setSession(s: Session | null): void {
+    const r = s?.mode.rules;
+    this.h.time.hidden = !!r && !r.lapTimer;
+    this.h.mode.hidden = !s || (!s.drift && !s.endurance);
+    this.h.drift.hidden = !s?.drift;
+    this.h.endu.hidden = !s?.endurance;
+    this.txt.clear();
+    if (s) this.setText('mname', s.mode.title + (s.drift ? (s.variant === 'attack' ? ' · Score attack' : ' · Freerun') : ''));
+  }
+
+  updateSession(s: Session): void {
+    const d = s.drift, e = s.endurance;
+    if (d) {
+      this.setText('dscore', Math.round(d.score).toLocaleString('en-US'));
+      this.setText('mclock', d.timeLeft === null ? '' : fmtTime(d.timeLeft, 0).replace(/\.$/, ''));
+      if (d.lost > 0) { this.setText('dchain', 'Chain lost'); this.setText('dcombo', ''); }
+      else if (d.chain > 0) { this.setText('dchain', '+' + Math.round(d.chain).toLocaleString('en-US')); this.setText('dcombo', '×' + d.combo.toFixed(2).replace(/0$/, '')); }
+      else { this.setText('dchain', d.drifting ? '+0' : ''); this.setText('dcombo', ''); }
+      this.setCls('drift', 'drift' + (d.drifting ? ' on' : '') + (d.lost > 0 ? ' lost' : ''));
+      this.h.dang.style.transform = `scaleX(${Math.min(1, d.angle / 60).toFixed(3)})`;
+    }
+    if (e) {
+      const hh = Math.floor(e.hour), mm = Math.floor((e.hour - hh) * 60);
+      this.setText('mclock', String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0'));
+      this.setText('elap', `${Math.min(e.lap, e.laps)} / ${e.laps}`);
+      this.setText('efuel', e.fuel.toFixed(1) + ' L' + (e.fuelLaps !== null ? ` · ${e.fuelLaps.toFixed(1)} laps` : ''));
+      this.h.efuelbar.style.transform = `scaleX(${Math.min(1, e.fuel / 120).toFixed(3)})`;
+      this.setText('ewear', Math.round((1 - e.wear) * 100) + '%');
+      this.h.ewearbar.style.transform = `scaleX(${(1 - e.wear).toFixed(3)})`;
+      const low = e.fuelLaps !== null ? e.fuelLaps < 1 : e.fuel < 6;
+      this.setCls('endu', 'endu' + (low ? ' low' : '') + (e.wear > 0.7 ? ' worn' : ''));
+      this.setText('epit', e.pit !== null ? `Pit stop · ${e.pit.toFixed(1)} s` : e.inBox ? 'Pit box · stop to refuel' : '');
+    }
   }
 
   setHudVisible(v: boolean): void { this.hudVisible = v; this.hud.classList.toggle('on', v); }
@@ -220,205 +210,6 @@ export class UI {
     while (this.toasts.children.length > 3) this.toasts.firstElementChild?.remove();
     window.setTimeout(() => t.classList.add('out'), 1800);
     window.setTimeout(() => t.remove(), 2250);
-  }
-
-  // ------------------------------------------------------------ screens
-  private emit(e: UIEvent): void { this.cb?.(e); }
-
-  private menuItems(): Item[] {
-    if (this.mode === 'menu') {
-      return [
-        { id: 'hotlap', icon: 'lap', label: 'Hot lap' },
-        { id: 'free', icon: 'wheel', label: 'Free drive' },
-        { id: 'car', icon: 'car', label: 'Car', value: 'GT3 R — more cars soon', disabled: true },
-        { id: 'settings', icon: 'settings', label: 'Settings' },
-        { id: 'controls', icon: 'controls', label: 'Controls' },
-      ];
-    }
-    return [
-      { id: 'resume', icon: 'resume', label: 'Resume' },
-      { id: 'restart', icon: 'restart', label: 'Restart lap' },
-      { id: 'camera', icon: 'camera', label: 'Camera', value: CAM_NAME[this.settings.camera] },
-      { id: 'settings', icon: 'settings', label: 'Settings' },
-      { id: 'controls', icon: 'controls', label: 'Controls' },
-      { id: 'quit', icon: 'quit', label: 'Quit to menu' },
-    ];
-  }
-
-  private render(): void {
-    const v = this.view, m = this.mode;
-    if (!m) return;
-    let body = '';
-    if (v === 'list') {
-      this.items = this.menuItems();
-      const list = this.items.map((it, i) => `<li class="rl-item${it.disabled ? ' dis' : ''}" data-i="${i}" style="--i:${i}">${icon(it.icon)}<span class="lab">${it.label}</span>${it.value ? `<span class="val">${it.value}</span>` : ''}</li>`).join('');
-      const best = m === 'menu' && this.track ? loadBestLap(this.track.name) : null;
-      body = `<div class="rl-col">
-        ${m === 'menu' ? `<div>${wordmark()}<div class="rl-tag">Nürburgring Nordschleife · GT3</div></div>` : wordmark('sm')}
-        <div class="rl-main">${m === 'pause' ? '<h1 class="rl-title"><small>Redline</small>Pause</h1>' : ''}<ul class="rl-list" role="menu">${list}</ul></div>
-        <div class="rl-foot">${best !== null ? `<div class="rl-best">Best lap <b>${fmtTime(best)}</b></div>` : ''}</div>
-        <div class="rl-hints rl-hintbar">${m === 'menu' ? hint('↑↓', 'Navigate') + hint('Enter', 'Select') : hint('Enter', 'Select') + hint('Esc', 'Resume')}</div></div>`;
-    } else if (v === 'settings') {
-      this.rows = SETTING_ROWS();
-      const rows = this.rows.map((r, i) => {
-        if (r.t === 'back') return `<li class="rl-item rl-set rl-back" data-i="${i}" style="--i:${i}">${icon('back')}<span class="lab">Back</span></li>`;
-        return `<li class="rl-item rl-set" data-i="${i}" style="--i:${i}"><span class="lab">${r.label}</span><span class="ctl"></span></li>`;
-      }).join('');
-      body = `<div class="rl-col wide">${wordmark('sm')}<div class="rl-main"><h1 class="rl-title"><small>Redline</small>Settings</h1><ul class="rl-list" role="menu">${rows}</ul></div>
-        <div class="rl-hints rl-hintbar">${hint('↑↓', 'Select') + hint('←→', 'Adjust') + hint('Esc', 'Back')}</div></div>`;
-    } else {
-      const li = CONTROLS.map(([ks, l], i) => `<li style="--i:${i}"><span>${l}</span><span class="caps">${ks.map((k) => `<kbd>${k}</kbd>`).join('')}</span></li>`).join('');
-      body = `<div class="rl-col wide">${wordmark('sm')}<div class="rl-main"><h1 class="rl-title"><small>Redline</small>Controls</h1><ul class="rl-keys">${li}</ul></div>
-        <div class="rl-hints rl-hintbar">${hint('Esc', 'Back')}</div></div>`;
-    }
-    this.screen.innerHTML = body;
-    if (v === 'settings') {
-      const lis = this.screen.querySelectorAll<HTMLElement>('.rl-set');
-      this.rows.forEach((r, i) => { r.el = lis[i]; if (r.t !== 'back') this.buildControl(r); });
-    }
-    this.updateSel();
-  }
-
-  private buildControl(r: Row): void {
-    const ctl = r.el!.querySelector('.ctl') as HTMLElement;
-    const key = r.key as keyof Settings;
-    if (r.t === 'seg') {
-      ctl.innerHTML = `<span class="seg">${r.opts!.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('')}</span>`;
-      ctl.querySelectorAll<HTMLElement>('button').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); this.setVal(key, b.dataset.v!); }));
-    } else if (r.t === 'range') {
-      ctl.innerHTML = `<input type="range" tabindex="-1" min="${r.min}" max="${r.max}" step="${r.step}"><span class="rv num"></span>`;
-      const inp = ctl.querySelector('input') as HTMLInputElement;
-      inp.addEventListener('input', () => this.setVal(key, parseFloat(inp.value), true));
-      inp.addEventListener('pointerup', () => inp.blur());
-    } else {
-      ctl.innerHTML = '<span class="sw"></span>';
-    }
-    this.refreshRow(r);
-  }
-
-  private refreshRow(r: Row): void {
-    if (!r.el || r.t === 'back') return;
-    const val = (this.settings as unknown as Record<string, unknown>)[r.key as string];
-    const ctl = r.el.querySelector('.ctl') as HTMLElement;
-    if (r.t === 'seg') ctl.querySelectorAll<HTMLElement>('button').forEach((b) => b.classList.toggle('on', b.dataset.v === val));
-    else if (r.t === 'toggle') (ctl.querySelector('.sw') as HTMLElement).classList.toggle('on', !!val);
-    else {
-      const inp = ctl.querySelector('input') as HTMLInputElement;
-      const n = val as number;
-      inp.value = String(n);
-      inp.style.setProperty('--p', ((n - r.min!) / (r.max! - r.min!)) * 100 + '%');
-      (ctl.querySelector('.rv') as HTMLElement).textContent = r.fmt!(n);
-    }
-  }
-
-  private setVal(key: keyof Settings, v: unknown, debounce = false): void {
-    (this.settings as unknown as Record<string, unknown>)[key as string] = v;
-    const r = this.rows.find((x) => x.key === key);
-    if (r) this.refreshRow(r);
-    if (key === 'units') this.h.unit.textContent = v === 'mph' ? 'mph' : 'km/h';
-    window.clearTimeout(this.emitTimer); this.emitTimer = 0;
-    if (debounce) this.emitTimer = window.setTimeout(() => this.flush(), 150); else this.flush();
-  }
-  private flush(): void {
-    window.clearTimeout(this.emitTimer); this.emitTimer = 0;
-    this.emit({ type: 'settings', settings: { ...this.settings } });
-  }
-
-  private adjust(r: Row, dir: number): void {
-    const key = r.key as keyof Settings;
-    const cur = (this.settings as unknown as Record<string, unknown>)[key as string];
-    if (r.t === 'seg') {
-      const i = r.opts!.findIndex(([v]) => v === cur);
-      const n = Math.max(0, Math.min(r.opts!.length - 1, i + dir));
-      if (n !== i) this.setVal(key, r.opts![n][0]);
-    } else if (r.t === 'toggle') this.setVal(key, !cur);
-    else if (r.t === 'range') {
-      const step = r.step!;
-      let n = (cur as number) + dir * step;
-      n = Math.max(r.min!, Math.min(r.max!, Math.round(n / step) * step));
-      this.setVal(key, +n.toFixed(4), true);
-    }
-  }
-
-  private updateSel(): void {
-    const els = this.screen.querySelectorAll<HTMLElement>('[data-i]');
-    els.forEach((e) => e.classList.toggle('sel', Number(e.dataset.i) === this.sel));
-    els[this.sel]?.scrollIntoView({ block: 'nearest' });
-  }
-
-  private count(): number { return this.view === 'settings' ? this.rows.length : this.view === 'list' ? this.items.length : 0; }
-  private move(d: number): void {
-    const n = this.count(); if (!n) return;
-    let i = this.sel;
-    for (let k = 0; k < n; k++) { i = (i + d + n) % n; if (!(this.view === 'list' && this.items[i].disabled)) break; }
-    this.sel = i; this.updateSel();
-  }
-
-  private activate(i: number): void {
-    if (this.view === 'settings') {
-      const r = this.rows[i];
-      if (!r) return;
-      if (r.t === 'back') this.go('list', 3);
-      else if (r.t === 'toggle') this.adjust(r, 1);
-      else if (r.t === 'seg') {
-        const cur = (this.settings as unknown as Record<string, unknown>)[r.key as string];
-        const idx = r.opts!.findIndex(([v]) => v === cur);
-        this.setVal(r.key as keyof Settings, r.opts![(idx + 1) % r.opts!.length][0]);
-      }
-      return;
-    }
-    const it = this.items[i]; if (!it) return;
-    if (it.disabled) { this.toast('More cars soon'); return; }
-    switch (it.id) {
-      case 'hotlap': this.emit({ type: 'start', mode: 'hotlap' }); break;
-      case 'free': this.emit({ type: 'start', mode: 'free' }); break;
-      case 'resume': this.emit({ type: 'resume' }); break;
-      case 'restart': this.emit({ type: 'restart' }); break;
-      case 'quit': this.emit({ type: 'quit' }); break;
-      case 'settings': this.go('settings', 0); break;
-      case 'controls': this.go('controls', 0); break;
-      case 'camera': {
-        const next = CAMS[(CAMS.indexOf(this.settings.camera) + 1) % CAMS.length];
-        this.settings.camera = next;
-        const v = this.screen.querySelector<HTMLElement>(`[data-i="${i}"] .val`);
-        if (v) v.textContent = CAM_NAME[next];
-        this.emit({ type: 'camera', mode: next });
-        break;
-      }
-    }
-  }
-
-  private go(v: View, sel: number): void { this.view = v; this.sel = sel; this.render(); }
-
-  private onClick(e: MouseEvent): void {
-    const li = (e.target as HTMLElement).closest<HTMLElement>('[data-i]'); if (!li) return;
-    const i = Number(li.dataset.i); this.sel = i; this.updateSel();
-    if ((e.target as HTMLElement).closest('input,button')) return;
-    this.activate(i);
-  }
-  private onHover(e: PointerEvent): void {
-    const li = (e.target as HTMLElement).closest<HTMLElement>('[data-i]'); if (!li) return;
-    const i = Number(li.dataset.i);
-    if (i !== this.sel && !(this.view === 'list' && this.items[i]?.disabled && false)) { this.sel = i; this.updateSel(); }
-  }
-
-  private onKey(e: KeyboardEvent): void {
-    if (!this.mode || !this.screen.classList.contains('on')) return;
-    const eat = () => { e.preventDefault(); e.stopImmediatePropagation(); };
-    switch (e.key) {
-      case 'Escape':
-        // sub-panels: consume so main's Escape toggle does not also fire. Pause/menu list: leave to main.
-        if (this.view !== 'list') { eat(); if (!e.repeat) this.go('list', this.view === 'settings' ? 3 : 4); }
-        return;
-      case 'ArrowUp': eat(); this.move(-1); return;
-      case 'ArrowDown': eat(); this.move(1); return;
-      case 'ArrowLeft': case 'ArrowRight':
-        eat();
-        if (this.view === 'settings') { const r = this.rows[this.sel]; if (r && r.t !== 'back') this.adjust(r, e.key === 'ArrowLeft' ? -1 : 1); }
-        return;
-      case 'Enter': case ' ':
-        eat(); if (!e.repeat) this.activate(this.sel); return;
-    }
   }
 
   // ------------------------------------------------------------ HUD
@@ -470,7 +261,7 @@ export class UI {
     this.setText('spd', String(Math.round(t.speed * (mph ? 2.236936 : 3.6))));
     this.setText('unit', mph ? 'mph' : 'km/h');
     this.setText('gear', t.gear < 0 ? 'R' : t.gear === 0 ? 'N' : String(t.gear));
-    this.setCls('abs', t.absActive ? 'on' : ''); this.setCls('tc', t.tcActive ? 'on' : '');
+    this.setCls('abs', t.absActive ? 'on' : ''); this.setCls('tc', t.tcActive ? 'on' : ''); this.setCls('pit', t.pitLimiter ? 'pitl on' : 'pitl');
 
     if (this.track) {
       const sec = this.track.sectionAt(t.s);

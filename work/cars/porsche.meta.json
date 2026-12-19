@@ -1,0 +1,79 @@
+{
+ "wheels": {
+  "fl": {
+   "pos": [
+    -0.8374,
+    0.3523,
+    -1.2583
+   ],
+   "tyreRadius": 0.3405,
+   "tyreWidth": 0.334
+  },
+  "fr": {
+   "pos": [
+    0.8447,
+    0.3522,
+    -1.2584
+   ],
+   "tyreRadius": 0.3405,
+   "tyreWidth": 0.334
+  },
+  "rl": {
+   "pos": [
+    -0.8308,
+    0.3522,
+    1.2583
+   ],
+   "tyreRadius": 0.3522,
+   "tyreWidth": 0.3542
+  },
+  "rr": {
+   "pos": [
+    0.8234,
+    0.3523,
+    1.2584
+   ],
+   "tyreRadius": 0.3522,
+   "tyreWidth": 0.3542
+  }
+ },
+ "length": 4.774,
+ "width": 2.076,
+ "height": 1.247,
+ "noseZ": -2.342,
+ "tailZ": 2.432,
+ "wheelbase": 2.517,
+ "paintMaterial": "paint",
+ "glassMaterial": "glass",
+ "interiorNodes": [
+  "interior"
+ ],
+ "triangles": 105427,
+ "glassTop": 1.156,
+ "eye": [
+  -0.36,
+  0.996,
+  -0.038
+ ],
+ "bonnetEye": [
+  0.0,
+  0.893,
+  -1.192
+ ],
+ "license": {
+  "title": "2024 Porsche 992 GT3 R",
+  "author": "Dave Love (Tyler_Dave)",
+  "authorUrl": "https://sketchfab.com/Tyler_Dave",
+  "license": "CC BY 4.0",
+  "source": "https://sketchfab.com/3d-models/2024-porsche-992-gt3-r-b76c9b2ae2d548c3869426eac4ab8a19"
+ },
+ "notes": [],
+ "paintBBox": [
+  -1.026,
+  -2.432,
+  0.051,
+  1.023,
+  2.342,
+  1.247
+ ]
+}

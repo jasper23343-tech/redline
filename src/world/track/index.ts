@@ -4,6 +4,8 @@ import { budget, type Settings } from '../../core/settings';
 import { TrackModel } from './model';
 import { createTrackTextures } from './textures';
 import { createMaterials } from './materials';
+import { buildPitDressing, buildPitLaneGeometry } from './pit';
+import { TrackLamps } from './lamps';
 import { buildRoadGeometry } from './road';
 import { buildKerbGeometry, buildVergeGeometry, computeVergeNormals } from './verge';
 import { buildPosts, buildRailGeometry } from './barriers';
@@ -66,7 +68,7 @@ export async function buildTrack(ctx: WorldContext): Promise<TrackWorld> {
     mats.uniforms.uDecalRect.value[i].copy(d.rect);
     mats.uniforms.uDecalUv.value[i].copy(d.uv);
   });
-  progress('Laying the Nordschleife', 0.12);
+  progress('Laying the circuit', 0.12);
   await yieldFrame();
 
   const root = new THREE.Group();
@@ -94,7 +96,7 @@ export async function buildTrack(ctx: WorldContext): Promise<TrackWorld> {
     if (posts) { posts.name = 'armco-posts'; view.posts = posts; g.add(posts); }
 
     if (c.index % 6 === 5) {
-      progress('Laying the Nordschleife', 0.12 + 0.55 * (c.index / model.chunks.length));
+      progress('Laying the circuit', 0.12 + 0.55 * (c.index / model.chunks.length));
       await yieldFrame();
     }
   }
@@ -107,6 +109,9 @@ export async function buildTrack(ctx: WorldContext): Promise<TrackWorld> {
   mats.signs.map = buildFurniture(renderer, model, parts);
   mats.signs.needsUpdate = true;
   buildCatchFences(model, parts);
+  buildPitDressing(model, parts);
+  const pitGeo = buildPitLaneGeometry(model);
+  if (pitGeo) chunkGroups[model.chunkIndexOf(0)].add(makeMesh(pitGeo, mats.road, { name: 'pit-lane' }));
   for (const [ci, p] of parts.entries()) {
     const g = chunkGroups[ci], view = views[ci];
     // bridges stay visible at any range (frustum-culled); small props only nearby
@@ -142,6 +147,9 @@ export async function buildTrack(ctx: WorldContext): Promise<TrackWorld> {
   let currentQuality = ctx.settings.quality;
   applyGrass(ctx.settings);
 
+  const lamps = new TrackLamps(model);
+  root.add(lamps.group);
+
   scene.add(root);
   progress('Track ready', 1);
 
@@ -160,6 +168,7 @@ export async function buildTrack(ctx: WorldContext): Promise<TrackWorld> {
       }
       grass.update(focus);
       veg?.update(focus, camera);
+      lamps.update(camera, focus);
     },
     applySettings(s: Settings) {
       applyGrass(s);

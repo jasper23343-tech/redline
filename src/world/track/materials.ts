@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LAMP_SLOTS, lampUniforms, weatherUniforms } from '../../gfx/state';
 import { PALETTE } from '../../core/palette';
 import type { TrackTextures } from './textures';
 import { dummyArray, type PhotoLayerSet, type TrackPhotos } from './photo';
@@ -8,6 +9,17 @@ export const MAX_DECALS = 8;
 /** uniforms shared by every trackside material (one object, referenced from each program) */
 export interface SharedUniforms {
   uTime: { value: number };
+  uWet: { value: number };
+  uPuddle: { value: number };
+  uMirror: { value: THREE.Texture | null };
+  uMirrorMat: { value: THREE.Matrix4 };
+  uMirrorOn: { value: number };
+  uPuddleDebug: { value: number };
+  uCarPos: { value: THREE.Vector4 };
+  uCarLight: { value: number };
+  uLampPos: { value: THREE.Vector4[] };
+  uLampCol: { value: THREE.Color };
+  uLampDown: { value: THREE.Vector3 };
   uTrackLen: { value: number };
   uSheen: { value: number };
   uGrassDist: { value: number };
@@ -631,13 +643,106 @@ const CONC_NORMAL_PHOTO = /* glsl */`
 }
 `;
 
+// ------------------------------------------------------------------ standing water + planar reflection (road only)
+
+const PUDDLE_PARS = /* glsl */`
+uniform float uPuddle, uMirrorOn, uPuddleDebug, uCarLight;
+uniform sampler2D uMirror;
+uniform mat4 uMirrorMat;
+uniform vec4 uCarPos;
+varying vec3 vRlW;
+`;
+
+// after the asphalt: where water stands. Broad + fine macro noise in world space; the crown sheds water
+// toward the edges, the rubbered wheel tracks squeeze it out
+const ROAD_PUDDLE = /* glsl */`
+float rlPud = 0.0;
+if (uPuddle > 0.001) {
+  vec2 pw = vRlW.xz;
+  float pmask = texture2D(tMacro, pw * 0.085).r * 0.62 + texture2D(tMacro, pw * 0.29 + 0.37).g * 0.38;
+  float edge = smoothstep(0.35, 0.95, at / max(hw, 0.5));
+  float wheel = 1.0 - exp(-pow(abs(abs(tt - lineT) - 0.82) / 0.45, 2.0));
+  pmask += 0.07 * edge - 0.08 * (1.0 - wheel) * rubAmt;
+  // coverage grows with the rain: a few at 0.5, many in a storm
+  float pthr = mix(0.72, 0.62, uPuddle);
+  rlPud = smoothstep(pthr, pthr + 0.05, pmask) * min(1.0, 1.5 * uPuddle);
+}
+`;
+
+// in a puddle the water is a near-perfect mirror over darker, soaked asphalt
+const ROAD_PUDDLE_ROUGH = /* glsl */`
+roughnessFactor = mix(roughnessFactor, 0.03, rlPud);
+diffuseColor.rgb *= 1.0 - 0.3 * rlPud;`;
+
+// before output: the mirrored scenery, strongest in the puddles and at grazing angles, faded with distance
+// (one plane under the car only fits the road nearby) and at the capture's borders
+const ROAD_MIRROR = /* glsl */`
+{
+  // the car is not in the capture: no sky in the water right under and around it, and in the wet its tail lights streak
+  vec2 cd = vRlW.xz - uCarPos.xy;
+  vec2 crel = vec2(dot(cd, vec2(-uCarPos.w, uCarPos.z)), dot(cd, uCarPos.zw));
+  vec2 cl = abs(crel);
+  float foot = 1.0 - smoothstep(0.0, 0.9, length(max(cl - vec2(0.95, 2.25), vec2(0.0))));
+  vec3 rlRefl = vec3(0.0);
+  if (uMirrorOn > 0.5 && uPuddle > 0.001) {
+    vec4 rp = uMirrorMat * vec4(vRlW, 1.0);
+    if (rp.w > 0.05) {
+      vec2 proj = rp.xy / rp.w * 0.5 + 0.5;
+      vec2 rip = texture2D(tMacro, vRlW.xz * 0.9).ba - 0.5;
+      vec2 uvR = proj + (rip * 0.044 + vec2(0.0, 0.007 * (rlPud - 0.5))) * (1.0 - rlPud * 0.8);
+      rlRefl = min(texture2D(uMirror, clamp(uvR, 0.003, 0.997)).rgb, vec3(2.0));
+      vec2 ed = min(proj, 1.0 - proj);
+      float fade = (1.0 - smoothstep(18.0, 52.0, length(vViewPosition))) * smoothstep(0.0, 0.05, min(ed.x, ed.y));
+      float glancing = pow(1.0 - max(0.0, dot(normal, normalize(vViewPosition))), 2.0);
+      float strength = uWet * fade * (0.036 * uPuddle + 0.25 * rlPud + 0.097 * glancing * uPuddle) * (1.0 - foot);
+      outgoingLight = mix(outgoingLight, rlRefl, strength);
+    }
+  }
+  float tail = exp(-abs(cl.x - 0.68) * 9.0 - abs(crel.y + 2.75) * 1.1);
+  outgoingLight += vec3(0.09, 0.003, 0.0008) * tail * uWet * uCarLight * (0.35 + rlPud);
+  if (uPuddleDebug > 0.5) outgoingLight = uPuddleDebug < 1.5 ? vec3(rlPud) : rlRefl;
+}
+`;
+
 // ------------------------------------------------------------------ factory
 
+// wet surface: a water film darkens the albedo and leaves a near-mirror top coat (the sky shows in it)
+const WET_GLSL = `
+roughnessFactor = mix(roughnessFactor, 0.06 + 0.22 * roughnessFactor, uWet);
+diffuseColor.rgb *= 1.0 - 0.42 * uWet;`;
+
+// track floodlights (lamps.ts): the nearest masts as downward floods through the material's own BRDF,
+// so a wet road shows their highlights; skipped by day (uLampCol = 0)
+const LAMP_PARS = `
+uniform vec4 uLampPos[${LAMP_SLOTS}];
+uniform vec3 uLampCol;
+uniform vec3 uLampDown;`;
+const LAMP_LIGHT = `
+if ( uLampCol.r > 0.0 ) {
+  IncidentLight lampL;
+  lampL.visible = true;
+  for ( int li = 0; li < ${LAMP_SLOTS}; li ++ ) {
+    vec4 lp = uLampPos[ li ];
+    vec3 Ld = lp.xyz - geometryPosition;
+    float d2 = dot( Ld, Ld );
+    if ( lp.w < 0.5 || d2 > 1764.0 ) continue;
+    float dl = sqrt( d2 );
+    lampL.direction = Ld / dl;
+    float cone = smoothstep( 0.22, 0.78, dot( - lampL.direction, uLampDown ) );
+    float win = 1.0 - d2 / 1764.0;
+    lampL.color = uLampCol * ( cone * win * win / max( d2, 4.0 ) );
+    RE_Direct( lampL, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+  }
+}`;
+
 function inject(mat: THREE.MeshStandardMaterial, key: string, U: SharedUniforms,
-  edit: (s: { vertexShader: string; fragmentShader: string; uniforms: Record<string, THREE.IUniform> }) => void) {
+  edit: (s: { vertexShader: string; fragmentShader: string; uniforms: Record<string, THREE.IUniform> }) => void, lamps = true) {
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, U);
     edit(shader);
+    if (lamps) shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\n' + LAMP_PARS)
+      .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + LAMP_LIGHT);
   };
   mat.customProgramCacheKey = () => 'redline-track-' + key;
 }
@@ -650,6 +755,17 @@ export function createMaterials(tex: TrackTextures, trackLength: number, photos?
   const info = (set: PhotoLayerSet | null, n: number) => set ? set.info : Array.from({ length: n }, () => new THREE.Vector4(0.1, 0.1, 0.1, 0.5));
   const U: SharedUniforms = {
     uTime: { value: 0 },
+    uWet: weatherUniforms.uWet,
+    uPuddle: weatherUniforms.uPuddle,
+    uMirror: weatherUniforms.uMirror,
+    uMirrorMat: weatherUniforms.uMirrorMat,
+    uMirrorOn: weatherUniforms.uMirrorOn,
+    uPuddleDebug: weatherUniforms.uPuddleDebug,
+    uCarPos: weatherUniforms.uCarPos,
+    uCarLight: weatherUniforms.uCarLight,
+    uLampPos: lampUniforms.uLampPos,
+    uLampCol: lampUniforms.uLampCol,
+    uLampDown: lampUniforms.uLampDown,
     uTrackLen: { value: trackLength },
     uSheen: { value: 0.9 },
     uGrassDist: { value: 120 },
@@ -685,12 +801,15 @@ export function createMaterials(tex: TrackTextures, trackLength: number, photos?
   inject(road, 'road' + H, U, (sh) => {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\n' + ROAD_VERT_PARS)
-      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvRoad = uv; vTrack = aTrack; vTrack2 = aTrack2;');
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvRoad = uv; vTrack = aTrack; vTrack2 = aTrack2;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vRlW;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvRlW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + ROAD_FRAG_PARS + (hard ? HARD_PARS + GLSL_PATCH_LAYER : ''))
-      .replace('#include <map_fragment>', ROAD_PRE + (hard ? ROAD_BASE_PHOTO : ROAD_BASE_PROC) + ROAD_REST)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rlRough;')
-      .replace('#include <normal_fragment_maps>', hard ? ROAD_NORMAL_PHOTO : ROAD_FRAG_NORMAL);
+      .replace('#include <common>', '#include <common>\nuniform float uWet;\n' + PUDDLE_PARS + ROAD_FRAG_PARS + (hard ? HARD_PARS + GLSL_PATCH_LAYER : ''))
+      .replace('#include <map_fragment>', ROAD_PRE + (hard ? ROAD_BASE_PHOTO : ROAD_BASE_PROC) + ROAD_REST + ROAD_PUDDLE)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rlRough;' + WET_GLSL + ROAD_PUDDLE_ROUGH)
+      .replace('#include <normal_fragment_maps>', hard ? ROAD_NORMAL_PHOTO : ROAD_FRAG_NORMAL)
+      .replace('#include <opaque_fragment>', ROAD_MIRROR + '#include <opaque_fragment>');
   });
 
   // ---- kerbs
@@ -704,10 +823,10 @@ export function createMaterials(tex: TrackTextures, trackLength: number, photos?
       .replace('#include <common>', '#include <common>\nvarying vec2 vKerb;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvKerb = uv;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D tDetail; uniform sampler2D tMacro; varying vec2 vKerb;\n' +
+      .replace('#include <common>', '#include <common>\nuniform float uWet; uniform sampler2D tDetail; uniform sampler2D tMacro; varying vec2 vKerb;\n' +
         GLSL_COMMON + (hard ? HARD_PARS : ''))
       .replace('#include <map_fragment>', (hard ? KERB_TEX_PHOTO : KERB_TEX_PROC) + KERB_REST)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = kRough;');
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = kRough;' + WET_GLSL);
     if (hard) sh.fragmentShader = sh.fragmentShader
       .replace('#include <normal_fragment_maps>', 'normal = normalize(tbn * normalize(vec3(kNxy * 0.6, 1.0)));');
   });
@@ -825,7 +944,7 @@ export function createMaterials(tex: TrackTextures, trackLength: number, photos?
 #endif
 }`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(vNormal);');
-  });
+  }, false);
 
   const all = [road, kerb, verge, rail, post, metal, concrete, structure, signs, fence, grass];
   return { uniforms: U, road, kerb, verge, rail, post, metal, concrete, structure, signs, fence, grass, all };

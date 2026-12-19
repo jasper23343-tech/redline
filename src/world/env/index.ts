@@ -3,6 +3,9 @@ import type { Updatable, WorldContext } from '../../core/types';
 import { aaMode, budget, type Settings } from '../../core/settings';
 import { installAtmosphere } from '../../gfx/Atmosphere';
 import { SunLighting } from '../../gfx/Lighting';
+import { lightState, RIG_LIGHTS, weatherUniforms } from '../../gfx/state';
+import { Lightning, RainFx, Thunder, WEATHER } from '../../gfx/Weather';
+import { RoadMirror, tagReflective } from '../../gfx/Mirror';
 import { analyzeHdri } from '../../gfx/Hdri';
 import { getNoiseTexture } from '../../gfx/noise';
 import { loadHDR, loadManifest } from './assets';
@@ -20,6 +23,8 @@ export interface Environment extends Updatable {
   heightAt(x: number, z: number): number;
   sun: THREE.DirectionalLight;
   applySettings(s: Settings): void;
+  /** hour of day (4..21) for the sun, sky and exposure; a mode's clock, apart from the time-of-day setting */
+  setTime(hour: number): void;
 }
 
 /** a failed optional asset load resolves to the fallback instead of failing the world */
@@ -47,7 +52,7 @@ export async function buildEnvironment(ctx: WorldContext): Promise<Environment> 
   const impP = man ? safe('impostors', loadImpostors(man, aniso, impScale), null) : Promise.resolve(null);
   const hdriName = 'kloppenheim_06_puresky';
   const hdrP = man?.hdris[hdriName] ? safe('hdri', loadHDR(man.hdris[hdriName]), null) : Promise.resolve(null);
-  const bldP = man ? safe('building photo', loadBuildingPhoto(man, aniso), null) : Promise.resolve(null);
+  const bldP = man ? safe('building photo', loadBuildingPhoto(man, low ? 256 : 512, aniso), null) : Promise.resolve(null);
   const dressP = man ? safe('dressing', loadDressingModels(man), []) : Promise.resolve([]);
   const data = await loadEnvData(ctx.dataBase);
   const { hf, lc } = data;
@@ -119,7 +124,76 @@ export async function buildEnvironment(ctx: WorldContext): Promise<Environment> 
   ctx.scene.add(roads.group);
   lap('roads');
 
-  const env: Environment & { stats: Record<string, unknown> } = {
+  const rain = new RainFx();
+  ctx.scene.add(rain.mesh);
+  let rainAmount = 0;
+  /** after any change of light: drops take the haze's brightness so they are not lit in a dark sky */
+  let weather = WEATHER[ctx.settings.weather] ?? WEATHER.clear;
+  const relightRain = () => rain.set(rainAmount, lighting.fog.color, weather.wind);
+
+  // ---- storm: lightning flashes the deck, the fill and the exposure; thunder rolls in after
+  const lightning = new Lightning();
+  ctx.scene.add(lightning.light, lightning.light.target);
+  const thunder = new Thunder();
+  lightning.onStrike = (d) => thunder.strike(d);
+  let flashing = false;
+
+  // ---- puddle reflections: one planar capture of the scenery (not the road, the car or the rain)
+  const mirror = new RoadMirror();
+  for (const o of [lighting.sky.mesh, lighting.sun, lighting.hemi, lightning.light, forest.group, buildings.group, terrain.group]) tagReflective(o);
+  const TRACK_PROPS = new Set(['track-structure', 'track-concrete', 'track-armco', 'track-armco-post', 'track-catch-fence', 'track-metal', 'track-signs', 'track-verge', 'track-vegetation', 'track-lamps', 'dressing']);
+  let tagClock = 0;
+  const retag = () => ctx.scene.traverse((o) => { if (TRACK_PROPS.has(o.name)) tagReflective(o); });
+  const track = ctx.track;
+  let hint = -1;
+  const mPoint = new THREE.Vector3(), mFrame = track.frameAt(0);
+
+  // headlights: auto turns them on from dusk, in the rain and in thick fog
+  let headMode: Settings['headlights'] = ctx.settings.headlights;
+  const relight = () => {
+    relightRain();
+    const auto = lighting.darkness > 0.04 || weather.rain > 0 || weather.fog >= 4 ? 1 : 0;
+    lightState.head = headMode === 'on' ? 1 : headMode === 'off' ? 0 : auto;
+    // beams by day light little next to the sky
+    lightState.beam = lightState.head * (0.06 + 0.94 * lighting.darkness);
+    lightState.rig = lightState.head > 0 || lighting.darkness > 0;
+  };
+
+  // compile every material for the other night-rig state in the background, so the lights coming on at dusk
+  // (or going off) mid-session never stall a frame on shader compiles
+  let prewarm: 'todo' | 'busy' | 'done' = 'todo';
+  const prewarmRig = (camera: THREE.Camera) => {
+    prewarm = 'busy';
+    const rig: THREE.Object3D[] = [];
+    ctx.scene.traverse((o) => { if ((o as THREE.Light).isLight && RIG_LIGHTS.has(o.name)) rig.push(o); });
+    const was = rig.map((o) => o.visible);
+    for (const o of rig) o.visible = !lightState.rig;
+    const done = ctx.renderer.compileAsync(ctx.scene, camera); // gathers lights and programs synchronously
+    rig.forEach((o, i) => { o.visible = was[i]; });
+    done.catch(() => undefined).finally(() => { prewarm = 'done'; });
+  };
+
+  const applyWeather = (s: Settings) => {
+    headMode = s.headlights;
+    weather = WEATHER[s.weather] ?? WEATHER.clear;
+    lighting.setWeather(weather);
+    weatherUniforms.uWet.value = weather.wet;
+    weatherUniforms.uPuddle.value = weather.puddle;
+    rainAmount = weather.rain * (s.quality === 'low' ? 0.5 : 1);
+    lightning.rate = weather.lightning;
+    thunder.volume = s.volume * 0.9;
+    const refl = s.quality === 'low' && s.reflections === 'high' ? 'low' : s.reflections;
+    mirror.enabled = refl !== 'off' && weather.puddle > 0;
+    mirror.every = refl === 'low' ? 2 : 1;
+    if (refl === 'low') mirror.setSize(480, 270); else mirror.setSize(640, 360);
+    mirror.invalidate();
+    if (mirror.enabled) { retag(); tagClock = 0; }
+  };
+  applyWeather(ctx.settings);
+  lighting.setTime(ctx.settings.timeOfDay);
+  relight();
+
+  const env: Environment & { stats: Record<string, unknown>; mirror: RoadMirror; lightning: Lightning; lighting: SunLighting } = {
     sun: lighting.sun,
     heightAt: (x, z) => hf.heightAt(x, z),
     applySettings(s: Settings) {
@@ -131,14 +205,34 @@ export async function buildEnvironment(ctx: WorldContext): Promise<Environment> 
       dressing?.setRange(range, lod0, s.shadows && s.quality !== 'low');
       dressing?.setMSAA(aaMode() === 'msaa');
       lighting.setShadows(s.shadows, b.shadowMap, b.shadowRange);
+      applyWeather(s);
       lighting.setTime(s.timeOfDay);
+      relight();
+    },
+    setTime(hour: number) {
+      lighting.setTime(hour);
+      relight();
     },
     update(dt, camera, focus) {
       terrain.update(camera);
       forest.update(dt, camera);
       dressing?.update(dt, camera);
       lighting.update(dt, camera, focus);
+      rain.update(dt, camera);
+      lightning.update(dt, focus);
+      if (prewarm === 'todo') { prewarm = 'busy'; setTimeout(() => prewarmRig(camera), 1500); } // after the first frames, with the car loaded
+      if (lightning.level > 0 || flashing) { lighting.setFlash(lightning.level); flashing = lightning.level > 0; }
+      if (mirror.enabled) {
+        // the road plane under the focus (the car): surface point and normal from the track, not the body
+        if ((tagClock -= dt) <= 0) { retag(); tagClock = 4; }
+        const p = track.project(focus.x, focus.z, hint);
+        hint = p.i;
+        track.frameAt(p.s, mFrame);
+        track.worldPoint(p.s, p.t, mPoint);
+        mirror.capture(ctx.renderer, ctx.scene, camera, mPoint, mFrame.up);
+      } else weatherUniforms.uMirrorOn.value = 0;
     },
+    mirror, lightning, lighting,
     stats: {
       assets: { manifest: !!man, groundPhoto: !!photo, hdri: !!hdr, forest: forest.mode, dressingModels: dressModels.length },
       trees: forest.instanceCount,

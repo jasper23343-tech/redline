@@ -8,8 +8,18 @@ import { buildEnvironment } from './world/env';
 import { PostFX } from './gfx/Post';
 import { PlayerCar, KeyboardInput, CarAudio } from './car';
 import { UI } from './ui';
+import { FrontEnd, type Screen } from './ui/front';
 import { LapTimer } from './game/LapTimer';
 import { RacingLine } from './game/RacingLine';
+import { Ghost } from './game/Ghost';
+import { Session } from './game/Session';
+import { applyDriftSetup, applySetup, loadSetup, saveSetup } from './game/Setup';
+import { loadProfile } from './game/Profile';
+import { modeById, type ModeId } from './game/modes';
+import { WEATHER } from './gfx/Weather';
+import { lightState } from './gfx/state';
+import { circuitDataBase, saveCircuit, selectedCircuit } from './world/circuits';
+import { carById, recordKey, saveCar, selectedCar, type CarId } from './car/cars';
 
 /*
  * Integration layer (owned by the lead). Module contracts:
@@ -17,15 +27,18 @@ import { RacingLine } from './game/RacingLine';
  *   buildTrack(ctx)       -> TrackWorld    (src/world/track) road, kerbs, verge, armco, bridges, signs, grass
  *   new PostFX(...)                        (src/gfx/Post.ts) composer: bloom, tonemap, grade, AA
  *   PlayerCar / KeyboardInput / CarAudio   (src/car)         physics, model, cockpit, camera rig, sound
- *   UI                                     (src/ui)          loading, menus, HUD, minimap, settings
- *   LapTimer                               (src/game)        lap / sector timing
+ *   UI / FrontEnd                          (src/ui)          loading + HUD + minimap / menus, garage, pause, results
+ *   LapTimer, Session, Ghost, Setup        (src/game)        lap timing, mode rules and scoring, best-lap ghost, car setup
  */
 
-type State = 'loading' | 'menu' | 'driving' | 'paused';
+type State = 'loading' | 'menu' | 'driving' | 'paused' | 'results';
 
 async function main() {
   const settings: Settings = loadSettings();
-  const dataBase = import.meta.env.BASE_URL + 'data/nordschleife/';
+  const circuit = selectedCircuit();
+  const carChoice = selectedCar();
+  const dataBase = circuitDataBase(circuit);
+  document.title = `Apex Circuit · ${circuit.short}`;
 
   const root = document.getElementById('app')!;
   const canvas = document.createElement('canvas');
@@ -48,7 +61,7 @@ async function main() {
 
   const ui = new UI({ root, settings });
   const progress = (label: string, frac: number) => ui.setLoading(label, frac);
-  progress('Reading the Nordschleife', 0.02);
+  progress(`Reading ${circuit.title}`, 0.02);
 
   const track = await TrackData.load(dataBase);
   ui.setTrack(track);
@@ -58,18 +71,21 @@ async function main() {
   ctx.terrainHeight = (x, z) => env.heightAt(x, z);
   const trackWorld = await buildTrack(ctx);
   progress('Preparing the car', 0.9);
-  const car = new PlayerCar(ctx);
+  const car = new PlayerCar(ctx, carChoice);
   await car.load();
   const post = new PostFX(renderer, scene, camera, settings);
   post.setMotionBody(car.object);
+  car.compileTarget = () => post.sceneTarget;
   const input = new KeyboardInput();
-  const audio = new CarAudio();
+  const audio = new CarAudio(carChoice.spec);
   audio.setVolume(settings.volume);
-  const timer = new LapTimer(track);
+  // best laps, ghosts and mode records are kept per car and circuit
+  let records = recordKey(track.name, carChoice.id);
+  let timer = new LapTimer(track, records);
   const racingLine = new RacingLine(track);
   scene.add(racingLine.mesh);
 
-  const START_S = track.length - 60; // grid slot just before the line on the T13 straight
+  const START_S = track.length - 60; // grid slot just before the start line
   car.reset(START_S);
   progress('Warming up', 1);
 
@@ -96,7 +112,18 @@ async function main() {
       for (const r of restore) r();
     }
   }
-  ui.showMenu();
+  const setup = loadSetup();
+  const profile = loadProfile();
+  applySetup(car.vehicle, setup);
+  car.vehicle.wetness = WEATHER[settings.weather].wet;
+  let ghost = new Ghost(car.object, records);
+  scene.add(ghost.object);
+  const newSession = () => new Session(track, car.vehicle, car.object, ghost, profile, { setHour: (h) => env.setTime(h) }, records);
+  let session = newSession();
+  const front = new FrontEnd({ root, settings, setup, profile, bestLap: () => timer.state.best, circuit, car: carChoice });
+  let menuScreen: Screen = 'play';
+  let xpAtStart = profile.xp;
+  front.showMenu();
 
   const applySettings = (s: Settings) => {
     Object.assign(settings, s);
@@ -105,43 +132,116 @@ async function main() {
     dyn.max = maxDpr(); dyn.step = 0; renderer.setPixelRatio(dynScale());
     camera.fov = settings.fov; camera.updateProjectionMatrix();
     env.applySettings(settings);
+    session.refreshHour();
     trackWorld.applySettings?.(settings);
     car.applySettings(settings);
+    car.vehicle.wetness = WEATHER[settings.weather].wet;
+    if (session.active && session.mode.rules.drift) applyDriftSetup(car.vehicle); // the settings' steering assist stays off in a drift run
+    ui.setSettings(settings);
     audio.setVolume(settings.volume);
     post.applySettings(settings);
     post.setSize(window.innerWidth, window.innerHeight);
   };
 
-  ui.onEvent((e) => {
+  const drive = () => { state = 'driving'; input.enabled = true; front.hide(); ui.setHudVisible(true); audio.resume(); audio.setMuted(false); };
+  const pause = () => { state = 'paused'; input.enabled = false; front.showPause(session.mode.title + ' · ' + (session.mode.variants.find((v) => v.id === session.variant)?.label ?? '')); audio.setMuted(true); };
+
+  const startSession = (id: ModeId, variant: string) => {
+    const m = modeById(id);
+    if (!m.playable) return;
+    if (session.active) session.finish();
+    env.setTime(settings.timeOfDay);
+    car.applySettings(settings); // steering assist back, in case the last mode took it away
+    car.reset(START_S); timer.reset();
+    xpAtStart = profile.xp;
+    session.start(m, variant, setup, timer.state);
+    ui.setSession(session);
+    drive();
+  };
+
+  /** back to the menus: bank the session, put the car and the clock back the way the garage and settings have them */
+  const toMenu = () => {
+    if (session.active) session.finish();
+    env.setTime(settings.timeOfDay);
+    applySetup(car.vehicle, setup);
+    car.applySettings(settings);
+    ghost.object.visible = false;
+    ui.setSession(null);
+    state = 'menu'; input.enabled = false; ui.setHudVisible(false); audio.setMuted(true);
+    car.reset(START_S); timer.reset();
+    front.showMenu(menuScreen === 'garage' ? 'garage' : 'play');
+  };
+
+  front.onEvent((e) => {
     switch (e.type) {
-      case 'start':
-        car.reset(START_S); timer.reset();
-        state = 'driving'; input.enabled = true; ui.hideMenu(); ui.setHudVisible(true); audio.resume();
-        break;
-      case 'resume':
-        state = 'driving'; input.enabled = true; ui.hidePause(); audio.setMuted(false);
-        break;
-      case 'restart':
-        car.reset(START_S); timer.reset();
-        state = 'driving'; input.enabled = true; ui.hidePause(); audio.setMuted(false);
-        break;
-      case 'quit':
-        state = 'menu'; input.enabled = false; ui.hidePause(); ui.setHudVisible(false); ui.showMenu(); audio.setMuted(true);
-        car.reset(START_S); timer.reset();
-        break;
-      case 'settings':
-        applySettings(e.settings);
+      case 'start': startSession(e.mode, e.variant); break;
+      case 'resume': if (state === 'paused') drive(); break;
+      case 'restart': if (session.mode) startSession(session.mode.id, session.variant); break;
+      case 'quit': toMenu(); break;
+      case 'settings': applySettings(e.settings); break;
+      case 'setup':
+        Object.assign(setup, e.setup); saveSetup(setup);
+        if (!session.active) applySetup(car.vehicle, setup);
         break;
       case 'camera':
         settings.camera = e.mode; car.setCameraMode(e.mode); saveSettings(settings);
         break;
+      case 'screen': menuScreen = e.screen; break;
+      case 'orbit': orbit.angle -= e.dx * 0.008; orbit.idle = 0; break;
+      case 'circuit': {
+        // a new circuit is a new world: save the pick and load it fresh (drops any ?track= override)
+        saveCircuit(e.id);
+        location.replace(location.pathname + location.hash);
+        break;
+      }
+      case 'car': swapCar(e.id); break;
     }
   });
 
+  /**
+   * Another car from the menus, swapped in without a reload: the car's model and physics, the sound's
+   * gearing, and everything kept per car and circuit (best lap, ghost, mode records). Picks made while a
+   * swap is loading collapse into the last one. A ?car= override gives way to the pick, which is saved.
+   */
+  let swapping = false, wanted: CarId | null = null;
+  const swapCar = async (id: CarId) => {
+    wanted = id;
+    if (swapping) return;
+    swapping = true;
+    try {
+      while (wanted && wanted !== car.car.id) {
+        const next = carById(wanted);
+        if (!next) break;
+        if (state !== 'menu') toMenu(); // a pick from the pause menu ends the session first
+        front.setCarLoading(next.id);
+        await car.swap(next);
+        audio.spec = next.spec;
+        records = recordKey(track.name, next.id);
+        timer = new LapTimer(track, records);
+        scene.remove(ghost.object);
+        ghost = new Ghost(car.object, records);
+        scene.add(ghost.object);
+        session = newSession();
+        applySetup(car.vehicle, setup);
+        car.vehicle.wetness = WEATHER[settings.weather].wet;
+        car.reset(START_S);
+        saveCar(next.id);
+        const u = new URL(location.href);
+        if (u.searchParams.has('car')) { u.searchParams.delete('car'); history.replaceState(history.state, '', u.href); }
+      }
+    } catch (err) {
+      console.error('[car] swap failed', err);
+    } finally {
+      swapping = false;
+      wanted = null;
+      front.setCar(car.car);
+    }
+  };
+
   input.onAction((a) => {
     if (a === 'pause') {
-      if (state === 'driving') { state = 'paused'; input.enabled = false; ui.showPause(); audio.setMuted(true); }
-      else if (state === 'paused') { state = 'driving'; input.enabled = true; ui.hidePause(); audio.setMuted(false); }
+      if (state === 'driving') pause();
+      else if (state === 'paused') drive();
       return;
     }
     if (state !== 'driving') return;
@@ -154,11 +254,26 @@ async function main() {
       car.reset(car.telemetry.s); timer.invalidate('Reset');
     } else if (a === 'hud') {
       ui.toggleHud();
+    } else if (a === 'lights') {
+      settings.headlights = lightState.head > 0 ? 'off' : 'on';
+      env.applySettings(settings); saveSettings(settings);
+      ui.toast(settings.headlights === 'on' ? 'Lights on' : 'Lights off');
     }
   });
-  window.addEventListener('blur', () => {
-    if (state === 'driving') { state = 'paused'; input.enabled = false; ui.showPause(); audio.setMuted(true); }
-  });
+  window.addEventListener('blur', () => { if (state === 'driving') pause(); });
+
+  // ---- garage camera: circles the car parked on the grid, framed left of the setup panel; drag to turn it
+  const orbit = { angle: 0.75, idle: 10 };
+  const _target = new THREE.Vector3(), _right = new THREE.Vector3();
+  const garageCamera = (dt: number) => {
+    orbit.idle += dt;
+    if (orbit.idle > 3) orbit.angle += dt * 0.12;
+    const p = car.object.position, R = 6.2;
+    camera.position.set(p.x + Math.sin(orbit.angle) * R, p.y + 1.55, p.z + Math.cos(orbit.angle) * R);
+    _target.set(p.x, p.y + 0.55, p.z);
+    _right.set(Math.cos(orbit.angle), 0, -Math.sin(orbit.angle));
+    camera.lookAt(_target.addScaledVector(_right, 1.4));
+  };
 
   // ---- attract camera for the menu: glides along the racing line
   let attractS = START_S - 400;
@@ -200,30 +315,38 @@ async function main() {
   const clock = new THREE.Clock();
   const focus = new THREE.Vector3();
   const debug = { fps: 0 };
-  (window as unknown as { __redline: unknown }).__redline = { scene, renderer, camera, car, track, env, timer, racingLine, settings, debug, post, ui, input, get state() { return state; }, frame: () => frame() };
+  (window as unknown as { __redline: unknown }).__redline = { scene, renderer, camera, car, track, env, trackWorld, get timer() { return timer; }, racingLine, get session() { return session; }, front, get ghost() { return ghost; }, setup, profile, settings, debug, post, ui, input, get state() { return state; }, frame: () => frame() };
 
   // one whole frame; also reachable as __redline.frame() so work/bench-aa.js can drive frames itself
   const frame = () => {
     const dt = Math.min(clock.getDelta(), 0.1);
     debug.fps = debug.fps * 0.95 + (1 / Math.max(dt, 1e-4)) * 0.05;
     if (state === 'driving') {
-      const di = input.poll(dt);
+      const di = session.filter(input.poll(dt));
       car.step(dt, di);
-      timer.update(car.telemetry.s, dt, car.telemetry);
+      if (session.mode.rules.lapTimer) timer.update(car.telemetry.s, dt, car.telemetry);
+      session.update(dt, car.telemetry, timer.state);
+      ui.updateSession(session);
+      if (session.result) {
+        state = 'results'; input.enabled = false; audio.setMuted(true);
+        front.showResults(session.result, xpAtStart);
+      }
+    }
+    if (state === 'menu' || state === 'results') {
+      car.step(dt, { throttle: 0, brake: 1, steer: 0, shiftUp: false, shiftDown: false, lookBack: false, lookLeft: false, lookRight: false });
     }
     if (state === 'menu') {
-      car.step(dt, { throttle: 0, brake: 1, steer: 0, shiftUp: false, shiftDown: false, lookBack: false, lookLeft: false, lookRight: false });
       car.update(dt, false);
-      attract(dt);
+      if (front.currentScreen === 'garage') garageCamera(dt); else attract(dt);
     } else {
       car.update(dt, true); // visuals + camera rig
     }
-    racingLine.mesh.visible = settings.racingLine && state !== 'menu';
+    racingLine.mesh.visible = settings.racingLine && session.mode?.rules.racingLine !== false && (state === 'driving' || state === 'paused');
     racingLine.update(car.telemetry.s, car.telemetry.speed);
     focus.copy(state === 'menu' ? camera.position : car.telemetry.position);
     env.update(dt, camera, focus);
     trackWorld.update(dt, camera, focus);
-    if (state === 'driving' || state === 'paused') ui.updateHUD(car.telemetry, timer.state, dt);
+    if (state === 'driving' || state === 'paused' || state === 'results') ui.updateHUD(car.telemetry, timer.state, dt);
     if (state === 'driving') audio.update(car.telemetry, dt);
     adaptResolution(dt); // before rendering: resizing clears the canvas, so a resize after the frame showed a blank one
     post.render(dt);

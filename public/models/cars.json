@@ -1,0 +1,674 @@
+{
+ "amg": {
+  "url": "models/amg.glb",
+  "fileMB": 0.82,
+  "triangles": 108540,
+  "length": 4.806,
+  "width": 2.057,
+  "height": 1.663,
+  "wheelbase": 2.63,
+  "wheelNodes": [
+   "wheel_fl",
+   "wheel_fr",
+   "wheel_rl",
+   "wheel_rr"
+  ],
+  "wheelPos": [
+   [
+    -0.8294,
+    0.3553,
+    -1.315
+   ],
+   [
+    0.8294,
+    0.3553,
+    -1.315
+   ],
+   [
+    -0.8261,
+    0.3553,
+    1.315
+   ],
+   [
+    0.8261,
+    0.3553,
+    1.315
+   ]
+  ],
+  "tyreRadius": 0.3477,
+  "tyreRadii": {
+   "fl": 0.34,
+   "fr": 0.34,
+   "rl": 0.3553,
+   "rr": 0.3553
+  },
+  "tyreWidth": 0.392,
+  "paintMaterials": [
+   "paint"
+  ],
+  "glassMaterials": [
+   "glass"
+  ],
+  "cockpitHide": [
+   "interior"
+  ],
+  "lampMaterials": {
+   "head": "headlight",
+   "tail": "taillight"
+  },
+  "brakeMeshes": [
+   "brake_disc_fl",
+   "brake_disc_fr",
+   "brake_disc_rl",
+   "brake_disc_rr",
+   "caliper_fl",
+   "caliper_fr",
+   "caliper_rl",
+   "caliper_rr"
+  ],
+  "noseZ": -2.314,
+  "tailZ": 2.492,
+  "eye": [
+   -0.36,
+   1.015,
+   0.355
+  ],
+  "bonnetEye": [
+   0.0,
+   0.901,
+   -1.164
+  ],
+  "license": {
+   "title": "Mercedes-AMG GT3 EVO",
+   "author": "Dave Love (Tyler_Dave)",
+   "authorUrl": "https://sketchfab.com/Tyler_Dave",
+   "license": "CC BY 4.0",
+   "source": "https://sketchfab.com/3d-models/mercedes-amg-gt3-evo-458f9b78ab784b82a360f9efa4a8ab67"
+  },
+  "notes": [],
+  "paintBBox": [
+   -1.028,
+   -2.352,
+   0.092,
+   1.028,
+   2.214,
+   1.259
+  ]
+ },
+ "bmw": {
+  "url": "models/bmw.glb",
+  "fileMB": 0.98,
+  "triangles": 109210,
+  "length": 5.014,
+  "width": 2.087,
+  "height": 1.392,
+  "wheelbase": 2.907,
+  "wheelNodes": [
+   "wheel_fl",
+   "wheel_fr",
+   "wheel_rl",
+   "wheel_rr"
+  ],
+  "wheelPos": [
+   [
+    -0.8538,
+    0.3571,
+    -1.4535
+   ],
+   [
+    0.8538,
+    0.3571,
+    -1.4535
+   ],
+   [
+    -0.8416,
+    0.3571,
+    1.4535
+   ],
+   [
+    0.8417,
+    0.3571,
+    1.4535
+   ]
+  ],
+  "tyreRadius": 0.3493,
+  "tyreRadii": {
+   "fl": 0.3416,
+   "fr": 0.3416,
+   "rl": 0.3571,
+   "rr": 0.3571
+  },
+  "tyreWidth": 0.357,
+  "paintMaterials": [
+   "paint"
+  ],
+  "glassMaterials": [
+   "glass"
+  ],
+  "cockpitHide": [
+   "interior"
+  ],
+  "lampMaterials": {
+   "head": "headlight",
+   "tail": "taillight"
+  },
+  "brakeMeshes": [
+   "brake_disc_fl",
+   "brake_disc_fr",
+   "brake_disc_rl",
+   "brake_disc_rr",
+   "caliper_fl",
+   "caliper_fr",
+   "caliper_rl",
+   "caliper_rr"
+  ],
+  "noseZ": -2.393,
+  "tailZ": 2.621,
+  "eye": [
+   -0.36,
+   1.036,
+   -0.1
+  ],
+  "bonnetEye": [
+   0.0,
+   0.947,
+   -1.243
+  ],
+  "license": {
+   "title": "2022 BMW M4 GT3",
+   "author": "Ddiaz Design",
+   "authorUrl": "https://sketchfab.com/ddiaz-design",
+   "license": "CC BY-NC-SA 4.0",
+   "source": "https://sketchfab.com/3d-models/2022-bmw-m4-gt3-61695f14da8d4821beda6f0e376c2f73"
+  },
+  "notes": [],
+  "paintBBox": [
+   -1.043,
+   -2.617,
+   0.081,
+   1.043,
+   2.318,
+   1.392
+  ]
+ },
+ "corvette": {
+  "url": "models/corvette.glb",
+  "fileMB": 0.73,
+  "triangles": 108274,
+  "length": 4.796,
+  "width": 2.205,
+  "height": 1.382,
+  "wheelbase": 2.709,
+  "wheelNodes": [
+   "wheel_fl",
+   "wheel_fr",
+   "wheel_rl",
+   "wheel_rr"
+  ],
+  "wheelPos": [
+   [
+    -0.8637,
+    0.3507,
+    -1.3545
+   ],
+   [
+    0.8637,
+    0.3507,
+    -1.3544
+   ],
+   [
+    -0.8549,
+    0.3508,
+    1.3545
+   ],
+   [
+    0.8549,
+    0.3507,
+    1.3544
+   ]
+  ],
+  "tyreRadius": 0.3456,
+  "tyreRadii": {
+   "fl": 0.3405,
+   "fr": 0.3403,
+   "rl": 0.3507,
+   "rr": 0.3507
+  },
+  "tyreWidth": 0.335,
+  "paintMaterials": [
+   "paint"
+  ],
+  "glassMaterials": [
+   "glass"
+  ],
+  "cockpitHide": [
+   "interior"
+  ],
+  "lampMaterials": {
+   "head": "headlight",
+   "tail": "taillight"
+  },
+  "brakeMeshes": [
+   "brake_disc_fl",
+   "brake_disc_fr",
+   "brake_disc_rl",
+   "brake_disc_rr",
+   "caliper_fl",
+   "caliper_fr",
+   "caliper_rl",
+   "caliper_rr"
+  ],
+  "noseZ": -2.521,
+  "tailZ": 2.275,
+  "eye": [
+   -0.36,
+   0.89,
+   -0.341
+  ],
+  "bonnetEye": [
+   0.0,
+   0.814,
+   -1.371
+  ],
+  "license": {
+   "title": "Corvette (C8.R GT3)",
+   "author": "vecarz (heynic)",
+   "authorUrl": "https://sketchfab.com/heynic",
+   "license": "CC BY 4.0",
+   "source": "https://sketchfab.com/3d-models/82fe57ca25ee4e09a8b787ed9a2be3c0"
+  },
+  "notes": [],
+  "paintBBox": [
+   -1.103,
+   -2.275,
+   0.061,
+   1.103,
+   2.418,
+   1.162
+  ]
+ },
+ "ferrari296": {
+  "url": "models/ferrari296.glb",
+  "fileMB": 0.79,
+  "triangles": 108856,
+  "length": 4.741,
+  "width": 2.37,
+  "height": 1.178,
+  "wheelbase": 2.66,
+  "wheelNodes": [
+   "wheel_fl",
+   "wheel_fr",
+   "wheel_rl",
+   "wheel_rr"
+  ],
+  "wheelPos": [
+   [
+    -0.8481,
+    0.351,
+    -1.3302
+   ],
+   [
+    0.8479,
+    0.3516,
+    -1.3302
+   ],
+   [
+    -0.8448,
+    0.3514,
+    1.3302
+   ],
+   [
+    0.845,
+    0.3508,
+    1.3302
+   ]
+  ],
+  "tyreRadius": 0.345,
+  "tyreRadii": {
+   "fl": 0.3391,
+   "fr": 0.3388,
+   "rl": 0.3512,
+   "rr": 0.3508
+  },
+  "tyreWidth": 0.367,
+  "paintMaterials": [
+   "paint"
+  ],
+  "glassMaterials": [
+   "glass"
+  ],
+  "cockpitHide": [
+   "interior"
+  ],
+  "lampMaterials": {
+   "head": "headlight",
+   "tail": "taillight"
+  },
+  "brakeMeshes": [
+   "brake_disc_fl",
+   "brake_disc_fr",
+   "brake_disc_rl",
+   "brake_disc_rr",
+   "caliper_fl",
+   "caliper_fr",
+   "caliper_rl",
+   "caliper_rr"
+  ],
+  "noseZ": -2.483,
+  "tailZ": 2.258,
+  "eye": [
+   -0.36,
+   0.915,
+   -0.444
+  ],
+  "bonnetEye": [
+   0.0,
+   0.804,
+   -1.333
+  ],
+  "license": {
+   "title": "Ferrari 296 GT3",
+   "author": "vecarz (heynic)",
+   "authorUrl": "https://sketchfab.com/heynic",
+   "license": "CC BY-NC 4.0",
+   "source": "https://sketchfab.com/3d-models/ferrari-296-gt3-wwwvecarzcom-a463226115184535928ec75660c6571f"
+  },
+  "notes": [],
+  "paintBBox": [
+   -1.185,
+   -2.258,
+   0.07,
+   1.185,
+   2.483,
+   1.178
+  ]
+ },
+ "huracan": {
+  "url": "models/huracan.glb",
+  "fileMB": 0.84,
+  "triangles": 106905,
+  "length": 4.715,
+  "width": 2.225,
+  "height": 1.581,
+  "wheelbase": 2.645,
+  "wheelNodes": [
+   "wheel_fl",
+   "wheel_fr",
+   "wheel_rl",
+   "wheel_rr"
+  ],
+  "wheelPos": [
+   [
+    -0.8286,
+    0.3522,
+    -1.3226
+   ],
+   [
+    0.8287,
+    0.3522,
+    -1.3226
+   ],
+   [
+    -0.8128,
+    0.3522,
+    1.3226
+   ],
+   [
+    0.8127,
+    0.3522,
+    1.3226
+   ]
+  ],
+  "tyreRadius": 0.3464,
+  "tyreRadii": {
+   "fl": 0.3405,
+   "fr": 0.3405,
+   "rl": 0.3522,
+   "rr": 0.3522
+  },
+  "tyreWidth": 0.344,
+  "paintMaterials": [
+   "paint"
+  ],
+  "glassMaterials": [
+   "glass"
+  ],
+  "cockpitHide": [
+   "interior"
+  ],
+  "lampMaterials": {
+   "head": "headlight",
+   "tail": "taillight"
+  },
+  "brakeMeshes": [
+   "brake_disc_fl",
+   "brake_disc_fr",
+   "brake_disc_rl",
+   "brake_disc_rr",
+   "caliper_fl",
+   "caliper_fr",
+   "caliper_rl",
+   "caliper_rr"
+  ],
+  "noseZ": -2.456,
+  "tailZ": 2.258,
+  "eye": [
+   -0.36,
+   0.889,
+   -0.529
+  ],
+  "bonnetEye": [
+   0.0,
+   0.856,
+   -1.306
+  ],
+  "license": {
+   "title": "2023 Lamborghini Huracan GT3 EVO2",
+   "author": "Dave Love (Tyler_Dave)",
+   "authorUrl": "https://sketchfab.com/Tyler_Dave",
+   "license": "CC BY 4.0",
+   "source": "https://sketchfab.com/3d-models/2023-lamborghini-huracan-gt3-evo2-f8a58f112f544a4f96f2281e0f26eccd"
+  },
+  "notes": [],
+  "paintBBox": [
+   -1.113,
+   -2.258,
+   0.073,
+   1.112,
+   2.456,
+   1.208
+  ]
+ },
+ "mclaren": {
+  "url": "models/mclaren.glb",
+  "fileMB": 0.96,
+  "triangles": 102773,
+  "length": 4.716,
+  "width": 2.099,
+  "height": 1.174,
+  "wheelbase": 2.669,
+  "wheelNodes": [
+   "wheel_fl",
+   "wheel_fr",
+   "wheel_rl",
+   "wheel_rr"
+  ],
+  "wheelPos": [
+   [
+    -0.8324,
+    0.3537,
+    -1.3343
+   ],
+   [
+    0.8318,
+    0.3537,
+    -1.3347
+   ],
+   [
+    -0.8189,
+    0.3537,
+    1.3347
+   ],
+   [
+    0.8195,
+    0.3537,
+    1.3343
+   ]
+  ],
+  "tyreRadius": 0.3487,
+  "tyreRadii": {
+   "fl": 0.3437,
+   "fr": 0.3437,
+   "rl": 0.3537,
+   "rr": 0.3536
+  },
+  "tyreWidth": 0.359,
+  "paintMaterials": [
+   "paint"
+  ],
+  "glassMaterials": [
+   "glass"
+  ],
+  "cockpitHide": [
+   "interior"
+  ],
+  "lampMaterials": {
+   "head": "headlight",
+   "tail": "taillight"
+  },
+  "brakeMeshes": [
+   "brake_disc_fl",
+   "brake_disc_fr",
+   "brake_disc_rl",
+   "brake_disc_rr",
+   "caliper_fl",
+   "caliper_fr",
+   "caliper_rl",
+   "caliper_rr"
+  ],
+  "noseZ": -2.481,
+  "tailZ": 2.235,
+  "eye": [
+   -0.36,
+   0.866,
+   -0.517
+  ],
+  "bonnetEye": [
+   0.0,
+   0.808,
+   -1.331
+  ],
+  "license": {
+   "title": "2019 McLaren 720S GT3",
+   "author": "Ddiaz Design",
+   "authorUrl": "https://sketchfab.com/ddiaz-design",
+   "license": "CC BY 4.0",
+   "source": "https://sketchfab.com/3d-models/2019-mclaren-720s-gt3-d5600ac3eed54b808ad3c154ca2c8f69"
+  },
+  "notes": [],
+  "paintBBox": [
+   -1.047,
+   -2.235,
+   0.073,
+   1.047,
+   2.481,
+   1.174
+  ]
+ },
+ "porsche": {
+  "url": "models/porsche.glb",
+  "fileMB": 0.82,
+  "triangles": 105427,
+  "length": 4.774,
+  "width": 2.076,
+  "height": 1.247,
+  "wheelbase": 2.517,
+  "wheelNodes": [
+   "wheel_fl",
+   "wheel_fr",
+   "wheel_rl",
+   "wheel_rr"
+  ],
+  "wheelPos": [
+   [
+    -0.8374,
+    0.3523,
+    -1.2583
+   ],
+   [
+    0.8447,
+    0.3522,
+    -1.2584
+   ],
+   [
+    -0.8308,
+    0.3522,
+    1.2583
+   ],
+   [
+    0.8234,
+    0.3523,
+    1.2584
+   ]
+  ],
+  "tyreRadius": 0.3464,
+  "tyreRadii": {
+   "fl": 0.3405,
+   "fr": 0.3405,
+   "rl": 0.3522,
+   "rr": 0.3522
+  },
+  "tyreWidth": 0.344,
+  "paintMaterials": [
+   "paint"
+  ],
+  "glassMaterials": [
+   "glass"
+  ],
+  "cockpitHide": [
+   "interior"
+  ],
+  "lampMaterials": {
+   "head": "headlight",
+   "tail": "taillight"
+  },
+  "brakeMeshes": [
+   "brake_disc_fl",
+   "brake_disc_fr",
+   "brake_disc_rl",
+   "brake_disc_rr",
+   "caliper_fl",
+   "caliper_fr",
+   "caliper_rl",
+   "caliper_rr"
+  ],
+  "noseZ": -2.342,
+  "tailZ": 2.432,
+  "eye": [
+   -0.36,
+   0.996,
+   -0.038
+  ],
+  "bonnetEye": [
+   0.0,
+   0.893,
+   -1.192
+  ],
+  "license": {
+   "title": "2024 Porsche 992 GT3 R",
+   "author": "Dave Love (Tyler_Dave)",
+   "authorUrl": "https://sketchfab.com/Tyler_Dave",
+   "license": "CC BY 4.0",
+   "source": "https://sketchfab.com/3d-models/2024-porsche-992-gt3-r-b76c9b2ae2d548c3869426eac4ab8a19"
+  },
+  "notes": [],
+  "paintBBox": [
+   -1.026,
+   -2.432,
+   0.051,
+   1.023,
+   2.342,
+   1.247
+  ]
+ }
+}

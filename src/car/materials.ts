@@ -228,7 +228,14 @@ export function suedeMaterial(tint = 0xffffff, repeat = 1 / 0.12): THREE.MeshPhy
  * Body paint: base coat with metallic flake (a hashed micro-normal on the base layer only,
  * faded out once the flakes get smaller than a pixel) under a smooth clearcoat.
  */
-export function paintMaterial(color: number, livery?: Livery, atlas?: LiveryAtlas | null): THREE.MeshPhysicalMaterial {
+/**
+ * `fit` maps this body onto the livery's reference body (x scale, z scale, z centre) so the decals and the
+ * sweep land on the same panels whatever the car's length and width. `inner`: the paint is seen from
+ * inside a real cabin too, so it is double-sided and its back faces render as dark matt trim.
+ */
+export function paintMaterial(
+  color: number, livery?: Livery, atlas?: LiveryAtlas | null, opts: { fit?: [number, number, number]; inner?: boolean } = {},
+): THREE.MeshPhysicalMaterial {
   const m = new THREE.MeshPhysicalMaterial({
     color, metalness: 0.45, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.035,
     envMapIntensity: 1.1,
@@ -236,12 +243,25 @@ export function paintMaterial(color: number, livery?: Livery, atlas?: LiveryAtla
   // livery: colour field + decals in car space (the paint meshes' geometry is baked into car space)
   const lv = livery ? liveryUniforms(livery, atlas === undefined ? liveryAtlas(livery) : atlas) : null;
   if (livery) { m.color.setHex(0xffffff); m.metalness = livery.metalness; m.roughness = 0.34; }
+  const fit = { value: new THREE.Vector3(...(opts.fit ?? [1, 1, 0])) };
+  if (opts.inner) m.side = THREE.DoubleSide;
   m.onBeforeCompile = (sh) => {
     if (lv) Object.assign(sh.uniforms, lv);
+    sh.uniforms.lvFit = fit;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vFlakePos;\nvarying vec3 vLvPos;\nvarying vec3 vLvNrm;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 lvFit;\nvarying vec3 vFlakePos;\nvarying vec3 vLvPos;\nvarying vec3 vLvNrm;')
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvLvNrm = objectNormal;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFlakePos = position;\nvLvPos = position;');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFlakePos = position;\nvLvPos = vec3(position.x * lvFit.x, position.y, (position.z - lvFit.z) * lvFit.y);');
+    if (opts.inner) {
+      // The inside of the shell, seen from the cockpit. The models' winding is not consistent, so the side
+      // comes from the vertex normal: a face whose normal points away from the camera is seen from inside.
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <color_fragment>', '#include <color_fragment>\nbool lvInner = dot(normalize(vNormal), normalize(vViewPosition)) < -0.2;\nif (lvInner) diffuseColor.rgb = vec3(0.028, 0.028, 0.03);')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif (lvInner) roughnessFactor = 0.85;')
+        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif (lvInner) metalnessFactor = 0.0;')
+        .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nif (lvInner) material.clearcoat = 0.0;')
+        .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif (dot(normal, vViewPosition) < 0.0) { normal = -normal; nonPerturbedNormal = normal; }');
+    }
     if (lv) {
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\n' + LIVERY_FRAG_DECL)
@@ -264,7 +284,7 @@ vec3 flakeHash(vec3 p) {
   normal = normalize(normal + h * 0.32 * fade);
 }`);
   };
-  m.customProgramCacheKey = () => (lv ? 'redline-paint-livery' : 'redline-paint-flake');
+  m.customProgramCacheKey = () => (lv ? 'redline-paint-livery' : 'redline-paint-flake') + (opts.inner ? '-inner' : '');
   return m;
 }
 

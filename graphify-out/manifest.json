@@ -1,0 +1,2228 @@
+{
+  ".claude/launch.json": {
+    "mtime": 1797713019.0686362,
+    "seen": 1797715279.3104901,
+    "ast_hash": "c57f46c3b5682b3554d2d617d458baa4",
+    "semantic_hash": ""
+  },
+  ".github/workflows/deploy.yml": {
+    "mtime": 1797558791.4464622,
+    "seen": 1797639341.0846016,
+    "ast_hash": "b481158c42fb46ab2bc0a1d95157da25",
+    "semantic_hash": ""
+  },
+  "package.json": {
+    "mtime": 1797564932.0777028,
+    "seen": 1797639341.0846016,
+    "ast_hash": "15a035d035be4345618087b81e76346f",
+    "semantic_hash": ""
+  },
+  "public/assets/impostors/broadleaf.json": {
+    "mtime": 1797561892.878651,
+    "seen": 1797639341.0846016,
+    "ast_hash": "95fd9ef7224edb909b1dcbdef9d14b9c",
+    "semantic_hash": ""
+  },
+  "public/assets/impostors/fir.json": {
+    "mtime": 1797561864.0786629,
+    "seen": 1797639341.0846016,
+    "ast_hash": "f9d0f554cf1565c1abe89577ca27e2a7",
+    "semantic_hash": ""
+  },
+  "public/assets/impostors/sapling.json": {
+    "mtime": 1797561914.9156392,
+    "seen": 1797639341.0846016,
+    "ast_hash": "5a0a5cae02430f55e91e3fbfae5fa4e1",
+    "semantic_hash": ""
+  },
+  "public/assets/manifest.json": {
+    "mtime": 1797711464.663832,
+    "seen": 1797712275.086863,
+    "ast_hash": "e078ff61221387826db4c5ee6ee504ef",
+    "semantic_hash": ""
+  },
+  "public/data/nordschleife/buildings.json": {
+    "mtime": 1797562567.1270168,
+    "seen": 1797639341.0846016,
+    "ast_hash": "",
+    "semantic_hash": ""
+  },
+  "public/data/nordschleife/landcover.json": {
+    "mtime": 1797562566.5609615,
+    "seen": 1797639341.0846016,
+    "ast_hash": "612417c42378c22d1afba6e540124ef7",
+    "semantic_hash": ""
+  },
+  "public/data/nordschleife/roads.json": {
+    "mtime": 1797562567.2548256,
+    "seen": 1797639341.0846016,
+    "ast_hash": "96a7e38422a6213fa23a43b7fa2ac0a2",
+    "semantic_hash": ""
+  },
+  "public/data/nordschleife/terrain.json": {
+    "mtime": 1797562546.6286776,
+    "seen": 1797639341.0846016,
+    "ast_hash": "ec4cf8f815f535ad115e7db72bda7693",
+    "semantic_hash": ""
+  },
+  "public/data/nordschleife/track.json": {
+    "mtime": 1797640357.7097094,
+    "seen": 1797640410.154312,
+    "ast_hash": "02e8d36c47b7c0e64b82e77e46d33bff",
+    "semantic_hash": ""
+  },
+  "public/draco/draco_decoder.js": {
+    "mtime": 1797558380.2463377,
+    "seen": 1797639341.0846016,
+    "ast_hash": "5fcad04db3893d9fbb79418b1f8e44a1",
+    "semantic_hash": ""
+  },
+  "public/draco/draco_wasm_wrapper.js": {
+    "mtime": 1797558380.5167787,
+    "seen": 1797639341.0846016,
+    "ast_hash": "7a48a3fdc5785631621f4b20cd0937dc",
+    "semantic_hash": ""
+  },
+  "src/car/Audio.ts": {
+    "mtime": 1797715700.1663578,
+    "seen": 1797716435.384929,
+    "ast_hash": "79642e1fdae93b556314be26992dfcd7",
+    "semantic_hash": ""
+  },
+  "src/car/CameraRig.ts": {
+    "mtime": 1797564014.0247548,
+    "seen": 1797639341.0846016,
+    "ast_hash": "becebb4221270bf2f552ed3502d418f5",
+    "semantic_hash": ""
+  },
+  "src/car/Cockpit.ts": {
+    "mtime": 1797714217.6644602,
+    "seen": 1797715279.3152041,
+    "ast_hash": "3a50b1f4a864f71574563958a21a2d80",
+    "semantic_hash": ""
+  },
+  "src/car/Input.ts": {
+    "mtime": 1797709272.519518,
+    "seen": 1797710670.0256836,
+    "ast_hash": "d44917ceb33a0cfd288bb0293cae1f82",
+    "semantic_hash": ""
+  },
+  "src/car/Model.ts": {
+    "mtime": 1797716232.6510806,
+    "seen": 1797716435.384929,
+    "ast_hash": "79c169e60c22a7689eb861109de40c2c",
+    "semantic_hash": ""
+  },
+  "src/car/Tyre.ts": {
+    "mtime": 1797564428.0103655,
+    "seen": 1797639341.0846016,
+    "ast_hash": "7cac852fd8942eb39a9e94e6f9433808",
+    "semantic_hash": ""
+  },
+  "src/car/Vehicle.ts": {
+    "mtime": 1797640701.3212695,
+    "seen": 1797641104.593313,
+    "ast_hash": "eb5635397addcfa4ac6cc60c92d78088",
+    "semantic_hash": ""
+  },
+  "src/car/cabinTrim.ts": {
+    "mtime": 1797565918.2946074,
+    "seen": 1797639341.0846016,
+    "ast_hash": "5141644db647dc516560acfd1f84ae23",
+    "semantic_hash": ""
+  },
+  "src/car/cockpit/geom.ts": {
+    "mtime": 1797566117.743742,
+    "seen": 1797639341.0846016,
+    "ast_hash": "c3e20a5c45327bde9f695dbd3d3339ce",
+    "semantic_hash": ""
+  },
+  "src/car/cockpit/textures.ts": {
+    "mtime": 1797565682.374699,
+    "seen": 1797639341.0846016,
+    "ast_hash": "a4330c09a27e80977642288589038f80",
+    "semantic_hash": ""
+  },
+  "src/car/cockpit/wheel.ts": {
+    "mtime": 1797565292.1261249,
+    "seen": 1797639341.0846016,
+    "ast_hash": "af41a201d187a4c30247141b144ee9ee",
+    "semantic_hash": ""
+  },
+  "src/car/config.ts": {
+    "mtime": 1797712767.3204827,
+    "seen": 1797712877.5086172,
+    "ast_hash": "40b51b26dfd5e8b761c1db7eb5cb275e",
+    "semantic_hash": ""
+  },
+  "src/car/index.ts": {
+    "mtime": 1797716194.9753113,
+    "seen": 1797716435.3874433,
+    "ast_hash": "c3cb1bbafa180d5d89e5f99088fb65ab",
+    "semantic_hash": ""
+  },
+  "src/car/livery.ts": {
+    "mtime": 1797712942.424179,
+    "seen": 1797715279.3172038,
+    "ast_hash": "fa67886d66084f74151cca227d27ef86",
+    "semantic_hash": ""
+  },
+  "src/car/materials.ts": {
+    "mtime": 1797713352.8126621,
+    "seen": 1797715279.3172038,
+    "ast_hash": "d1af4e13e810ed2b568156943f9be880",
+    "semantic_hash": ""
+  },
+  "src/car/project.ts": {
+    "mtime": 1797560230.3507214,
+    "seen": 1797639341.0846016,
+    "ast_hash": "cc858caf1cdb12050e35a2f048a786e6",
+    "semantic_hash": ""
+  },
+  "src/car/sim-test.mjs": {
+    "mtime": 1797707267.8872502,
+    "seen": 1797708548.548618,
+    "ast_hash": "035091563339e2bff06d4107c8ad8ed9",
+    "semantic_hash": ""
+  },
+  "src/car/steer-test.mjs": {
+    "mtime": 1797708301.4473271,
+    "seen": 1797708548.548618,
+    "ast_hash": "568ed9a96508ef707815e028dcbe0fe5",
+    "semantic_hash": ""
+  },
+  "src/core/palette.ts": {
+    "mtime": 1797558647.5651488,
+    "seen": 1797639341.0846016,
+    "ast_hash": "2ce74c76971d4e4c8a6a23f679198de5",
+    "semantic_hash": ""
+  },
+  "src/core/settings.ts": {
+    "mtime": 1797715623.651156,
+    "seen": 1797715694.103592,
+    "ast_hash": "687ac1212cdd8093bbd07f1845930f54",
+    "semantic_hash": ""
+  },
+  "src/core/types.ts": {
+    "mtime": 1797640701.3429406,
+    "seen": 1797641104.593313,
+    "ast_hash": "b9ce0f3d48a7584c99df124616cb7e7a",
+    "semantic_hash": ""
+  },
+  "src/game/Ghost.ts": {
+    "mtime": 1797708395.8033526,
+    "seen": 1797708548.548618,
+    "ast_hash": "93662eeb9d964979d7f6c3d44a8a219a",
+    "semantic_hash": ""
+  },
+  "src/game/LapTimer.ts": {
+    "mtime": 1797708395.8033526,
+    "seen": 1797708548.548618,
+    "ast_hash": "d2ad6564a4697670e805f2cb015aed6d",
+    "semantic_hash": ""
+  },
+  "src/game/Profile.ts": {
+    "mtime": 1797708395.804355,
+    "seen": 1797708548.548618,
+    "ast_hash": "8abe893b34cdd161dbf0e745f7a0d5a2",
+    "semantic_hash": ""
+  },
+  "src/game/RacingLine.ts": {
+    "mtime": 1797567870.1281598,
+    "seen": 1797639341.0846016,
+    "ast_hash": "a8c477f240fac5565287515d922f919b",
+    "semantic_hash": ""
+  },
+  "src/game/Session.ts": {
+    "mtime": 1797708395.8023486,
+    "seen": 1797708548.548618,
+    "ast_hash": "885fa18e99304039dd993d927cc5eaf5",
+    "semantic_hash": ""
+  },
+  "src/game/Setup.ts": {
+    "mtime": 1797638901.006537,
+    "seen": 1797639341.0846016,
+    "ast_hash": "f88244541ffc0dff34f9a1f23c1cae04",
+    "semantic_hash": ""
+  },
+  "src/game/modes.ts": {
+    "mtime": 1797660453.4683666,
+    "seen": 1797660493.1270416,
+    "ast_hash": "9aac9d22e8dbab371aec38af3910ba1d",
+    "semantic_hash": ""
+  },
+  "src/gfx/Atmosphere.ts": {
+    "mtime": 1797559984.5869784,
+    "seen": 1797639341.0846016,
+    "ast_hash": "354545a5430c75b430f785f85e4fb862",
+    "semantic_hash": ""
+  },
+  "src/gfx/Hdri.ts": {
+    "mtime": 1797562594.8843331,
+    "seen": 1797639341.0846016,
+    "ast_hash": "257af33f3b1f793d96d180b9d7ea42d3",
+    "semantic_hash": ""
+  },
+  "src/gfx/Lighting.ts": {
+    "mtime": 1797660111.1411765,
+    "seen": 1797660493.1270416,
+    "ast_hash": "d372f9bf7718ec005ab39a4af6160b21",
+    "semantic_hash": ""
+  },
+  "src/gfx/Post.ts": {
+    "mtime": 1797716194.9753113,
+    "seen": 1797716435.391442,
+    "ast_hash": "98a274d7e7f5c8e0edd2ec8c6b38c552",
+    "semantic_hash": ""
+  },
+  "src/gfx/Sky.ts": {
+    "mtime": 1797659416.0497391,
+    "seen": 1797660019.997856,
+    "ast_hash": "3cf9f4f673f3319e4f08ad11ad0bb80b",
+    "semantic_hash": ""
+  },
+  "src/gfx/SkyModel.ts": {
+    "mtime": 1797560002.0951657,
+    "seen": 1797639341.0846016,
+    "ast_hash": "f54627208c399d765cd0108edc9e0c53",
+    "semantic_hash": ""
+  },
+  "src/gfx/Taa.ts": {
+    "mtime": 1797567346.8764763,
+    "seen": 1797639341.0846016,
+    "ast_hash": "e28d89fa24b7889b4f9b351a99cbbb70",
+    "semantic_hash": ""
+  },
+  "src/gfx/noise.ts": {
+    "mtime": 1797559966.579972,
+    "seen": 1797639341.0846016,
+    "ast_hash": "a2b3438f8e33b795ffd51e39711cba46",
+    "semantic_hash": ""
+  },
+  "src/gfx/state.ts": {
+    "mtime": 1797660337.2287204,
+    "seen": 1797660493.1270416,
+    "ast_hash": "68e56c4b76a3c2072c5891c37f1fc344",
+    "semantic_hash": ""
+  },
+  "src/main.ts": {
+    "mtime": 1797716194.9763114,
+    "seen": 1797716435.3934412,
+    "ast_hash": "c7ce59b69c02b6b4d811f68caeb2ec01",
+    "semantic_hash": ""
+  },
+  "src/types/meshopt.d.ts": {
+    "mtime": 1797563466.6700647,
+    "seen": 1797639341.0846016,
+    "ast_hash": "fe38049cca758c073341915e2ee4e5f8",
+    "semantic_hash": ""
+  },
+  "src/ui/front.ts": {
+    "mtime": 1797715738.81559,
+    "seen": 1797716435.3944414,
+    "ast_hash": "9aaeefb5731ad5dcad516ca9d4f7e935",
+    "semantic_hash": ""
+  },
+  "src/ui/icons.ts": {
+    "mtime": 1797637953.3781407,
+    "seen": 1797639341.0846016,
+    "ast_hash": "af2867532ae883579c13a2c5c36885cf",
+    "semantic_hash": ""
+  },
+  "src/ui/index.ts": {
+    "mtime": 1797709279.7316751,
+    "seen": 1797710670.03119,
+    "ast_hash": "9f29fc997fabc92a64590d02c949564c",
+    "semantic_hash": ""
+  },
+  "src/world/TrackData.ts": {
+    "mtime": 1797659294.3490226,
+    "seen": 1797660019.997856,
+    "ast_hash": "5e2067ead44c24f77a12a5d3c3d8de80",
+    "semantic_hash": ""
+  },
+  "src/world/env/Buildings.ts": {
+    "mtime": 1797712811.885196,
+    "seen": 1797712877.5126176,
+    "ast_hash": "bbd5639d31201b81fbdff6342c252b35",
+    "semantic_hash": ""
+  },
+  "src/world/env/Dressing.ts": {
+    "mtime": 1797566972.187312,
+    "seen": 1797639341.0846016,
+    "ast_hash": "7cb47c86ac223486a1df1c8c7ddd9de7",
+    "semantic_hash": ""
+  },
+  "src/world/env/Forest.ts": {
+    "mtime": 1797566972.2730083,
+    "seen": 1797639341.0846016,
+    "ast_hash": "d5938b08b2b9a0415f456ca70858708a",
+    "semantic_hash": ""
+  },
+  "src/world/env/Roads.ts": {
+    "mtime": 1797560792.9842446,
+    "seen": 1797639341.0846016,
+    "ast_hash": "9cb058fcd9b59d5d711b6f9291b206ff",
+    "semantic_hash": ""
+  },
+  "src/world/env/Terrain.ts": {
+    "mtime": 1797712244.6243608,
+    "seen": 1797712275.0953684,
+    "ast_hash": "855f1f148b90df632c961af1220e012a",
+    "semantic_hash": ""
+  },
+  "src/world/env/TreeAtlas.ts": {
+    "mtime": 1797560358.8345647,
+    "seen": 1797639341.0846016,
+    "ast_hash": "12ed3b037371505f3b55543d7c2c7586",
+    "semantic_hash": ""
+  },
+  "src/world/env/assets.ts": {
+    "mtime": 1797562877.3887281,
+    "seen": 1797639341.0846016,
+    "ast_hash": "378e135295d54cec6a5ea925595b932b",
+    "semantic_hash": ""
+  },
+  "src/world/env/data.ts": {
+    "mtime": 1797710124.2540376,
+    "seen": 1797710670.0331905,
+    "ast_hash": "994cdecc99f0f159a894bbb182a7a133",
+    "semantic_hash": ""
+  },
+  "src/world/env/glsl.ts": {
+    "mtime": 1797560255.496452,
+    "seen": 1797639341.0846016,
+    "ast_hash": "87c6442baaf11fbee13c1a257097ae43",
+    "semantic_hash": ""
+  },
+  "src/world/env/index.ts": {
+    "mtime": 1797711512.6190257,
+    "seen": 1797712275.096483,
+    "ast_hash": "8658e70483c429baaafe7afff45613f8",
+    "semantic_hash": ""
+  },
+  "src/world/env/photo.ts": {
+    "mtime": 1797711512.6190257,
+    "seen": 1797712275.096483,
+    "ast_hash": "30ddc001d6df04a09db1c15556f13938",
+    "semantic_hash": ""
+  },
+  "src/world/env/png.ts": {
+    "mtime": 1797560116.0390942,
+    "seen": 1797639341.0846016,
+    "ast_hash": "b28d3832fa908370635e1cf18cca553d",
+    "semantic_hash": ""
+  },
+  "src/world/track/barriers.ts": {
+    "mtime": 1797640730.5670803,
+    "seen": 1797641104.593313,
+    "ast_hash": "86f76ebc8e5ceb4d19b2794038780b35",
+    "semantic_hash": ""
+  },
+  "src/world/track/bridges.ts": {
+    "mtime": 1797560512.554058,
+    "seen": 1797639341.0846016,
+    "ast_hash": "93fe431d072b61bbaf838f4c0a66cebb",
+    "semantic_hash": ""
+  },
+  "src/world/track/furniture.ts": {
+    "mtime": 1797659394.6643405,
+    "seen": 1797660019.997856,
+    "ast_hash": "f1ba2f413ba277809d572df322d98b3f",
+    "semantic_hash": ""
+  },
+  "src/world/track/grass.ts": {
+    "mtime": 1797640739.0714114,
+    "seen": 1797641104.593313,
+    "ast_hash": "fbe167604a7dbeb368367fdd84832436",
+    "semantic_hash": ""
+  },
+  "src/world/track/index.ts": {
+    "mtime": 1797659493.9065008,
+    "seen": 1797660019.997856,
+    "ast_hash": "7c172a86f4d2e666bb29342a764c979c",
+    "semantic_hash": ""
+  },
+  "src/world/track/materials.ts": {
+    "mtime": 1797659990.961154,
+    "seen": 1797660019.997856,
+    "ast_hash": "36d3d33680e75a8ec0434ddb92ac5e90",
+    "semantic_hash": ""
+  },
+  "src/world/track/model.ts": {
+    "mtime": 1797640730.5660825,
+    "seen": 1797641104.593313,
+    "ast_hash": "9cc02d30f20e0718d3ae783910b2d1bf",
+    "semantic_hash": ""
+  },
+  "src/world/track/parts.ts": {
+    "mtime": 1797560477.3624802,
+    "seen": 1797639341.0846016,
+    "ast_hash": "d6d5e68ce8fe31794e5d32a8119a4bff",
+    "semantic_hash": ""
+  },
+  "src/world/track/photo.ts": {
+    "mtime": 1797562500.6907253,
+    "seen": 1797639341.0846016,
+    "ast_hash": "af1582d382bfab1514ffb04a8a0fe81c",
+    "semantic_hash": ""
+  },
+  "src/world/track/road.ts": {
+    "mtime": 1797560303.172972,
+    "seen": 1797639341.0846016,
+    "ast_hash": "03d1dc70bd3666bcb04fb4ef04a350f3",
+    "semantic_hash": ""
+  },
+  "src/world/track/textures.ts": {
+    "mtime": 1797560024.406643,
+    "seen": 1797639341.0846016,
+    "ast_hash": "b5b01c160a689e3fea93a4464db980dd",
+    "semantic_hash": ""
+  },
+  "src/world/track/util.ts": {
+    "mtime": 1797560765.0305457,
+    "seen": 1797639341.0846016,
+    "ast_hash": "bdd8d5f9744c134cc6b8cf5bf620a3cf",
+    "semantic_hash": ""
+  },
+  "src/world/track/veg.ts": {
+    "mtime": 1797640747.060588,
+    "seen": 1797641104.593313,
+    "ast_hash": "50fbb29d933adfb7a7e7bbc27f3b31c9",
+    "semantic_hash": ""
+  },
+  "src/world/track/verge.ts": {
+    "mtime": 1797640739.0714114,
+    "seen": 1797641104.593313,
+    "ast_hash": "f27271e2aff173ece96a1ecbe8dd83e6",
+    "semantic_hash": ""
+  },
+  "tools/bake/save_server.py": {
+    "mtime": 1797561648.5458877,
+    "seen": 1797639341.0846016,
+    "ast_hash": "82b12d4337c8f2dc8370ee2156d4feba",
+    "semantic_hash": ""
+  },
+  "tools/build_world.py": {
+    "mtime": 1797712033.7152858,
+    "seen": 1797712275.0990264,
+    "ast_hash": "4bdff61f3c715e8d09eb66ed079a7f6d",
+    "semantic_hash": ""
+  },
+  "tools/card-saver.mjs": {
+    "mtime": 1797638550.9278493,
+    "seen": 1797639341.0846016,
+    "ast_hash": "0cba5071bdd121e4ba3a6b6854f0da40",
+    "semantic_hash": ""
+  },
+  "tools/dem.py": {
+    "mtime": 1797659071.436972,
+    "seen": 1797660019.997856,
+    "ast_hash": "f11d9f0ecec44f096643defc1ec4f4ee",
+    "semantic_hash": ""
+  },
+  "tools/extract_loop.py": {
+    "mtime": 1797708387.0256605,
+    "seen": 1797708548.548618,
+    "ast_hash": "446c4677ddacfb15fb0db286cf3c4c34",
+    "semantic_hash": ""
+  },
+  "tools/fetch_polyhaven.py": {
+    "mtime": 1797711437.562172,
+    "seen": 1797712275.100031,
+    "ast_hash": "ad085b1e2f8f435d0ef10ffa782a04af",
+    "semantic_hash": ""
+  },
+  "tools/optimize_models.sh": {
+    "mtime": 1797562011.2572455,
+    "seen": 1797639341.0846016,
+    "ast_hash": "389b1cacf4f54b8f0271b5b6ba35baa7",
+    "semantic_hash": ""
+  },
+  "tools/osm_merge.py": {
+    "mtime": 1797557743.117149,
+    "seen": 1797639341.0846016,
+    "ast_hash": "302aed63514f52918d0ad1f73a569ec0",
+    "semantic_hash": ""
+  },
+  "tsconfig.json": {
+    "mtime": 1797558583.2664278,
+    "seen": 1797639341.0846016,
+    "ast_hash": "0ef51af025aa15d8403f303f3ea61b84",
+    "semantic_hash": ""
+  },
+  "vite.config.ts": {
+    "mtime": 1797558583.2892509,
+    "seen": 1797639341.0846016,
+    "ast_hash": "523d2130ad666beed31011f297e56b6d",
+    "semantic_hash": ""
+  },
+  "work/bench-aa.js": {
+    "mtime": 1797566222.885538,
+    "seen": 1797639341.0846016,
+    "ast_hash": "199b694aacb4f5675df0c89666e11de6",
+    "semantic_hash": ""
+  },
+  "work/capture-cards.js": {
+    "mtime": 1797639130.8479245,
+    "seen": 1797639341.0846016,
+    "ast_hash": "eaebb90a1ccccd8766ce4b87ce9fc7b0",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1797715181.6669858,
+    "seen": 1797715279.3362684,
+    "ast_hash": "a83aaf890102fd5e1343ee7277c07a8b",
+    "semantic_hash": ""
+  },
+  "index.html": {
+    "mtime": 1797638748.586473,
+    "seen": 1797639341.0846016,
+    "ast_hash": "0c2140db7bf148510914b4a8ca315ace",
+    "semantic_hash": ""
+  },
+  "tools/bake/index.html": {
+    "mtime": 1797561695.8302195,
+    "seen": 1797639341.0846016,
+    "ast_hash": "82b98fa90f3b5003f5503e2b4e9a709b",
+    "semantic_hash": ""
+  },
+  "tools/viewer/index.html": {
+    "mtime": 1797561569.4013562,
+    "seen": 1797639341.0846016,
+    "ast_hash": "c812f1792ac997196b8766bf41ddbfae",
+    "semantic_hash": ""
+  },
+  "work/progress.md": {
+    "mtime": 1797716423.79045,
+    "seen": 1797716435.413467,
+    "ast_hash": "c48d13d1fc4453b70c9be6892ced6282",
+    "semantic_hash": ""
+  },
+  "public/assets/impostors/broadleaf_albedo.webp": {
+    "mtime": 1797561878.353584,
+    "seen": 1797639341.0846016,
+    "ast_hash": "26b65c8db0769cbde0d1ccd0cc8701e2",
+    "semantic_hash": ""
+  },
+  "public/assets/impostors/broadleaf_normal.webp": {
+    "mtime": 1797561892.878651,
+    "seen": 1797639341.0846016,
+    "ast_hash": "ec48ca08b97950376d6c9f548980a87e",
+    "semantic_hash": ""
+  },
+  "public/assets/impostors/fir_albedo.webp": {
+    "mtime": 1797561843.7010672,
+    "seen": 1797639341.0846016,
+    "ast_hash": "48d9fb23a1011c323905ccfe2c29856c",
+    "semantic_hash": ""
+  },
+  "public/assets/impostors/fir_normal.webp": {
+    "mtime": 1797561864.0766573,
+    "seen": 1797639341.0846016,
+    "ast_hash": "5c951ab70c34d99ba1c1448072f85273",
+    "semantic_hash": ""
+  },
+  "public/assets/impostors/sapling_albedo.webp": {
+    "mtime": 1797561904.6239424,
+    "seen": 1797639341.0846016,
+    "ast_hash": "385ef10b706c2ec671bba3037191f0c0",
+    "semantic_hash": ""
+  },
+  "public/assets/impostors/sapling_normal.webp": {
+    "mtime": 1797561914.914638,
+    "seen": 1797639341.0846016,
+    "ast_hash": "0fb63208937e65bcba1130c7a9217cdc",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/aerial_grass_rock/aerial_grass_rock_arm_1k.webp": {
+    "mtime": 1797561953.5562575,
+    "seen": 1797639341.0846016,
+    "ast_hash": "d0a8abc5d3b09def39c9945643b24b64",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/aerial_grass_rock/aerial_grass_rock_diff_1k.webp": {
+    "mtime": 1797561952.7475584,
+    "seen": 1797639341.0846016,
+    "ast_hash": "e2c2a1822b48a942f2f61e6b26921b12",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/aerial_grass_rock/aerial_grass_rock_nor_gl_1k.webp": {
+    "mtime": 1797561953.203156,
+    "seen": 1797639341.0846016,
+    "ast_hash": "e432b076c01cdb45649b0982c7406720",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/asphalt_track/asphalt_track_arm_2k.webp": {
+    "mtime": 1797561931.328818,
+    "seen": 1797639341.0846016,
+    "ast_hash": "7242f1791fa84263375984f3095999a2",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/asphalt_track/asphalt_track_diff_2k.webp": {
+    "mtime": 1797561928.5895088,
+    "seen": 1797639341.0846016,
+    "ast_hash": "433ac2cb05c627a86bc466044ecf3cad",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/asphalt_track/asphalt_track_nor_gl_2k.webp": {
+    "mtime": 1797561930.3868015,
+    "seen": 1797639341.0846016,
+    "ast_hash": "1bc1339d72f490c74678d88d064205df",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/bark_brown_02/bark_brown_02_arm_1k.webp": {
+    "mtime": 1797561961.9112005,
+    "seen": 1797639341.0846016,
+    "ast_hash": "0adec573128584b4620c515606df52a5",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/bark_brown_02/bark_brown_02_diff_1k.webp": {
+    "mtime": 1797561961.0616767,
+    "seen": 1797639341.0846016,
+    "ast_hash": "b16f68dec190b25a7886b9bfdb0ecb4a",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/bark_brown_02/bark_brown_02_nor_gl_1k.webp": {
+    "mtime": 1797561961.535445,
+    "seen": 1797639341.0846016,
+    "ast_hash": "57fae6446c0ab36d56ac15fc92c138bc",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/brushed_concrete/brushed_concrete_arm_1k.webp": {
+    "mtime": 1797561935.4657762,
+    "seen": 1797639341.0846016,
+    "ast_hash": "a18b83a4976cbedbe897b92594c29991",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/brushed_concrete/brushed_concrete_diff_1k.webp": {
+    "mtime": 1797561934.5546162,
+    "seen": 1797639341.0846016,
+    "ast_hash": "75d74cb1f30a78f6c30cdeda46df403b",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/brushed_concrete/brushed_concrete_nor_gl_1k.webp": {
+    "mtime": 1797561935.0498946,
+    "seen": 1797639341.0846016,
+    "ast_hash": "c1a101d7e1ff37811be2c2ffc65ac071",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/concrete_wall_008/concrete_wall_008_arm_1k.webp": {
+    "mtime": 1797561936.242404,
+    "seen": 1797639341.0846016,
+    "ast_hash": "226e601c3c0f8f5334848c781e84a9d6",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/concrete_wall_008/concrete_wall_008_diff_1k.webp": {
+    "mtime": 1797561935.7868235,
+    "seen": 1797639341.0846016,
+    "ast_hash": "106f52e3afba6f543f9f90f8075cc5f6",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/concrete_wall_008/concrete_wall_008_nor_gl_1k.webp": {
+    "mtime": 1797561935.9946277,
+    "seen": 1797639341.0846016,
+    "ast_hash": "08e97b65b81792da83d617c3b08c4ee6",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/dirt/dirt_arm_1k.webp": {
+    "mtime": 1797561963.0618334,
+    "seen": 1797639341.0846016,
+    "ast_hash": "ffe308a2ffbf81fc6134d8ee05e1b396",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/dirt/dirt_diff_1k.webp": {
+    "mtime": 1797561962.2880883,
+    "seen": 1797639341.0846016,
+    "ast_hash": "51a4a1894ab0a59fd14db7ce058af26e",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/dirt/dirt_nor_gl_1k.webp": {
+    "mtime": 1797561962.7943785,
+    "seen": 1797639341.0846016,
+    "ast_hash": "8e1f9c3255932cae3fe829d39f8eeefb",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/forest_ground_04/forest_ground_04_arm_2k.webp": {
+    "mtime": 1797561950.7344408,
+    "seen": 1797639341.0846016,
+    "ast_hash": "ec7a09f8f1f0e3438841734b8e4b76ce",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/forest_ground_04/forest_ground_04_diff_2k.webp": {
+    "mtime": 1797561946.9558277,
+    "seen": 1797639341.0846016,
+    "ast_hash": "cbb7bedac40e19000843cfe64a66df1b",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/forest_ground_04/forest_ground_04_nor_gl_2k.webp": {
+    "mtime": 1797561949.0992389,
+    "seen": 1797639341.0846016,
+    "ast_hash": "d01a5b724d64cb92b4bab0924c04e105",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/forest_leaves_02/forest_leaves_02_arm_1k.webp": {
+    "mtime": 1797561952.3390315,
+    "seen": 1797639341.0846016,
+    "ast_hash": "71b444a20449a55794b8fc0bc11ec898",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/forest_leaves_02/forest_leaves_02_diff_1k.webp": {
+    "mtime": 1797561951.2699094,
+    "seen": 1797639341.0846016,
+    "ast_hash": "ef0118c11ab5c0cb519ceaa695515f18",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/forest_leaves_02/forest_leaves_02_nor_gl_1k.webp": {
+    "mtime": 1797561951.943961,
+    "seen": 1797639341.0846016,
+    "ast_hash": "e842164b9cd7133e9f24cdb1b649128a",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/gravel_road/gravel_road_arm_1k.webp": {
+    "mtime": 1797711916.819208,
+    "seen": 1797712275.1070282,
+    "ast_hash": "7df61999a635519818ac2a5f7e827f63",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/gravel_road/gravel_road_diff_1k.webp": {
+    "mtime": 1797561936.5823674,
+    "seen": 1797639341.0846016,
+    "ast_hash": "ec8a50f5279653d718f96321e77c6f6a",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/gravel_road/gravel_road_nor_gl_1k.webp": {
+    "mtime": 1797561937.060537,
+    "seen": 1797639341.0846016,
+    "ast_hash": "df4c5fa05ebedfc1e74c165da65bcb7d",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/leafy_grass/leafy_grass_arm_2k.webp": {
+    "mtime": 1797561943.516189,
+    "seen": 1797639341.0846016,
+    "ast_hash": "96eee520cef54feae6348bfe6569a532",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/leafy_grass/leafy_grass_diff_2k.webp": {
+    "mtime": 1797561939.5397482,
+    "seen": 1797639341.0846016,
+    "ast_hash": "68e08cc2e56b6a35eb4c2d29e8f76789",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/leafy_grass/leafy_grass_nor_gl_2k.webp": {
+    "mtime": 1797561941.7481148,
+    "seen": 1797639341.0846016,
+    "ast_hash": "9e4290bb0d88881cfcff819c9644318d",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/metal_plate/metal_plate_arm_1k.webp": {
+    "mtime": 1797561957.0458941,
+    "seen": 1797639341.0846016,
+    "ast_hash": "5195c4dcd294b1b1b2f369ab0690ae93",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/metal_plate/metal_plate_diff_1k.webp": {
+    "mtime": 1797561956.2610795,
+    "seen": 1797639341.0846016,
+    "ast_hash": "8b007670bb807228ca617f0d28b88a61",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/metal_plate/metal_plate_nor_gl_1k.webp": {
+    "mtime": 1797561956.5971367,
+    "seen": 1797639341.0846016,
+    "ast_hash": "2e5c4e3f22c024cb8961b35d4189caf7",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/mossy_rock/mossy_rock_arm_1k.webp": {
+    "mtime": 1797561955.9707506,
+    "seen": 1797639341.0846016,
+    "ast_hash": "9602bc385504ab96dffedae3b57e0990",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/mossy_rock/mossy_rock_diff_1k.webp": {
+    "mtime": 1797561955.084708,
+    "seen": 1797639341.0846016,
+    "ast_hash": "c2c38b61a292268164a2001ddd1ca4fc",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/mossy_rock/mossy_rock_nor_gl_1k.webp": {
+    "mtime": 1797561955.5403304,
+    "seen": 1797639341.0846016,
+    "ast_hash": "66afcd22182c985e51822257f17157a7",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/pine_bark/pine_bark_arm_1k.webp": {
+    "mtime": 1797561960.5812273,
+    "seen": 1797639341.0846016,
+    "ast_hash": "69f5c55e4010ce96838d696a6a04e1a5",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/pine_bark/pine_bark_diff_1k.webp": {
+    "mtime": 1797561959.699154,
+    "seen": 1797639341.0846016,
+    "ast_hash": "ff130569c051f3937fadb98b562f0bc2",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/pine_bark/pine_bark_nor_gl_1k.webp": {
+    "mtime": 1797561960.226313,
+    "seen": 1797639341.0846016,
+    "ast_hash": "2bd55db959913015c1f191841678614e",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/road_damaged/road_damaged_arm_1k.webp": {
+    "mtime": 1797561934.101757,
+    "seen": 1797639341.0846016,
+    "ast_hash": "a447ec9acf0659ad76bf3fa9affceb16",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/road_damaged/road_damaged_diff_1k.webp": {
+    "mtime": 1797561933.2342525,
+    "seen": 1797639341.0846016,
+    "ast_hash": "1d2d67d247ce27cb55b9392b4ee0f8cf",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/road_damaged/road_damaged_nor_gl_1k.webp": {
+    "mtime": 1797561933.678988,
+    "seen": 1797639341.0846016,
+    "ast_hash": "118890ac747d0dddf21006e04f182c79",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/rock_face/rock_face_arm_1k.webp": {
+    "mtime": 1797561954.5939193,
+    "seen": 1797639341.0846016,
+    "ast_hash": "3de07d26f1b7e09102d76e404e9b21d8",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/rock_face/rock_face_diff_1k.webp": {
+    "mtime": 1797561953.886103,
+    "seen": 1797639341.0846016,
+    "ast_hash": "4542dc4ae93a1eb293f7e6480d681f4e",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/rock_face/rock_face_nor_gl_1k.webp": {
+    "mtime": 1797561954.4054978,
+    "seen": 1797639341.0846016,
+    "ast_hash": "3d4ef07b745163efb4a8518bbc5a2436",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/roof_slates_02/roof_slates_02_arm_1k.webp": {
+    "mtime": 1797561959.32524,
+    "seen": 1797639341.0846016,
+    "ast_hash": "6e73be96939a757ff6d9a1a2011e4792",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/roof_slates_02/roof_slates_02_diff_1k.webp": {
+    "mtime": 1797561958.5846286,
+    "seen": 1797639341.0846016,
+    "ast_hash": "18b0384d04e04b800b518e83ff01f7b8",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/roof_slates_02/roof_slates_02_nor_gl_1k.webp": {
+    "mtime": 1797561958.9812305,
+    "seen": 1797639341.0846016,
+    "ast_hash": "c1733dc183b486fb708387acdb350b7f",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/sparse_grass/sparse_grass_arm_1k.webp": {
+    "mtime": 1797561944.9299905,
+    "seen": 1797639341.0846016,
+    "ast_hash": "cddff550f5a5a0730f49c49264771e8e",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/sparse_grass/sparse_grass_diff_1k.webp": {
+    "mtime": 1797561943.9426174,
+    "seen": 1797639341.0846016,
+    "ast_hash": "792116ea7f21dc859a8825eda1497dbf",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/sparse_grass/sparse_grass_nor_gl_1k.webp": {
+    "mtime": 1797561944.5005422,
+    "seen": 1797639341.0846016,
+    "ast_hash": "dbfded75685f1051a4ccddb4e4b9fa52",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/white_plaster_rough_01/white_plaster_rough_01_arm_1k.webp": {
+    "mtime": 1797561958.1985724,
+    "seen": 1797639341.0846016,
+    "ast_hash": "2aa02dd2a0107aa26839043aada87a12",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/white_plaster_rough_01/white_plaster_rough_01_diff_1k.webp": {
+    "mtime": 1797561957.509964,
+    "seen": 1797639341.0846016,
+    "ast_hash": "3d1c5461e6ea5c805a452dd708f25b59",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/white_plaster_rough_01/white_plaster_rough_01_nor_gl_1k.webp": {
+    "mtime": 1797561957.7593682,
+    "seen": 1797639341.0846016,
+    "ast_hash": "4603667086048b30b138f3139a48bb6f",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/worn_asphalt/worn_asphalt_arm_1k.webp": {
+    "mtime": 1797561932.8034594,
+    "seen": 1797639341.0846016,
+    "ast_hash": "f0701fd1606dcc736729e5d27e43b703",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/worn_asphalt/worn_asphalt_diff_1k.webp": {
+    "mtime": 1797561931.738187,
+    "seen": 1797639341.0846016,
+    "ast_hash": "8f3f7eb2129e8abc65ab519eaee7c8d4",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/worn_asphalt/worn_asphalt_nor_gl_1k.webp": {
+    "mtime": 1797561932.2773466,
+    "seen": 1797639341.0846016,
+    "ast_hash": "bed7591ffa0c86c97df95e835461629e",
+    "semantic_hash": ""
+  },
+  "public/assets/ui/cards/career.webp": {
+    "mtime": 1797638558.4985864,
+    "seen": 1797639341.0846016,
+    "ast_hash": "7b585c23636bc24896c63918515f58e4",
+    "semantic_hash": ""
+  },
+  "public/assets/ui/cards/drift.webp": {
+    "mtime": 1797638557.117873,
+    "seen": 1797639341.0846016,
+    "ast_hash": "cead921c237faf8febd541be527eea05",
+    "semantic_hash": ""
+  },
+  "public/assets/ui/cards/endurance.webp": {
+    "mtime": 1797638556.1727047,
+    "seen": 1797639341.0846016,
+    "ast_hash": "aa773f7977920813542b4a5691f6940c",
+    "semantic_hash": ""
+  },
+  "public/assets/ui/cards/formula.webp": {
+    "mtime": 1797638558.0941508,
+    "seen": 1797639341.0846016,
+    "ast_hash": "cb40e239759c566e2979436036d8e043",
+    "semantic_hash": ""
+  },
+  "public/assets/ui/cards/gt3.webp": {
+    "mtime": 1797638555.681912,
+    "seen": 1797639341.0846016,
+    "ast_hash": "1393f2d8cbad77f0f2778a37ae8837dc",
+    "semantic_hash": ""
+  },
+  "public/assets/ui/cards/karting.webp": {
+    "mtime": 1797638563.8324156,
+    "seen": 1797639341.0846016,
+    "ast_hash": "f3a55d73be0d5f2ed72574a074c7a54d",
+    "semantic_hash": ""
+  },
+  "public/assets/ui/cards/open.webp": {
+    "mtime": 1797638557.695955,
+    "seen": 1797639341.0846016,
+    "ast_hash": "a76edab23fe347a33b11ddebd8393424",
+    "semantic_hash": ""
+  },
+  "public/assets/ui/cards/rally.webp": {
+    "mtime": 1797638559.6177433,
+    "seen": 1797639341.0846016,
+    "ast_hash": "639ce5cca82b7ea3bc4db38fe88de332",
+    "semantic_hash": ""
+  },
+  "public/assets/ui/cards/timetrial.webp": {
+    "mtime": 1797639134.8371165,
+    "seen": 1797639341.0846016,
+    "ast_hash": "a0e23bfeef26a8e69bc78742c345af70",
+    "semantic_hash": ""
+  },
+  "public/data/nordschleife/landcover.png": {
+    "mtime": 1797712079.3759658,
+    "seen": 1797712275.1140528,
+    "ast_hash": "ea2236176dcce8cbf1b0e3b74404018c",
+    "semantic_hash": ""
+  },
+  "public/models/ferrari_ao.png": {
+    "mtime": 1797558381.685875,
+    "seen": 1797639341.0846016,
+    "ast_hash": "62bf25fffdcc47d1223e915cdc15a621",
+    "semantic_hash": ""
+  },
+  "src/gfx/Weather.ts": {
+    "mtime": 1797660072.0775974,
+    "seen": 1797660493.1270416,
+    "ast_hash": "67ce9a958f2089bab82071e12da5c40a",
+    "semantic_hash": ""
+  },
+  "tools/racing-line.mjs": {
+    "mtime": 1797640330.3801634,
+    "seen": 1797640410.154312,
+    "ast_hash": "1929a953794dbb86009e4b72ed088fd5",
+    "semantic_hash": ""
+  },
+  "src/world/track/pit.ts": {
+    "mtime": 1797710438.4196646,
+    "seen": 1797710670.034694,
+    "ast_hash": "f35a043e6af6292e4b9fec5606854342",
+    "semantic_hash": ""
+  },
+  "public/data/spa/buildings.json": {
+    "mtime": 1797711601.8972237,
+    "seen": 1797712275.087367,
+    "ast_hash": "72be7b039630f7b1abb8d5a01e7eefe6",
+    "semantic_hash": ""
+  },
+  "public/data/spa/landcover.json": {
+    "mtime": 1797659269.6705735,
+    "seen": 1797660019.997856,
+    "ast_hash": "2dfd4716677dc85f23ac9dfe5f45a79d",
+    "semantic_hash": ""
+  },
+  "public/data/spa/roads.json": {
+    "mtime": 1797659269.9794762,
+    "seen": 1797660019.997856,
+    "ast_hash": "673a41ed92199413dbe1dd8327092f81",
+    "semantic_hash": ""
+  },
+  "public/data/spa/terrain.json": {
+    "mtime": 1797659267.1047945,
+    "seen": 1797660019.997856,
+    "ast_hash": "b4f4fc59eda5aade1db0006f7f52f42d",
+    "semantic_hash": ""
+  },
+  "public/data/spa/track.json": {
+    "mtime": 1797659279.3766654,
+    "seen": 1797660019.997856,
+    "ast_hash": "c4b261bb65f44d64bf7f3dd293ed17c6",
+    "semantic_hash": ""
+  },
+  "src/gfx/Mirror.ts": {
+    "mtime": 1797659031.694883,
+    "seen": 1797660019.997856,
+    "ast_hash": "de79a68fd21a2aed4275851043b3bb11",
+    "semantic_hash": ""
+  },
+  "src/world/circuits.ts": {
+    "mtime": 1797708515.1007483,
+    "seen": 1797708548.548618,
+    "ast_hash": "bf894f4b447e094dd2fc149bd6c150b0",
+    "semantic_hash": ""
+  },
+  "src/world/track/lamps.ts": {
+    "mtime": 1797660337.2297182,
+    "seen": 1797660493.1270416,
+    "ast_hash": "b10025a609da6240277976e0b51a3f63",
+    "semantic_hash": ""
+  },
+  "tools/fetch_track.py": {
+    "mtime": 1797659251.646665,
+    "seen": 1797660019.997856,
+    "ast_hash": "042d480339f3a4412691eb7baf22ea2f",
+    "semantic_hash": ""
+  },
+  "tools/tracks.py": {
+    "mtime": 1797711596.1248424,
+    "seen": 1797712275.1010284,
+    "ast_hash": "120896e693b7ab2160e6e96db687b6b0",
+    "semantic_hash": ""
+  },
+  "public/data/spa/landcover.png": {
+    "mtime": 1797712049.4128194,
+    "seen": 1797712275.1140528,
+    "ast_hash": "1ff0ddacf587230a6239aa62dafed68e",
+    "semantic_hash": ""
+  },
+  "public/data/monza/buildings.json": {
+    "mtime": 1797708530.131471,
+    "seen": 1797708548.548618,
+    "ast_hash": "",
+    "semantic_hash": ""
+  },
+  "public/data/monza/landcover.json": {
+    "mtime": 1797708529.9065332,
+    "seen": 1797708548.548618,
+    "ast_hash": "8857daae689fe86a849e14065f7d2c2a",
+    "semantic_hash": ""
+  },
+  "public/data/monza/roads.json": {
+    "mtime": 1797708530.2309563,
+    "seen": 1797708548.548618,
+    "ast_hash": "37b94eae56d82ecb449eb5b29ed9377a",
+    "semantic_hash": ""
+  },
+  "public/data/monza/terrain.json": {
+    "mtime": 1797708527.038207,
+    "seen": 1797708548.548618,
+    "ast_hash": "b75548fd5a1ef15ed6a87b4168ad3c0c",
+    "semantic_hash": ""
+  },
+  "public/data/monza/track.json": {
+    "mtime": 1797708531.1534789,
+    "seen": 1797708548.548618,
+    "ast_hash": "625217bdc5050fa461d8228927a3959e",
+    "semantic_hash": ""
+  },
+  "public/models/cars.json": {
+    "mtime": 1797712150.7237391,
+    "seen": 1797712275.0883682,
+    "ast_hash": "f8a9c627e2282d4b619437a43f458b9e",
+    "semantic_hash": ""
+  },
+  "src/car/cars.ts": {
+    "mtime": 1797713959.2925084,
+    "seen": 1797715279.3162053,
+    "ast_hash": "eebe164ce04527875235450bcabd2472",
+    "semantic_hash": ""
+  },
+  "tools/cars/build_cars.py": {
+    "mtime": 1797711710.2977574,
+    "seen": 1797712275.0990264,
+    "ast_hash": "31190a179dc8f098f47fa91841e6ccad",
+    "semantic_hash": ""
+  },
+  "tools/cars/build_cars.sh": {
+    "mtime": 1797708487.229008,
+    "seen": 1797708548.548618,
+    "ast_hash": "6aa3032827e6fd9f160b400a048f8686",
+    "semantic_hash": ""
+  },
+  "tools/cars/config.py": {
+    "mtime": 1797710222.753168,
+    "seen": 1797710670.0362182,
+    "ast_hash": "ebf7c9b7bf6bc8ae659a36f1f0988b1a",
+    "semantic_hash": ""
+  },
+  "tools/cars/finalize.py": {
+    "mtime": 1797709344.246797,
+    "seen": 1797710670.0362182,
+    "ast_hash": "d2722d5182dcbc72ff3ee95be8be1882",
+    "semantic_hash": ""
+  },
+  "tools/cars/inspect.py": {
+    "mtime": 1797707278.22769,
+    "seen": 1797708548.548618,
+    "ast_hash": "878af2e6b2402099c12c4f6fee02e8a6",
+    "semantic_hash": ""
+  },
+  "work/cars/amg.meta.json": {
+    "mtime": 1797712100.082466,
+    "seen": 1797712275.102029,
+    "ast_hash": "69ab26e3302fce970fe154a4b66adafd",
+    "semantic_hash": ""
+  },
+  "work/cars/corvette.meta.json": {
+    "mtime": 1797712144.1367102,
+    "seen": 1797712275.102029,
+    "ast_hash": "94c69d2f0e11030f04ff70fb66a72aee",
+    "semantic_hash": ""
+  },
+  "work/cars/ferrari296.meta.json": {
+    "mtime": 1797712132.2424016,
+    "seen": 1797712275.102029,
+    "ast_hash": "bc3473c87e5db522ee570870ccd54945",
+    "semantic_hash": ""
+  },
+  "work/cars/huracan.meta.json": {
+    "mtime": 1797712117.9300404,
+    "seen": 1797712275.102029,
+    "ast_hash": "02281d8aeef20b9fa29c96aafff2f29a",
+    "semantic_hash": ""
+  },
+  "work/cars/insp/amg.json": {
+    "mtime": 1797707126.934277,
+    "seen": 1797708548.548618,
+    "ast_hash": "4205a2fe0e5e8657074a0597667ee45e",
+    "semantic_hash": ""
+  },
+  "work/cars/insp/bmw.json": {
+    "mtime": 1797707297.3657103,
+    "seen": 1797708548.548618,
+    "ast_hash": "3c699948dd42aeab0d008d69ac58cf21",
+    "semantic_hash": ""
+  },
+  "work/cars/insp/corvette.json": {
+    "mtime": 1797707157.987529,
+    "seen": 1797708548.548618,
+    "ast_hash": "32cb42c435416910f25be0cb1588668d",
+    "semantic_hash": ""
+  },
+  "work/cars/insp/ferrari.json": {
+    "mtime": 1797707153.7229626,
+    "seen": 1797708548.548618,
+    "ast_hash": "77d17733fd1a3b497276e0ffa5db0900",
+    "semantic_hash": ""
+  },
+  "work/cars/insp/huracan.json": {
+    "mtime": 1797707130.8082557,
+    "seen": 1797708548.548618,
+    "ast_hash": "9d3adc383047734e1666a61806d893a3",
+    "semantic_hash": ""
+  },
+  "work/cars/insp/mclaren.json": {
+    "mtime": 1797707287.8297353,
+    "seen": 1797708548.548618,
+    "ast_hash": "5b9350e6faa0f7eebb444589fecee4b4",
+    "semantic_hash": ""
+  },
+  "work/cars/insp/porsche.json": {
+    "mtime": 1797707122.8275497,
+    "seen": 1797708548.548618,
+    "ast_hash": "cf70ae171951fb6fbaaa617c93b85e0e",
+    "semantic_hash": ""
+  },
+  "work/cars/porsche.meta.json": {
+    "mtime": 1797712084.128425,
+    "seen": 1797712275.1030278,
+    "ast_hash": "c40d8eb51af5b2d02c996d6e27ee19d4",
+    "semantic_hash": ""
+  },
+  "work/cars/insp/porsche.txt": {
+    "mtime": 1797707081.9193397,
+    "seen": 1797708548.548618,
+    "ast_hash": "07861de5fa2227b60a35cae3530e2cd4",
+    "semantic_hash": ""
+  },
+  "work/cars/isl.txt": {
+    "mtime": 1797708416.5877547,
+    "seen": 1797708548.548618,
+    "ast_hash": "66f636069779bf672180036be39a0ceb",
+    "semantic_hash": ""
+  },
+  "public/data/monza/landcover.png": {
+    "mtime": 1797712043.4321628,
+    "seen": 1797712275.1140528,
+    "ast_hash": "4c33721b97168cb66791035ded0a7db2",
+    "semantic_hash": ""
+  },
+  "work/cars/amg_front.png": {
+    "mtime": 1797712105.9794693,
+    "seen": 1797712275.1140528,
+    "ast_hash": "6521c196d53be62f218d967877d6f755",
+    "semantic_hash": ""
+  },
+  "work/cars/amg_rear.png": {
+    "mtime": 1797712106.2347984,
+    "seen": 1797712275.1140528,
+    "ast_hash": "ff917c19612e71fc1107c317b96c89a2",
+    "semantic_hash": ""
+  },
+  "work/cars/corvette_front.png": {
+    "mtime": 1797712150.1503973,
+    "seen": 1797712275.1140528,
+    "ast_hash": "caae6a4099670189e80f7e9ceeb23cb0",
+    "semantic_hash": ""
+  },
+  "work/cars/corvette_rear.png": {
+    "mtime": 1797712150.4049263,
+    "seen": 1797712275.1140528,
+    "ast_hash": "f44ef11f56d4ecc7c641510a2ea3db24",
+    "semantic_hash": ""
+  },
+  "work/cars/ferrari296_front.png": {
+    "mtime": 1797712138.0575902,
+    "seen": 1797712275.1140528,
+    "ast_hash": "60ba1a9882ffd90beebf448c0a27531a",
+    "semantic_hash": ""
+  },
+  "work/cars/ferrari296_rear.png": {
+    "mtime": 1797712138.3035595,
+    "seen": 1797712275.1140528,
+    "ast_hash": "087f2a118ee4debe78353923c66c5f8a",
+    "semantic_hash": ""
+  },
+  "work/cars/huracan_front.png": {
+    "mtime": 1797712124.2308612,
+    "seen": 1797712275.1140528,
+    "ast_hash": "c6e9029ea1e11e743f54d2124c41d47a",
+    "semantic_hash": ""
+  },
+  "work/cars/huracan_rear.png": {
+    "mtime": 1797712124.5868645,
+    "seen": 1797712275.1140528,
+    "ast_hash": "2e7513f3c44a526cc35654068da5319a",
+    "semantic_hash": ""
+  },
+  "work/cars/porsche_front.png": {
+    "mtime": 1797712090.519245,
+    "seen": 1797712275.1140528,
+    "ast_hash": "0fef3da15fcf0ff1658790e5e61df788",
+    "semantic_hash": ""
+  },
+  "work/cars/porsche_rear.png": {
+    "mtime": 1797712090.793379,
+    "seen": 1797712275.1140528,
+    "ast_hash": "1dd39f64d92953ad8b2ac31e28749986",
+    "semantic_hash": ""
+  },
+  "work/cars/tex/ferrari_sheet.png": {
+    "mtime": 1797708436.2298152,
+    "seen": 1797708548.548618,
+    "ast_hash": "1c4a8e5b03ca26404c7e0b8beb5767de",
+    "semantic_hash": ""
+  },
+  "work/cars/tex/porsche_det.png": {
+    "mtime": 1797707227.228562,
+    "seen": 1797708548.548618,
+    "ast_hash": "ac33a74df69e12e87e6061931de68e4d",
+    "semantic_hash": ""
+  },
+  "work/cars/tex/porsche_paint.png": {
+    "mtime": 1797707227.1668086,
+    "seen": 1797708548.548618,
+    "ast_hash": "10a6a5738c3a869bbf1173d534687dda",
+    "semantic_hash": ""
+  },
+  "work/monza/01-start-straight.jpg": {
+    "mtime": 1797708682.4891171,
+    "seen": 1797708783.003964,
+    "ast_hash": "b8d1ad0fd87ed7739f4197def017f124",
+    "semantic_hash": ""
+  },
+  "work/monza/02-first-chicane.jpg": {
+    "mtime": 1797708695.4173865,
+    "seen": 1797708783.003964,
+    "ast_hash": "006287f03619b2e22d1412cc928fc35a",
+    "semantic_hash": ""
+  },
+  "work/monza/03-lesmo-1.jpg": {
+    "mtime": 1797708707.8212364,
+    "seen": 1797708783.003964,
+    "ast_hash": "732334490cec68969f5ed763b76fa076",
+    "semantic_hash": ""
+  },
+  "work/monza/04-serraglio-oval-bridge.jpg": {
+    "mtime": 1797708735.8143065,
+    "seen": 1797708783.003964,
+    "ast_hash": "e6dca43078341b8e0681e74873ce0f98",
+    "semantic_hash": ""
+  },
+  "work/monza/05-ascari.jpg": {
+    "mtime": 1797708735.8143065,
+    "seen": 1797708783.003964,
+    "ast_hash": "999f29fa514d064893388177f9246cf6",
+    "semantic_hash": ""
+  },
+  "work/monza/06-parabolica.jpg": {
+    "mtime": 1797708707.820236,
+    "seen": 1797708783.003964,
+    "ast_hash": "11a034d528058a395f2c55a8661950b2",
+    "semantic_hash": ""
+  },
+  "work/monza/07-pit-entry-parabolica-exit.jpg": {
+    "mtime": 1797708748.8983457,
+    "seen": 1797708783.003964,
+    "ast_hash": "e09f06ae3e2bd552a8c28a8d2bee82b6",
+    "semantic_hash": ""
+  },
+  "src/gfx/TyreFx.ts": {
+    "mtime": 1797715632.0569959,
+    "seen": 1797715694.107594,
+    "ast_hash": "ee7b23b02acd0aef5aef9d9c04243db8",
+    "semantic_hash": ""
+  },
+  "tools/buildings.py": {
+    "mtime": 1797711596.1238365,
+    "seen": 1797712275.0990264,
+    "ast_hash": "0c2d3ca99605d0adc4ba4d42a3c06f76",
+    "semantic_hash": ""
+  },
+  "work/cars/bmw.meta.json": {
+    "mtime": 1797712050.4725003,
+    "seen": 1797712275.102029,
+    "ast_hash": "c381ccb72c838a4a02ff6f535bac1002",
+    "semantic_hash": ""
+  },
+  "work/cars/mclaren.meta.json": {
+    "mtime": 1797711876.2794955,
+    "seen": 1797712275.1030278,
+    "ast_hash": "76b39255e5be2a77a675a83613d00f7e",
+    "semantic_hash": ""
+  },
+  "work/scenery/rig.js": {
+    "mtime": 1797710706.5583725,
+    "seen": 1797711000.258849,
+    "ast_hash": "e79e5dbdfac38fcf55fec5c289ccb991",
+    "semantic_hash": ""
+  },
+  "work/cars/bmw_front.png": {
+    "mtime": 1797712058.402386,
+    "seen": 1797712275.1140528,
+    "ast_hash": "18c1fa4dd29a2d04fd3b3032665133e1",
+    "semantic_hash": ""
+  },
+  "work/cars/bmw_rear.png": {
+    "mtime": 1797712058.746184,
+    "seen": 1797712275.1140528,
+    "ast_hash": "573462311d12b5f533abf070c1e9a8cd",
+    "semantic_hash": ""
+  },
+  "work/cars/mclaren_front.png": {
+    "mtime": 1797711883.2606227,
+    "seen": 1797712275.1140528,
+    "ast_hash": "e0d65ad7a0186c0973f0c821570d4362",
+    "semantic_hash": ""
+  },
+  "work/cars/mclaren_rear.png": {
+    "mtime": 1797711883.531325,
+    "seen": 1797712275.1140528,
+    "ast_hash": "88698679222381f63260572f0df0c0fe",
+    "semantic_hash": ""
+  },
+  "work/cars/tex/bmw_sheet.png": {
+    "mtime": 1797709008.4233677,
+    "seen": 1797710670.0641203,
+    "ast_hash": "6d0c6fdea6e28b670c833af9769a32ee",
+    "semantic_hash": ""
+  },
+  "work/fx/grass-verge-and-barrier-sparks.jpg": {
+    "mtime": 1797710492.4814274,
+    "seen": 1797710670.0641203,
+    "ast_hash": "32c427b1a1db12b109abdbc8fec32fa7",
+    "semantic_hash": ""
+  },
+  "work/fx/tyre-smoke-lockup.jpg": {
+    "mtime": 1797710504.3846722,
+    "seen": 1797710670.0641203,
+    "ast_hash": "3ded51359243e57f0c0991f069630f96",
+    "semantic_hash": ""
+  },
+  "work/fx/wet-spray-night-braking.jpg": {
+    "mtime": 1797710411.8680682,
+    "seen": 1797710670.0641203,
+    "ast_hash": "8035561af378b2a3d0f0c9defec422c3",
+    "semantic_hash": ""
+  },
+  "work/fx/wet-spray-rain-190kmh.jpg": {
+    "mtime": 1797710347.9673357,
+    "seen": 1797710670.0641203,
+    "ast_hash": "fc614d5870a094c021c7264a83f9f2b9",
+    "semantic_hash": ""
+  },
+  "work/fx/wet-spray-sun-176kmh.jpg": {
+    "mtime": 1797710360.179214,
+    "seen": 1797710670.0641203,
+    "ast_hash": "56e8b1251f6b7dd635437dcbfc78430f",
+    "semantic_hash": ""
+  },
+  "work/scenery/after-monza-main-straight.jpg": {
+    "mtime": 1797710500.112263,
+    "seen": 1797710670.065126,
+    "ast_hash": "f5fb3604dfa4502d2d397e767a0a8a46",
+    "semantic_hash": ""
+  },
+  "work/scenery/after-nordschleife-breidscheid.jpg": {
+    "mtime": 1797710605.2376208,
+    "seen": 1797710670.065126,
+    "ast_hash": "3106632ab3ba8ab334a0e2e4cce40ef5",
+    "semantic_hash": ""
+  },
+  "work/scenery/after-spa-bus-stop-towers.jpg": {
+    "mtime": 1797710647.6357439,
+    "seen": 1797710670.065126,
+    "ast_hash": "5ac4f3e7013b9cc0c19562ff9ff9b0fa",
+    "semantic_hash": ""
+  },
+  "work/scenery/after-spa-eau-rouge-towers.jpg": {
+    "mtime": 1797710641.111996,
+    "seen": 1797710670.065126,
+    "ast_hash": "4b7569390491127d1a242f42694161dd",
+    "semantic_hash": ""
+  },
+  "work/scenery/after-spa-houses-raidillon.jpg": {
+    "mtime": 1797710423.428821,
+    "seen": 1797710670.065126,
+    "ast_hash": "9b8ea30028182ce7d15d0b6032aefae4",
+    "semantic_hash": ""
+  },
+  "work/scenery/after-spa-pit-straight.jpg": {
+    "mtime": 1797710636.4364967,
+    "seen": 1797710670.065126,
+    "ast_hash": "038e7660738457f6828a4c16d3a91fbe",
+    "semantic_hash": ""
+  },
+  "work/scenery/before-monza-main-straight.jpg": {
+    "mtime": 1797709757.7438567,
+    "seen": 1797710670.065126,
+    "ast_hash": "18b8b119998023ff72145fc74bd86960",
+    "semantic_hash": ""
+  },
+  "work/scenery/before-nordschleife-breidscheid.jpg": {
+    "mtime": 1797710561.2411914,
+    "seen": 1797710670.065126,
+    "ast_hash": "348a5fca04d33e83001ca1ec511d4f31",
+    "semantic_hash": ""
+  },
+  "work/scenery/before-spa-bus-stop-towers.jpg": {
+    "mtime": 1797709711.4979596,
+    "seen": 1797710670.065126,
+    "ast_hash": "fecebb4cdb70cf988872a55b7fedb474",
+    "semantic_hash": ""
+  },
+  "work/scenery/before-spa-eau-rouge-towers.jpg": {
+    "mtime": 1797709701.7106552,
+    "seen": 1797710670.065126,
+    "ast_hash": "bf6271a46466e23b45ff446b87606596",
+    "semantic_hash": ""
+  },
+  "work/scenery/before-spa-pit-straight.jpg": {
+    "mtime": 1797709693.7445703,
+    "seen": 1797710670.065126,
+    "ast_hash": "1f008c1b597234989041e255a5ee17f4",
+    "semantic_hash": ""
+  },
+  "work/scenery/download-list.md": {
+    "mtime": 1797710964.5215497,
+    "seen": 1797711000.259849,
+    "ast_hash": "ace3531541a953d8078a63e5f39c2a96",
+    "semantic_hash": ""
+  },
+  "work/scenery/after-monza-night-windows.jpg": {
+    "mtime": 1797710919.6916323,
+    "seen": 1797711000.2813835,
+    "ast_hash": "d27aa32baa9de39356200d9f65d6544f",
+    "semantic_hash": ""
+  },
+  "work/scenery/after-spa-eau-rouge-stands.jpg": {
+    "mtime": 1797710989.9478016,
+    "seen": 1797711000.2813835,
+    "ast_hash": "39874820a7e40d1a3fc942ac33db82e8",
+    "semantic_hash": ""
+  },
+  "work/scenery/after-spa-la-source-grandstands.jpg": {
+    "mtime": 1797710989.8593497,
+    "seen": 1797711000.2828948,
+    "ast_hash": "fb1e2715d1386b25bf2a7cab4841ca86",
+    "semantic_hash": ""
+  },
+  "work/scenery/after-spa-tribune-f1.jpg": {
+    "mtime": 1797710989.9005835,
+    "seen": 1797711000.2828948,
+    "ast_hash": "1c32a21810d89ff7276aa39fa7326719",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/beige_wall_001/beige_wall_001_arm_1k.webp": {
+    "mtime": 1797711446.7827141,
+    "seen": 1797712275.106029,
+    "ast_hash": "21594e6e6b55f2607e03df362a785949",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/beige_wall_001/beige_wall_001_diff_1k.webp": {
+    "mtime": 1797711445.8879952,
+    "seen": 1797712275.106029,
+    "ast_hash": "6a26f4b030fd6edf92239a0605503628",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/beige_wall_001/beige_wall_001_nor_gl_1k.webp": {
+    "mtime": 1797711446.4187644,
+    "seen": 1797712275.106029,
+    "ast_hash": "1bf960ce9981233adc215549e8273e38",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/blue_metal_plate/blue_metal_plate_arm_1k.webp": {
+    "mtime": 1797711459.6977415,
+    "seen": 1797712275.106029,
+    "ast_hash": "64d1387903c50ceeb08c2987619dd3ae",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/blue_metal_plate/blue_metal_plate_diff_1k.webp": {
+    "mtime": 1797711459.0812128,
+    "seen": 1797712275.106029,
+    "ast_hash": "99b134de34029514b1fe4343d1f017a1",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/blue_metal_plate/blue_metal_plate_nor_gl_1k.webp": {
+    "mtime": 1797711459.366228,
+    "seen": 1797712275.106029,
+    "ast_hash": "3a715a026f12b83beb6518a4c1f33e6a",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/brick_wall_001/brick_wall_001_arm_1k.webp": {
+    "mtime": 1797711450.1491933,
+    "seen": 1797712275.106029,
+    "ast_hash": "49f55acc01b3feabb23f87967f6a7403",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/brick_wall_001/brick_wall_001_diff_1k.webp": {
+    "mtime": 1797711449.2685509,
+    "seen": 1797712275.106029,
+    "ast_hash": "24513a2dda283404f5697c890204ac12",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/brick_wall_001/brick_wall_001_nor_gl_1k.webp": {
+    "mtime": 1797711449.8066914,
+    "seen": 1797712275.106029,
+    "ast_hash": "a980f0da4bb783dc05760f38433af7c1",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/castle_brick_07/castle_brick_07_arm_1k.webp": {
+    "mtime": 1797711453.719918,
+    "seen": 1797712275.106029,
+    "ast_hash": "c6394685c74e41f6d89b2b41bb7175cf",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/castle_brick_07/castle_brick_07_diff_1k.webp": {
+    "mtime": 1797711452.6147482,
+    "seen": 1797712275.106029,
+    "ast_hash": "f0effb751ef8237ae3794f5b27ee3952",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/castle_brick_07/castle_brick_07_nor_gl_1k.webp": {
+    "mtime": 1797711453.2218688,
+    "seen": 1797712275.106029,
+    "ast_hash": "63e25719087e53ad0c6c3fcdc368defd",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/clay_roof_tiles_02/clay_roof_tiles_02_arm_1k.webp": {
+    "mtime": 1797711455.449941,
+    "seen": 1797712275.106029,
+    "ast_hash": "509e4e39ea2af5278e25891eec80496d",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/clay_roof_tiles_02/clay_roof_tiles_02_diff_1k.webp": {
+    "mtime": 1797711454.423755,
+    "seen": 1797712275.106029,
+    "ast_hash": "b2feb1089c777493d10201712744d126",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/clay_roof_tiles_02/clay_roof_tiles_02_nor_gl_1k.webp": {
+    "mtime": 1797711455.0269325,
+    "seen": 1797712275.106029,
+    "ast_hash": "1d55549a4243abcf4fcee1d7a863e1df",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/concrete_wall_006/concrete_wall_006_arm_1k.webp": {
+    "mtime": 1797711464.6618142,
+    "seen": 1797712275.106029,
+    "ast_hash": "2cbc88c5b64a39b83ba720f340e5e50c",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/concrete_wall_006/concrete_wall_006_diff_1k.webp": {
+    "mtime": 1797711463.261705,
+    "seen": 1797712275.106029,
+    "ast_hash": "eccff60b6ff9bd39890791cc4770623a",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/concrete_wall_006/concrete_wall_006_nor_gl_1k.webp": {
+    "mtime": 1797711464.0276556,
+    "seen": 1797712275.106029,
+    "ast_hash": "bd8bac25f4de44095670d94081822da1",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/corrugated_iron_02/corrugated_iron_02_arm_1k.webp": {
+    "mtime": 1797711458.6857479,
+    "seen": 1797712275.1070282,
+    "ast_hash": "3d1a2e0fa27dc3cf2c88af1f3de08b02",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/corrugated_iron_02/corrugated_iron_02_diff_1k.webp": {
+    "mtime": 1797711457.6248424,
+    "seen": 1797712275.1070282,
+    "ast_hash": "b1afb8056e070ed84f85c7c42c9946b6",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/corrugated_iron_02/corrugated_iron_02_nor_gl_1k.webp": {
+    "mtime": 1797711458.0136921,
+    "seen": 1797712275.1070282,
+    "ast_hash": "ea0ff89833c82b237be5a93cf96de660",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/painted_plaster_wall/painted_plaster_wall_arm_1k.webp": {
+    "mtime": 1797711445.5658383,
+    "seen": 1797712275.1090498,
+    "ast_hash": "429449a94e635024200fbd59b11f21a2",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/painted_plaster_wall/painted_plaster_wall_diff_1k.webp": {
+    "mtime": 1797711444.6211236,
+    "seen": 1797712275.1090498,
+    "ast_hash": "2e70464aaaec44cdc04e4426caa32214",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/painted_plaster_wall/painted_plaster_wall_nor_gl_1k.webp": {
+    "mtime": 1797711445.2168112,
+    "seen": 1797712275.1090498,
+    "ast_hash": "ccf839dc2865c2ff72579f4bd45f4b60",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/red_brick_03/red_brick_03_arm_1k.webp": {
+    "mtime": 1797711448.631294,
+    "seen": 1797712275.110053,
+    "ast_hash": "023349647960282142bb4a575989b483",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/red_brick_03/red_brick_03_diff_1k.webp": {
+    "mtime": 1797711447.5431187,
+    "seen": 1797712275.110053,
+    "ast_hash": "e51574058e0e5595eff138809d3d4699",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/red_brick_03/red_brick_03_nor_gl_1k.webp": {
+    "mtime": 1797711448.228354,
+    "seen": 1797712275.110053,
+    "ast_hash": "52b2968fc4935cb56c7cb175aff50356",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/roof_slates_03/roof_slates_03_arm_1k.webp": {
+    "mtime": 1797711457.0700495,
+    "seen": 1797712275.1110528,
+    "ast_hash": "c5e162a01268d87c48b303e26850e122",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/roof_slates_03/roof_slates_03_diff_1k.webp": {
+    "mtime": 1797711456.013762,
+    "seen": 1797712275.1110528,
+    "ast_hash": "fb1e30b1bfbdfff16f60bb4880c4335c",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/roof_slates_03/roof_slates_03_nor_gl_1k.webp": {
+    "mtime": 1797711456.5661204,
+    "seen": 1797712275.1110528,
+    "ast_hash": "b387ce0cc8b19695f48b17fcb71b138f",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/stone_wall/stone_wall_arm_1k.webp": {
+    "mtime": 1797711451.9276867,
+    "seen": 1797712275.112054,
+    "ast_hash": "26b2fc9a5937154ece28305057abff4d",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/stone_wall/stone_wall_diff_1k.webp": {
+    "mtime": 1797711450.8147337,
+    "seen": 1797712275.112054,
+    "ast_hash": "998596156583b01bb86712002ee37142",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/stone_wall/stone_wall_nor_gl_1k.webp": {
+    "mtime": 1797711451.561926,
+    "seen": 1797712275.112054,
+    "ast_hash": "d2cb2ab3d0477b6c075b993a87dfc7eb",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/weathered_planks/weathered_planks_arm_1k.webp": {
+    "mtime": 1797711461.2320988,
+    "seen": 1797712275.112054,
+    "ast_hash": "95644a3190f2ad6902a1144a88ce9b0a",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/weathered_planks/weathered_planks_diff_1k.webp": {
+    "mtime": 1797711460.2344034,
+    "seen": 1797712275.112054,
+    "ast_hash": "d5a5bb02f7107ef395326b1140be9f63",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/weathered_planks/weathered_planks_nor_gl_1k.webp": {
+    "mtime": 1797711460.8322043,
+    "seen": 1797712275.112054,
+    "ast_hash": "82b556eea20f4e1b223fc3efe9656def",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/wood_planks_grey/wood_planks_grey_arm_1k.webp": {
+    "mtime": 1797711462.552108,
+    "seen": 1797712275.112054,
+    "ast_hash": "052f9cf2fddcb734ae3d3689338e0746",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/wood_planks_grey/wood_planks_grey_diff_1k.webp": {
+    "mtime": 1797711461.777424,
+    "seen": 1797712275.112054,
+    "ast_hash": "a74d08c3125dae20915f82bab3194b09",
+    "semantic_hash": ""
+  },
+  "public/assets/ph/wood_planks_grey/wood_planks_grey_nor_gl_1k.webp": {
+    "mtime": 1797711462.180228,
+    "seen": 1797712275.112054,
+    "ast_hash": "d1c3686f560d61dd6d0a238e800f6bb6",
+    "semantic_hash": ""
+  },
+  "tools/cars/probe.mjs": {
+    "mtime": 1797714102.953459,
+    "seen": 1797715279.3312705,
+    "ast_hash": "98ae508ed8ce84060c538ac78ca035bf",
+    "semantic_hash": ""
+  },
+  "work/scenery/after-monza-apartments-tex.jpg": {
+    "mtime": 1797712662.4585104,
+    "seen": 1797712877.5499904,
+    "ast_hash": "8f0d2af36fdc25e13ef6e34374610ab6",
+    "semantic_hash": ""
+  },
+  "work/scenery/after-monza-main-straight-tex.jpg": {
+    "mtime": 1797712457.7914436,
+    "seen": 1797712877.5499904,
+    "ast_hash": "757895e3b2b6345b87ab7eba431db23c",
+    "semantic_hash": ""
+  },
+  "work/scenery/after-monza-night-windows-tex.jpg": {
+    "mtime": 1797712662.4359665,
+    "seen": 1797712877.5499904,
+    "ast_hash": "87941d7a8dfaea7d4ea3c86bd6aa9b3a",
+    "semantic_hash": ""
+  },
+  "work/scenery/after-nordschleife-breidscheid-tex.jpg": {
+    "mtime": 1797712702.0167384,
+    "seen": 1797712877.5509915,
+    "ast_hash": "2433c21d5722fb9afea71604764fa488",
+    "semantic_hash": ""
+  },
+  "work/scenery/after-spa-eau-rouge-towers-tex.jpg": {
+    "mtime": 1797712856.311714,
+    "seen": 1797712877.5509915,
+    "ast_hash": "0bbee7c9457cfb291763ee2045e6cad8",
+    "semantic_hash": ""
+  },
+  "work/scenery/after-spa-houses-raidillon-tex.jpg": {
+    "mtime": 1797712271.9411726,
+    "seen": 1797712877.5519936,
+    "ast_hash": "85c4c681b1eafe4e0915057591dbb1ac",
+    "semantic_hash": ""
+  },
+  "work/scenery/after-spa-la-source-grandstands-tex.jpg": {
+    "mtime": 1797712862.7435515,
+    "seen": 1797712877.5519936,
+    "ast_hash": "bc3c4a17a59fc3f0845cfdec99165b5f",
+    "semantic_hash": ""
+  },
+  "work/scenery/after-spa-pit-straight-tex.jpg": {
+    "mtime": 1797712457.7674143,
+    "seen": 1797712877.5519936,
+    "ast_hash": "234bc2f9de270124a95600ba97a6c3f3",
+    "semantic_hash": ""
+  },
+  "work/scenery/closeup-monza-brick-wall-tex.jpg": {
+    "mtime": 1797712583.7666082,
+    "seen": 1797712877.555075,
+    "ast_hash": "9267288502e48c2ad110a8c74a677507",
+    "semantic_hash": ""
+  },
+  "work/scenery/closeup-spa-halftimber-roof-tex.jpg": {
+    "mtime": 1797712841.864234,
+    "seen": 1797712877.555075,
+    "ast_hash": "be6b7ffc1cbc6792abd8956812104bee",
+    "semantic_hash": ""
+  },
+  "work/scenery/closeup-spa-stone-wall-tex.jpg": {
+    "mtime": 1797712848.4676456,
+    "seen": 1797712877.555075,
+    "ast_hash": "b697b431645398384a821797d0c9be53",
+    "semantic_hash": ""
+  },
+  "src/car/models.ts": {
+    "mtime": 1797715424.659863,
+    "seen": 1797715694.103592,
+    "ast_hash": "4eae3f882d455d90988205f16f36f45e",
+    "semantic_hash": ""
+  },
+  "tools/cars/shot-saver.mjs": {
+    "mtime": 1797713950.4147158,
+    "seen": 1797715279.3312705,
+    "ast_hash": "58dc3bb4b596e08f6abd3f4acf5a21c2",
+    "semantic_hash": ""
+  },
+  "work/cars/capture.js": {
+    "mtime": 1797715531.2935996,
+    "seen": 1797715694.1176288,
+    "ast_hash": "4e95c6278bbd611f0a3e0318884029ad",
+    "semantic_hash": ""
+  },
+  "public/assets/ui/cars/amg.webp": {
+    "mtime": 1797715148.614317,
+    "seen": 1797715279.3633883,
+    "ast_hash": "8b4befb08198ea54af49618b02e1304d",
+    "semantic_hash": ""
+  },
+  "public/assets/ui/cars/bmw.webp": {
+    "mtime": 1797714905.8068402,
+    "seen": 1797715279.3633883,
+    "ast_hash": "63781962c96efa0edf0edfaf580d3ea5",
+    "semantic_hash": ""
+  },
+  "public/assets/ui/cars/corvette.webp": {
+    "mtime": 1797715231.077947,
+    "seen": 1797715279.3633883,
+    "ast_hash": "9beba5cc385c2e54035f34b9242a4f51",
+    "semantic_hash": ""
+  },
+  "public/assets/ui/cars/ferrari.webp": {
+    "mtime": 1797715399.8281226,
+    "seen": 1797715694.1412363,
+    "ast_hash": "97bdf666e859236d34e697c0df4f4211",
+    "semantic_hash": ""
+  },
+  "public/assets/ui/cars/huracan.webp": {
+    "mtime": 1797715196.493383,
+    "seen": 1797715279.3633883,
+    "ast_hash": "a65098f76a9af9bd6181f7894f6a2708",
+    "semantic_hash": ""
+  },
+  "public/assets/ui/cars/mclaren.webp": {
+    "mtime": 1797715255.8891578,
+    "seen": 1797715279.3633883,
+    "ast_hash": "4fe071eaf258754858915663b61b9e4a",
+    "semantic_hash": ""
+  },
+  "public/assets/ui/cars/porsche.webp": {
+    "mtime": 1797715033.3019404,
+    "seen": 1797715279.3633883,
+    "ast_hash": "fad9bbaf5a3e24018a0304b7471d0acd",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/amg-bonnet.jpg": {
+    "mtime": 1797715446.4390473,
+    "seen": 1797715694.144348,
+    "ast_hash": "06ec27be3c3d93856c1f0a699fbecfd4",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/amg-chase.jpg": {
+    "mtime": 1797715148.4014425,
+    "seen": 1797715279.3653886,
+    "ast_hash": "fef251d6b77ae079afcaf54721541376",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/amg-cockpit.jpg": {
+    "mtime": 1797715122.2109115,
+    "seen": 1797715279.3653886,
+    "ast_hash": "c89f3d733456a700150c1d0f7e1661e7",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/amg-night-brake.jpg": {
+    "mtime": 1797715160.33298,
+    "seen": 1797715279.3653886,
+    "ast_hash": "ad67fafe6ced256ccb200c81bb5877d4",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/amg-night-chase.jpg": {
+    "mtime": 1797715157.5916333,
+    "seen": 1797715279.3653886,
+    "ast_hash": "bd1943e984571e584500094e3088afcd",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/amg-night-front.jpg": {
+    "mtime": 1797715159.0165143,
+    "seen": 1797715279.3653886,
+    "ast_hash": "762dba7269673ea1a6a481f88ac4ac99",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/bmw-bonnet.jpg": {
+    "mtime": 1797714903.6061692,
+    "seen": 1797715279.3653886,
+    "ast_hash": "0df601995632319062d6832e4e9f911f",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/bmw-chase.jpg": {
+    "mtime": 1797714905.4336104,
+    "seen": 1797715279.3653886,
+    "ast_hash": "1efe8dbca94c16d48966bee1667c9c87",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/bmw-cockpit.jpg": {
+    "mtime": 1797714901.9623725,
+    "seen": 1797715279.3653886,
+    "ast_hash": "f3b5587799c040bddd0a3bf2d02c21fb",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/bmw-night-brake.jpg": {
+    "mtime": 1797714918.8700652,
+    "seen": 1797715279.3653886,
+    "ast_hash": "bb71ec12093d0cbe6ed74783859f9e03",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/bmw-night-chase.jpg": {
+    "mtime": 1797714915.8703413,
+    "seen": 1797715279.3653886,
+    "ast_hash": "e0341a5e4488909f26b52a7815a592f7",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/bmw-night-front.jpg": {
+    "mtime": 1797714917.3688416,
+    "seen": 1797715279.3653886,
+    "ast_hash": "b474efd2fd0e743c3af187649aa338ce",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/corvette-bonnet.jpg": {
+    "mtime": 1797715229.1663115,
+    "seen": 1797715279.3653886,
+    "ast_hash": "903179cfec6c992d556a2eb5ad32a650",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/corvette-chase.jpg": {
+    "mtime": 1797715230.873011,
+    "seen": 1797715279.3653886,
+    "ast_hash": "aed538ea31e845ada5774b46a0cae939",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/corvette-cockpit.jpg": {
+    "mtime": 1797715227.7277448,
+    "seen": 1797715279.3653886,
+    "ast_hash": "bdc8575f330bfa7c251882314c600dc1",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/corvette-night-brake.jpg": {
+    "mtime": 1797715235.6060646,
+    "seen": 1797715279.3653886,
+    "ast_hash": "977747673ca9e6d093ebbb518a33310d",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/corvette-night-chase.jpg": {
+    "mtime": 1797715233.0750487,
+    "seen": 1797715279.3653886,
+    "ast_hash": "93fdb6ffe489cced65aa33f422804f4d",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/corvette-night-front.jpg": {
+    "mtime": 1797715234.308891,
+    "seen": 1797715279.3653886,
+    "ast_hash": "c4cd4fc1788c2b6e9078c7c652cdd74c",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/ferrari-bonnet.jpg": {
+    "mtime": 1797715396.9949424,
+    "seen": 1797715694.1463473,
+    "ast_hash": "f79d29bd650c1c905137f71c8371da8a",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/ferrari-chase.jpg": {
+    "mtime": 1797715399.5843627,
+    "seen": 1797715694.1463473,
+    "ast_hash": "b73e8ac37121fa3570e1b153ff004eb6",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/ferrari-cockpit.jpg": {
+    "mtime": 1797715391.128481,
+    "seen": 1797715694.1463473,
+    "ast_hash": "9c20511845f66364d0f34dbfb4aa1b6a",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/ferrari-night-brake.jpg": {
+    "mtime": 1797715411.2826207,
+    "seen": 1797715694.1463473,
+    "ast_hash": "3cbe26a90b8fa0e3fd86a87d79ecfa33",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/ferrari-night-chase.jpg": {
+    "mtime": 1797715408.684721,
+    "seen": 1797715694.1463473,
+    "ast_hash": "d64059c48d33e31a49cad56467d38b91",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/ferrari-night-front.jpg": {
+    "mtime": 1797715409.9365952,
+    "seen": 1797715694.1463473,
+    "ast_hash": "745bb7d083b9863ac0eae4735e6ec0ed",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/huracan-bonnet.jpg": {
+    "mtime": 1797715194.8773293,
+    "seen": 1797715279.3653886,
+    "ast_hash": "11362c9de96d7c618b4e875f66acf7e8",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/huracan-chase.jpg": {
+    "mtime": 1797715196.2734246,
+    "seen": 1797715279.3653886,
+    "ast_hash": "42321766318d3db5b02866f0abfa1565",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/huracan-cockpit.jpg": {
+    "mtime": 1797715193.618147,
+    "seen": 1797715279.3653886,
+    "ast_hash": "4a88a413f49bc20190f387d5c05db88e",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/huracan-night-brake.jpg": {
+    "mtime": 1797715208.4793606,
+    "seen": 1797715279.3653886,
+    "ast_hash": "b46ac63e9c8d839cfbe3831a794bd6ea",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/huracan-night-chase.jpg": {
+    "mtime": 1797715205.9236069,
+    "seen": 1797715279.3653886,
+    "ast_hash": "41168f82feb25af982564e0ae3f1812a",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/huracan-night-front.jpg": {
+    "mtime": 1797715207.1612892,
+    "seen": 1797715279.3653886,
+    "ast_hash": "ee16d3dd7a6b172ca39ecc4f87857bca",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/mclaren-bonnet.jpg": {
+    "mtime": 1797715253.6161077,
+    "seen": 1797715279.3653886,
+    "ast_hash": "97ae61405465e4b4bb4eedbb60ce180f",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/mclaren-chase.jpg": {
+    "mtime": 1797715255.4136765,
+    "seen": 1797715279.3653886,
+    "ast_hash": "f79bfd851fb3b2de59263a51212028c4",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/mclaren-cockpit.jpg": {
+    "mtime": 1797715252.1558082,
+    "seen": 1797715279.3653886,
+    "ast_hash": "1027b3bbbfcadf09ab405bc3d93ccf49",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/mclaren-night-brake.jpg": {
+    "mtime": 1797715261.0688088,
+    "seen": 1797715279.3653886,
+    "ast_hash": "0779838eb7b7fdfddb13a959cde7ab55",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/mclaren-night-chase.jpg": {
+    "mtime": 1797715258.5177188,
+    "seen": 1797715279.3653886,
+    "ast_hash": "a59dac69e594d127a12c111e0036ab8e",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/mclaren-night-front.jpg": {
+    "mtime": 1797715259.7573938,
+    "seen": 1797715279.3653886,
+    "ast_hash": "4e4b6f5f16661ab0f2e38a0932b83c82",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/porsche-bonnet.jpg": {
+    "mtime": 1797715031.6356046,
+    "seen": 1797715279.3653886,
+    "ast_hash": "5bea9505105a1eec1c8038c5eec7409e",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/porsche-chase.jpg": {
+    "mtime": 1797715033.070271,
+    "seen": 1797715279.3653886,
+    "ast_hash": "838e4f3dabde1052b1d9e110aff0cc4e",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/porsche-cockpit.jpg": {
+    "mtime": 1797715030.3631127,
+    "seen": 1797715279.3653886,
+    "ast_hash": "2431ce7205c84ac6c6a944f74ad0327c",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/porsche-night-brake.jpg": {
+    "mtime": 1797715051.5045578,
+    "seen": 1797715279.3653886,
+    "ast_hash": "f3da13a46dfaa580156e028fe7c3a529",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/porsche-night-chase.jpg": {
+    "mtime": 1797715047.0021396,
+    "seen": 1797715279.3653886,
+    "ast_hash": "9abc7e6db39a2025af2d4b3deb158270",
+    "semantic_hash": ""
+  },
+  "work/cars/ingame/porsche-night-front.jpg": {
+    "mtime": 1797715050.0386312,
+    "seen": 1797715279.3653886,
+    "ast_hash": "c843d8234d9708d778c53e645a9961e0",
+    "semantic_hash": ""
+  },
+  "public/assets/ui/cars/redline.webp": {
+    "mtime": 1797715772.9050646,
+    "seen": 1797716435.4389722,
+    "ast_hash": "4b5763cbc36772ffc8f939aa9e1b7a41",
+    "semantic_hash": ""
+  },
+  "package-lock.json": {
+    "mtime": 1797561441.8265955,
+    "seen": 1797639341.0846016,
+    "ast_hash": "c4ff5313c909bf672e2b734ccdb7f99f",
+    "semantic_hash": ""
+  }
+}

@@ -1,0 +1,79 @@
+{
+ "wheels": {
+  "fl": {
+   "pos": [
+    -0.8637,
+    0.3507,
+    -1.3545
+   ],
+   "tyreRadius": 0.3405,
+   "tyreWidth": 0.325
+  },
+  "fr": {
+   "pos": [
+    0.8637,
+    0.3507,
+    -1.3544
+   ],
+   "tyreRadius": 0.3403,
+   "tyreWidth": 0.325
+  },
+  "rl": {
+   "pos": [
+    -0.8549,
+    0.3508,
+    1.3545
+   ],
+   "tyreRadius": 0.3507,
+   "tyreWidth": 0.3451
+  },
+  "rr": {
+   "pos": [
+    0.8549,
+    0.3507,
+    1.3544
+   ],
+   "tyreRadius": 0.3507,
+   "tyreWidth": 0.3451
+  }
+ },
+ "length": 4.796,
+ "width": 2.205,
+ "height": 1.382,
+ "noseZ": -2.521,
+ "tailZ": 2.275,
+ "wheelbase": 2.709,
+ "paintMaterial": "paint",
+ "glassMaterial": "glass",
+ "interiorNodes": [
+  "interior"
+ ],
+ "triangles": 108274,
+ "glassTop": 1.05,
+ "eye": [
+  -0.36,
+  0.89,
+  -0.341
+ ],
+ "bonnetEye": [
+  0.0,
+  0.814,
+  -1.371
+ ],
+ "license": {
+  "title": "Corvette (C8.R GT3)",
+  "author": "vecarz (heynic)",
+  "authorUrl": "https://sketchfab.com/heynic",
+  "license": "CC BY 4.0",
+  "source": "https://sketchfab.com/3d-models/82fe57ca25ee4e09a8b787ed9a2be3c0"
+ },
+ "notes": [],
+ "paintBBox": [
+  -1.103,
+  -2.275,
+  0.061,
+  1.103,
+  2.418,
+  1.162
+ ]
+}

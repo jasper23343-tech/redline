@@ -5,10 +5,14 @@
 import fs from 'node:fs';
 import { TrackData } from '../world/TrackData.ts';
 import { Vehicle } from './Vehicle.ts';
-import { GT3_SPEC, FERRARI_PLACEHOLDER } from './config.ts';
+import { CARS, carById } from './cars.ts';
+// CAR=<id> (src/car/cars.ts) drives another car
+const CAR = carById(process.env.CAR || 'redline') ?? CARS[0];
+const SPEC = CAR.spec;
 import { RAMP } from './Input.ts';
 
-const track = new TrackData(JSON.parse(fs.readFileSync('public/data/nordschleife/track.json', 'utf8')));
+// TRACK=spa (a folder under public/data) drives another circuit
+const track = new TrackData(JSON.parse(fs.readFileSync(`public/data/${process.env.TRACK || 'nordschleife'}/track.json`, 'utf8')));
 const which = process.argv[2] || 'all';
 const DT = 1 / 60;
 const KMH = 3.6;
@@ -16,8 +20,8 @@ const G = 9.81;
 const START_S = track.length - 60;
 
 const mk = (opts = {}) => {
-  const v = new Vehicle(GT3_SPEC, track, FERRARI_PLACEHOLDER.hull);
-  Object.assign(v.assists, { transmission: 'auto', abs: true, tc: true, steeringAssist: true }, opts);
+  const v = new Vehicle(SPEC, track, CAR.model.hull);
+  Object.assign(v.assists, { transmission: 'auto', abs: 4, tc: 3, steeringAssist: true }, opts);
   return v;
 };
 const inp = (o = {}) => ({ throttle: 0, brake: 0, steer: 0, shiftUp: false, shiftDown: false, lookBack: false, lookLeft: false, lookRight: false, ...o });
@@ -25,13 +29,13 @@ const bad = (v) => !Number.isFinite(v.pos.x + v.pos.y + v.pos.z + v.vel.x + v.ve
 const f = (x, n = 2) => x.toFixed(n);
 
 // ---------------------------------------------------------------- speed profile for the driver bot
-function buildProfile(mu, latScale) {
+function buildProfile(mu, latScale, curv = track.curv) {
   const n = track.n, st = track.step;
-  const k = 0.5 * GT3_SPEC.aero.rho * GT3_SPEC.aero.cla / GT3_SPEC.mass;
+  const k = 0.5 * SPEC.aero.rho * SPEC.aero.cla / SPEC.mass;
   const vmax = new Float64Array(n), cs = new Float64Array(n);
   for (let i = 0; i < n; i++) {
     let c = 0;
-    for (let j = -5; j <= 5; j++) c += Math.abs(track.curv[(i + j + n) % n]);
+    for (let j = -5; j <= 5; j++) c += Math.abs(curv[(i + j + n) % n]);
     c = (c / 11) * latScale;
     cs[i] = c;
     vmax[i] = c > mu * k ? Math.min(92, Math.sqrt((mu * G) / (c - mu * k))) : 92;
@@ -49,6 +53,17 @@ function buildProfile(mu, latScale) {
     }
   return vmax;
 }
+// LINEPROFILE=1: curvature of the racing line itself (heading change over ±4 samples), not the centreline's
+function lineCurv() {
+  const n = track.n, P = new Array(n), out = new Float64Array(n);
+  for (let i = 0; i < n; i++) { const q = track.worldPoint(i * track.step, track.line[i]); P[i] = [q.x, q.z]; }
+  for (let i = 0; i < n; i++) {
+    const [x0, z0] = P[(i - 4 + n) % n], [x1, z1] = P[i], [x2, z2] = P[(i + 4) % n];
+    const ax = x1 - x0, az = z1 - z0, bx = x2 - x1, bz = z2 - z1;
+    out[i] = Math.abs(Math.atan2(ax * bz - az * bx, ax * bx + az * bz)) / (0.5 * (Math.hypot(ax, az) + Math.hypot(bx, bz)));
+  }
+  return out;
+}
 
 function makeBot(v, profile, opts = {}) {
   const lineK = opts.lineK ?? 1;
@@ -63,11 +78,13 @@ function makeBot(v, profile, opts = {}) {
     const tx = R.z, tz = -R.x;                                  // path tangent
     const fx = Math.cos(tl.heading), fz = Math.sin(tl.heading); // car forward
     const rx = -fz, rz = fx;                                    // car right
-    const psi = Math.atan2(tx * rx + tz * rz, tx * fx + tz * fz);
+    let psi = Math.atan2(tx * rx + tz * rz, tx * fx + tz * fz);
+    // LINEPROFILE: steer by the line's own heading (it turns away from the centreline's by d(line)/ds)
+    if (process.env.LINEPROFILE) psi += Math.atan((track.racingLine(sp + 2) - track.racingLine(sp - 2)) * lineK / 4);
     const e = track.racingLine(tl.s) * lineK - tl.t;
     const delta = psi + Math.atan((1.4 * e) / (spd + 3));
     // invert the car's speed-sensitive steering map (road-wheel angle -> key/stick value)
-    const lockV = GT3_SPEC.steering.lock / (1 + spd / 7);
+    const lockV = SPEC.steering.lock / (1 + spd / 7);
     let steer = v.steerInputFor ? v.steerInputFor(delta) : Math.sign(delta) * Math.min(1, Math.abs(delta) / lockV) ** (1 / 1.5);
     const i = Math.floor(track.wrap(tl.s + spd * 0.3) / track.step) % track.n;
     const vt = profile[i] * (tl.onTrack ? 1 : 0.6);
@@ -221,7 +238,7 @@ function lapTest(opts = {}, label = 'lap', keyboard = false, mu = +(process.env.
   console.log(`\n== ${label}`);
   const v = mk(opts);
   v.reset(START_S);
-  const profile = buildProfile(mu, 0.82);
+  const profile = process.env.LINEPROFILE ? buildProfile(mu, +(process.env.LINESCALE || 1), lineCurv()) : buildProfile(mu, 0.82);
   const kb = { throttle: 0, brake: 0, steer: 0 };
   const bot = makeBot(v, profile, { kb, steerTrack: !process.env.PWMSTEER });
   let t = 0, lastS = v.telemetry.s, laps = 0, tLap0 = 0;
@@ -325,8 +342,8 @@ function lapTest(opts = {}, label = 'lap', keyboard = false, mu = +(process.env.
 
 const t0 = Date.now();
 if (which === 'all' || which === 'rest') restTests();
-if (which === 'all' || which === 'launch') { launchTest(); launchTest({ tc: false }, 'launch, TC off'); }
-if (which === 'all' || which === 'brake') { brakeTest(); brakeTest({ abs: false }, 'braking 200-0, ABS off'); }
+if (which === 'all' || which === 'launch') { launchTest(); launchTest({ tc: 0 }, 'launch, TC off'); }
+if (which === 'all' || which === 'brake') { brakeTest(); brakeTest({ abs: 0 }, 'braking 200-0, ABS off'); }
 if (which === 'all' || which === 'lap') lapTest();
 if (which === 'all' || which === 'keys') lapTest({}, 'lap, binary keys + ramps', true);
 console.log(`\n(${((Date.now() - t0) / 1000).toFixed(1)} s)`);

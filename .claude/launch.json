@@ -2,6 +2,12 @@
   "version": "0.0.1",
   "configurations": [
     { "name": "redline", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 5188 },
-    { "name": "redline-play", "runtimeExecutable": "npm", "runtimeArgs": ["run", "play"], "port": 5189 }
+    { "name": "redline-play", "runtimeExecutable": "npm", "runtimeArgs": ["run", "play"], "port": 5189 },
+    { "name": "redline-spa", "runtimeExecutable": "npx", "runtimeArgs": ["vite", "preview", "--outDir", "dist-spa", "--port", "5190", "--strictPort", "--bypass-lock"], "port": 5190 },
+    { "name": "redline-fx", "runtimeExecutable": "npx", "runtimeArgs": ["vite", "preview", "--outDir", "dist-fx", "--port", "5192", "--strictPort", "--bypass-lock"], "port": 5192 },
+    { "name": "redline-monza", "runtimeExecutable": "npx", "runtimeArgs": ["vite", "preview", "--outDir", "dist-monza", "--port", "5191", "--strictPort", "--bypass-lock"], "port": 5191 },
+    { "name": "redline-scenery", "runtimeExecutable": "npx", "runtimeArgs": ["vite", "preview", "--outDir", "dist-scenery", "--port", "5193", "--strictPort", "--bypass-lock"], "port": 5193 },
+    { "name": "redline-cars", "runtimeExecutable": "npx", "runtimeArgs": ["vite", "preview", "--outDir", "dist-cars", "--port", "5195", "--strictPort", "--bypass-lock"], "port": 5195 },
+    { "name": "redline-scenery-before", "runtimeExecutable": "npx", "runtimeArgs": ["vite", "preview", "--outDir", "dist-scenery-before", "--port", "5194", "--strictPort", "--bypass-lock"], "port": 5194 }
   ]
 }

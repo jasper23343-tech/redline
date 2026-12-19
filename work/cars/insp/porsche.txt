@@ -1,0 +1,397 @@
+13:04:36 | INFO: Data are loaded, start creating Blender stuff
+13:04:36 | INFO: Blender create Mesh node Object_0
+13:04:36 | INFO: Blender create Mesh node Object_1
+13:04:36 | INFO: Blender create Mesh node Object_2
+13:04:36 | INFO: Blender create Mesh node Object_3
+13:04:36 | INFO: Blender create Mesh node Object_4
+13:04:36 | INFO: Blender create Mesh node Object_5
+13:04:36 | INFO: Blender create Mesh node Object_6
+13:04:37 | INFO: Blender create Mesh node Object_7
+13:04:37 | INFO: Blender create Mesh node Object_8
+13:04:37 | INFO: Blender create Mesh node Object_9
+13:04:37 | INFO: Blender create Mesh node Object_10
+13:04:37 | INFO: Blender create Mesh node Object_11
+13:04:37 | INFO: Blender create Mesh node Object_12
+13:04:37 | INFO: Blender create Mesh node Object_13
+13:04:37 | INFO: Blender create Mesh node Object_14
+13:04:37 | INFO: Blender create Mesh node Object_15
+13:04:37 | INFO: Blender create Mesh node Object_16
+13:04:37 | INFO: Blender create Mesh node Object_17
+13:04:37 | INFO: Blender create Mesh node Object_18
+13:04:37 | INFO: Blender create Mesh node Object_19
+13:04:37 | INFO: Blender create Mesh node Object_20
+13:04:37 | INFO: Blender create Mesh node Object_21
+13:04:37 | INFO: Blender create Mesh node Object_22
+13:04:37 | INFO: Blender create Mesh node Object_23
+13:04:37 | INFO: Blender create Mesh node Object_24
+13:04:37 | INFO: Blender create Mesh node Object_25
+13:04:38 | INFO: Blender create Mesh node Object_26
+13:04:38 | INFO: Blender create Mesh node Object_27
+13:04:38 | INFO: Blender create Mesh node Object_28
+13:04:38 | INFO: Blender create Mesh node Object_29
+13:04:38 | INFO: Blender create Mesh node Object_30
+13:04:38 | INFO: Blender create Mesh node Object_31
+13:04:38 | INFO: Blender create Mesh node Object_32
+13:04:38 | INFO: Blender create Mesh node Object_33
+13:04:38 | INFO: Blender create Mesh node Object_34
+13:04:38 | INFO: Blender create Mesh node Object_35
+13:04:38 | INFO: Blender create Mesh node Object_36
+13:04:38 | INFO: Blender create Mesh node Object_37
+13:04:38 | INFO: Blender create Mesh node Object_38
+13:04:38 | INFO: Blender create Mesh node Object_39
+13:04:38 | INFO: Blender create Mesh node Object_40
+13:04:38 | INFO: Blender create Mesh node Object_41
+13:04:38 | INFO: Blender create Mesh node Object_42
+13:04:38 | INFO: Blender create Mesh node Object_43
+13:04:38 | INFO: Blender create Mesh node Object_44
+13:04:38 | INFO: Blender create Mesh node Object_45
+13:04:38 | INFO: Blender create Mesh node Object_46
+13:04:38 | INFO: Blender create Mesh node Object_47
+13:04:38 | INFO: Blender create Mesh node Object_48
+13:04:38 | INFO: Blender create Mesh node Object_49
+13:04:38 | INFO: Blender create Mesh node Object_50
+13:04:38 | INFO: Blender create Mesh node Object_51
+13:04:38 | INFO: Blender create Mesh node Object_52
+13:04:38 | INFO: Blender create Mesh node Object_53
+13:04:38 | INFO: Blender create Mesh node Object_54
+13:04:38 | INFO: Blender create Mesh node Object_55
+13:04:38 | INFO: Blender create Mesh node Object_56
+13:04:38 | INFO: Blender create Mesh node Object_57
+13:04:38 | INFO: Blender create Mesh node Object_58
+13:04:38 | INFO: Blender create Mesh node Object_59
+13:04:38 | INFO: Blender create Mesh node Object_60
+13:04:38 | INFO: Blender create Mesh node Object_61
+13:04:38 | INFO: Blender create Mesh node Object_62
+13:04:38 | INFO: Blender create Mesh node Object_63
+13:04:38 | INFO: Blender create Mesh node Object_64
+13:04:38 | INFO: Blender create Mesh node Object_65
+13:04:38 | INFO: Blender create Mesh node Object_66
+13:04:38 | INFO: Blender create Mesh node Object_67
+13:04:38 | INFO: Blender create Mesh node Object_68
+13:04:38 | INFO: Blender create Mesh node Object_69
+13:04:38 | INFO: Blender create Mesh node Object_70
+13:04:38 | INFO: Blender create Mesh node Object_71
+13:04:38 | INFO: Blender create Mesh node Object_72
+13:04:38 | INFO: Blender create Mesh node Object_73
+13:04:38 | INFO: Blender create Mesh node Object_74
+13:04:38 | INFO: Blender create Mesh node Object_75
+13:04:38 | INFO: Blender create Mesh node Object_76
+13:04:38 | INFO: Blender create Mesh node Object_77
+13:04:38 | INFO: Blender create Mesh node Object_78
+13:04:38 | INFO: Blender create Mesh node Object_79
+13:04:38 | INFO: Blender create Mesh node Object_80
+13:04:38 | INFO: Blender create Mesh node Object_81
+13:04:38 | INFO: Blender create Mesh node Object_82
+13:04:38 | INFO: Blender create Mesh node Object_83
+13:04:38 | INFO: Blender create Mesh node Object_84
+13:04:39 | INFO: Blender create Mesh node Object_85
+13:04:39 | INFO: Blender create Mesh node Object_86
+13:04:39 | INFO: Blender create Mesh node Object_87
+13:04:39 | INFO: Blender create Mesh node Object_88
+13:04:39 | INFO: Blender create Mesh node Object_89
+13:04:39 | INFO: Blender create Mesh node Object_90
+13:04:39 | INFO: Blender create Mesh node Object_91
+13:04:39 | INFO: Blender create Mesh node Object_92
+13:04:39 | INFO: Blender create Mesh node Object_93
+13:04:39 | INFO: Blender create Mesh node Object_94
+13:04:39 | INFO: Blender create Mesh node Object_95
+13:04:39 | INFO: Blender create Mesh node Object_96
+13:04:40 | INFO: Blender create Mesh node Object_97
+13:04:40 | INFO: Blender create Mesh node Object_98
+13:04:40 | INFO: Blender create Mesh node Object_99
+13:04:40 | INFO: Blender create Mesh node Object_100
+13:04:40 | INFO: Blender create Mesh node Object_101
+13:04:40 | INFO: Blender create Mesh node Object_102
+13:04:40 | INFO: Blender create Mesh node Object_103
+13:04:40 | INFO: Blender create Mesh node Object_104
+13:04:40 | INFO: Blender create Mesh node Object_105
+13:04:40 | INFO: Blender create Mesh node Object_106
+13:04:40 | INFO: Blender create Mesh node Object_107
+13:04:40 | INFO: Blender create Mesh node Object_108
+13:04:40 | INFO: Blender create Mesh node Object_109
+13:04:40 | INFO: Blender create Mesh node Object_110
+13:04:40 | INFO: Blender create Mesh node Object_111
+13:04:40 | INFO: Blender create Mesh node Object_112
+13:04:40 | INFO: Blender create Mesh node Object_113
+13:04:40 | INFO: Blender create Mesh node Object_114
+13:04:40 | INFO: Blender create Mesh node Object_115
+13:04:40 | INFO: Blender create Mesh node Object_116
+13:04:40 | INFO: Blender create Mesh node Object_117
+13:04:40 | INFO: Blender create Mesh node Object_118
+13:04:40 | INFO: Blender create Mesh node Object_119
+13:04:40 | INFO: Blender create Mesh node Object_120
+13:04:40 | INFO: Blender create Mesh node Object_121
+13:04:40 | INFO: Blender create Mesh node Object_122
+13:04:40 | INFO: Blender create Mesh node Object_123
+13:04:40 | INFO: Blender create Mesh node Object_124
+13:04:40 | INFO: Blender create Mesh node Object_125
+13:04:40 | INFO: Blender create Mesh node Object_126
+13:04:40 | INFO: Blender create Mesh node Object_127
+13:04:40 | INFO: Blender create Mesh node Object_128
+13:04:40 | INFO: Blender create Mesh node Object_129
+13:04:40 | INFO: Blender create Mesh node Object_130
+13:04:40 | INFO: Blender create Mesh node Object_131
+13:04:40 | INFO: Blender create Mesh node Object_132
+13:04:40 | INFO: Blender create Mesh node Object_133
+13:04:40 | INFO: Blender create Mesh node Object_134
+13:04:40 | INFO: Blender create Mesh node Object_135
+13:04:40 | INFO: Blender create Mesh node Object_136
+13:04:40 | INFO: Blender create Mesh node Object_137
+13:04:40 | INFO: Blender create Mesh node Object_138
+13:04:40 | INFO: Blender create Mesh node Object_139
+13:04:40 | INFO: Blender create Mesh node Object_140
+13:04:40 | INFO: Blender create Mesh node Object_141
+13:04:40 | INFO: Blender create Mesh node Object_142
+13:04:40 | INFO: Blender create Mesh node Object_143
+13:04:40 | INFO: Blender create Mesh node Object_144
+13:04:40 | INFO: Blender create Mesh node Object_145
+13:04:40 | INFO: Blender create Mesh node Object_146
+13:04:40 | INFO: Blender create Mesh node Object_147
+13:04:40 | INFO: Blender create Mesh node Object_148
+13:04:40 | INFO: Blender create Mesh node Object_149
+13:04:40 | INFO: Blender create Mesh node Object_150
+13:04:40 | INFO: glTF import finished in 4.47s
+('Object_10<GEO_RIM_BLUR_LF_EXT_RIM_BLUR_0_6', 280, [0.01, -0.02, 0.0], [0.01, -0.01, 0.01], ['EXT_RIM_BLUR'])
+('Object_13<GEO_RIM_STATIC_LF_EXT_RIM_0_8', 3200, [0.01, -0.02, 0.0], [0.01, -0.01, 0.01], ['EXT_RIM'])
+('Object_17<GEO_RIM_LF_EXT_RIM_0_11', 6402, [0.01, -0.02, 0.0], [0.01, -0.01, 0.01], ['EXT_RIM_0'])
+('Object_20<GEO_TIRE_LF_MI_Tyre_Flex_Dry_R_0_13', 2880, [0.01, -0.02, 0.0], [0.01, -0.01, 0.01], ['MI_Tyre_Flex_Dry_R'])
+('Object_25<GEO_RIM_BLUR_LR_EXT_RIM_BLUR_0_17', 280, [0.01, 0.01, 0.0], [0.01, 0.01, 0.01], ['EXT_RIM_BLUR_0'])
+('Object_28<GEO_RIM_STATIC_LR_EXT_RIM_0_19', 3200, [0.01, 0.01, 0.0], [0.01, 0.01, 0.01], ['EXT_RIM_1'])
+('Object_32<GEO_RIM_LR_EXT_RIM_0_22', 6402, [0.01, 0.01, 0.0], [0.01, 0.01, 0.01], ['EXT_RIM_2'])
+('Object_35<GEO_TIRE_LR_MI_Tyre_Flex_Dry_R_0_24', 2880, [0.01, 0.01, 0.0], [0.01, 0.02, 0.01], ['MI_Tyre_Flex_Dry_R_0'])
+('Object_40<GEO_RIM_STATIC_RR_EXT_RIM_0_28', 3200, [-0.01, 0.01, 0.0], [-0.01, 0.01, 0.01], ['EXT_RIM_3'])
+('Object_43<GEO_RIM_BLUR_RR_EXT_RIM_BLUR_0_30', 280, [-0.01, 0.01, 0.0], [-0.01, 0.01, 0.01], ['EXT_RIM_BLUR_1'])
+('Object_47<GEO_RIM_RR_EXT_RIM_0_33', 6402, [-0.01, 0.01, 0.0], [-0.01, 0.01, 0.01], ['EXT_RIM_4'])
+('Object_50<GEO_TIRE_RR_MI_Tyre_Flex_Dry_R_0_35', 2880, [-0.01, 0.01, 0.0], [-0.01, 0.02, 0.01], ['MI_Tyre_Flex_Dry_R_1'])
+('Object_55<GEO_RIM_BLUR_RF_EXT_RIM_BLUR_0_39', 280, [-0.01, -0.02, 0.0], [-0.01, -0.01, 0.01], ['EXT_RIM_BLUR_2'])
+('Object_58<GEO_RIM_STATIC_RF_EXT_RIM_0_41', 3200, [-0.01, -0.02, 0.0], [-0.01, -0.01, 0.01], ['EXT_RIM_5'])
+('Object_62<GEO_RIM_RF_EXT_RIM_0_44', 6402, [-0.01, -0.02, 0.0], [-0.01, -0.01, 0.01], ['EXT_RIM_6'])
+('Object_65<GEO_TIRE_RF_MI_Tyre_Flex_Dry_R_0_46', 2880, [-0.01, -0.02, 0.0], [-0.01, -0.01, 0.01], ['MI_Tyre_Flex_Dry_R_2'])
+('Object_69<porsche_992_gt3_r_exterior_SUB10_EXT_Glass_Emissive_Rear_0_49', 1790, [-0.01, 0.02, 0.0], [0.01, 0.02, 0.01], ['EXT_Glass_Emissive_Rear'])
+('Object_72<porsche_992_gt3_r_exterior_SUB9_EXT_Glass_Emissive_Front_0_51', 2070, [-0.01, -0.02, 0.01], [0.01, -0.02, 0.01], ['EXT_Glass_Emissive_Front'])
+('Object_75<porsche_992_gt3_r_exterior_SUB8_EXT_Emissive_Light_Rear_0_53', 2494, [-0.01, 0.02, 0.01], [0.01, 0.02, 0.01], ['EXT_Emissive_Light_Rear'])
+('Object_78<porsche_992_gt3_r_exterior_SUB7_EXT_Emissive_Light_Front_0_55', 7464, [-0.01, -0.02, 0.01], [0.01, -0.02, 0.01], ['EXT_Emissive_Light_Front'])
+('Object_81<porsche_992_gt3_r_exterior_SUB6_EXT_Windows_0_57', 1334, [-0.01, -0.01, 0.01], [0.01, 0.02, 0.01], ['EXT_Windows'])
+('Object_84<porsche_992_gt3_r_exterior_SUB5_EXT_Banner_0_59', 2280, [-0.01, -0.01, 0.01], [0.01, 0.02, 0.01], ['EXT_Banner'])
+('Object_87<porsche_992_gt3_r_exterior_SUB3_EXT_Grid_2_0_61', 248, [-0.01, -0.02, 0.0], [0.01, 0.02, 0.01], ['EXT_Grid_2'])
+('Object_90<porsche_992_gt3_r_exterior_SUB2_EXT_Details_0_63', 4176, [-0.01, -0.02, 0.0], [0.01, 0.02, 0.01], ['EXT_Details'])
+('Object_93<porsche_992_gt3_r_exterior_SUB1_EXT_Mechanics_0_65', 15457, [-0.01, -0.02, 0.0], [0.01, 0.02, 0.01], ['EXT_Mechanics'])
+('Object_96<porsche_992_gt3_r_exterior_SUB0_EXT_Carpaint_Inst_0_67', 72673, [-0.01, -0.02, 0.0], [0.01, 0.02, 0.01], ['EXT_Carpaint_Inst'])
+('Object_99<RAIN_LIGHTS_EXT_Emissive_Light_Rear_0_69', 528, [-0.0, 0.02, 0.0], [0.0, 0.02, 0.0], ['EXT_Emissive_Light_Rear_0'])
+('Object_102<ST_FRONT_LF_AUX_LIGHT_Porsche992_0_71', 104, [0.01, -0.02, 0.01], [0.01, -0.02, 0.01], ['AUX_LIGHT_Porsche992'])
+('Object_105<ST_FRONT_RF_AUX_LIGHT_Porsche992_0_73', 104, [-0.01, -0.02, 0.01], [-0.01, -0.02, 0.01], ['AUX_LIGHT_Porsche992'])
+('Object_108<ST_REAR_EXT_Emissive_Light_Rear_0_75', 60, [-0.01, 0.02, 0.01], [0.01, 0.02, 0.01], ['EXT_Emissive_Light_Rear_0'])
+('Object_111<ST_REAR_LR_EXT_Emissive_Light_Rear_0_77', 48, [0.0, 0.02, 0.01], [0.01, 0.02, 0.01], ['EXT_Emissive_Light_Rear_0'])
+('Object_114<ST_REAR_RR_EXT_Emissive_Light_Rear_0_79', 48, [-0.01, 0.02, 0.01], [-0.0, 0.02, 0.01], ['EXT_Emissive_Light_Rear_0'])
+('Object_117<porsche_992_gt3_r_auxlight_b_AUX_LIGHT_Porsche992_0_81', 124, [-0.01, -0.01, 0.01], [0.01, -0.0, 0.01], ['AUX_LIGHT_Porsche992'])
+('Object_120<porsche_992_gt3_r_auxlight_c_AUX_LIGHT_Porsche992_0_83', 34, [-0.01, -0.01, 0.01], [-0.01, -0.0, 0.01], ['AUX_LIGHT_Porsche992'])
+('Object_123<porsche_992_gt3_r_auxlight_d_AUX_LIGHT_Porsche992_0_85', 34, [-0.01, 0.01, 0.01], [-0.01, 0.01, 0.01], ['AUX_LIGHT_Porsche992'])
+('Object_126<porsche_992_gt3_r_auxlight_e_AUX_LIGHT_Porsche992_0_87', 130, [-0.01, -0.01, 0.01], [-0.0, 0.01, 0.01], ['AUX_LIGHT_Porsche992'])
+('Object_129<porsche_992_gt3_r_auxlight_f_AUX_LIGHT_Porsche992_0_89', 368, [-0.01, -0.01, 0.01], [0.01, 0.02, 0.01], ['AUX_LIGHT_Porsche992'])
+('Object_132<porsche_992_gt3_r_auxlight_g_AUX_LIGHT_Porsche992_0_91', 180, [-0.0, -0.02, 0.0], [0.0, -0.02, 0.0], ['AUX_LIGHT_Porsche992'])
+('Object_135<GEO_CHASSIS_RADIATOR_EXT_RADIATOR_0_93', 78, [-0.01, -0.02, 0.0], [0.01, 0.01, 0.01], ['EXT_RADIATOR'])
+('Object_138<GEO_CHASSIS_KEVLAR_CHASSIS_KEVLAR_0_95', 1771, [-0.01, -0.02, 0.0], [0.01, 0.02, 0.01], ['CHASSIS_KEVLAR'])
+('Object_141<GEO_EXALST_EXT_EXALTS_0_97', 8618, [-0.01, -0.01, 0.0], [0.01, 0.02, 0.0], ['EXT_EXALTS'])
+('Object_144<B0_EXT_Emissive_Light_Rear_0_99', 386, [-0.01, 0.02, 0.01], [0.01, 0.02, 0.01], ['EXT_Emissive_Light_Rear_0'])
+('Object_147<L0_EXT_Emissive_Light_Front_0_101', 4208, [-0.01, -0.02, 0.01], [0.01, -0.02, 0.01], ['EXT_Emissive_Light_Front_0'])
+('Object_150<L1_EXT_Emissive_Light_Front_0_103', 576, [-0.01, -0.02, 0.01], [0.01, -0.02, 0.01], ['EXT_Emissive_Light_Front_0'])
+('Object_153<EXT_TAMP_FUEL_EXT_TAMP_FUEL_0_105', 1674, [-0.0, -0.01, 0.01], [-0.0, -0.01, 0.01], ['EXT_TAMP_FUEL'])
+('Object_157<porsche_992_gt3_r_net_INT_NET_0_108', 5192, [-0.0, -0.01, 0.0], [0.01, 0.01, 0.01], ['INT_NET'])
+('Object_160<porsche_992_gt3_r_belt_on_BELT_Schroth_2_0_110', 3068, [0.0, -0.0, 0.0], [0.01, 0.01, 0.01], ['BELT_Schroth_2'])
+('Object_164<GEO_DISC_LF_EXT_Disc_0_113', 1824, [0.01, -0.01, 0.0], [0.01, -0.01, 0.01], ['EXT_Disc'])
+('Object_168<GEO_DISC_LR_EXT_Disc_0_116', 1824, [0.01, 0.01, 0.0], [0.01, 0.01, 0.01], ['EXT_Disc_0'])
+('Object_172<GEO_DISC_RF_EXT_Disc_0_119', 1824, [-0.01, -0.01, 0.0], [-0.01, -0.01, 0.01], ['EXT_Disc_1'])
+('Object_176<GEO_DISC_RR_EXT_Disc_0_122', 1824, [-0.01, 0.01, 0.0], [-0.01, 0.01, 0.01], ['EXT_Disc_2'])
+('Object_180<EXT_CALIPER_MARK_LF_EXT_Details_0_125', 16, [0.01, -0.01, 0.0], [0.01, -0.01, 0.0], ['EXT_Details_0'])
+('Object_183<GEO_CALIPER_LF_EXT_CALIPER_0_127', 1252, [0.01, -0.01, 0.0], [0.01, -0.01, 0.0], ['EXT_CALIPER'])
+('Object_187<EXT_CALIPER_MARK_LR_EXT_Details_0_130', 10, [0.01, 0.01, 0.0], [0.01, 0.01, 0.0], ['EXT_Details_1'])
+('Object_190<GEO_CALIPER_LR_EXT_CALIPER_0_132', 1365, [0.01, 0.01, 0.0], [0.01, 0.01, 0.0], ['EXT_CALIPER_0'])
+('Object_194<GEO_CALIPER_RR_EXT_CALIPER_0_135', 1365, [-0.01, 0.01, 0.0], [-0.01, 0.01, 0.0], ['EXT_CALIPER_1'])
+('Object_197<EXT_CALIPER_MARK_RR_EXT_Details_0_137', 10, [-0.01, 0.01, 0.0], [-0.01, 0.01, 0.0], ['EXT_Details_1'])
+('Object_201<GEO_CALIPER_RF_EXT_CALIPER_0_140', 1252, [-0.01, -0.01, 0.0], [-0.01, -0.01, 0.0], ['EXT_CALIPER_1'])
+('Object_204<EXT_CALIPER_MARK_RF_EXT_Details_0_142', 16, [-0.01, -0.01, 0.0], [-0.01, -0.01, 0.0], ['EXT_Details_1'])
+('Object_208<GEO_DOOR_L_EXT_Carpaint_Inst_0_145', 5552, [0.01, -0.01, 0.0], [0.01, 0.01, 0.01], ['EXT_Carpaint_Inst'])
+('Object_211<GEO_EXT_GLASS_DOOR_L_EXT_Windows_0_147', 96, [0.01, -0.0, 0.01], [0.01, 0.0, 0.01], ['EXT_Windows_0'])
+('Object_214<GEO_INT_GLASS_DOOR_L_INT_Windows_0_149', 96, [0.01, -0.0, 0.01], [0.01, 0.0, 0.01], ['INT_Windows'])
+('Object_217<GEO_INT_PARTS_DOOR_L_INT_ELECTRONICS_0_151', 1828, [0.01, -0.0, 0.01], [0.01, 0.0, 0.01], ['INT_ELECTRONICS'])
+('Object_220<GEO_INT_REBITS_DOOR_L_INT_DECALS_0_153', 270, [0.01, -0.01, 0.0], [0.01, 0.0, 0.01], ['INT_DECALS'])
+('Object_223<GEO_REBIT_DOOR_L_EXT_Details_0_155', 16, [0.01, -0.0, 0.01], [0.01, 0.0, 0.01], ['EXT_Details_1'])
+('Object_226<GEO_TRAV_DOOR_L_INT_ELECTRONICS_0_157', 10, [0.01, 0.0, 0.01], [0.01, 0.0, 0.01], ['INT_ELECTRONICS_0'])
+('Object_229<GEO_CARBON_DOOR_L_INT_Carbon_0_159', 4994, [0.01, -0.01, 0.0], [0.01, 0.01, 0.01], ['INT_Carbon'])
+('Object_232<MIRROR_L_MIRROR_0_161', 58, [0.01, -0.0, 0.01], [0.01, -0.0, 0.01], ['MIRROR'])
+('Object_235<DOBRADICA_DOOR_L_INT_Occlusion_Inst_0_163', 112, [0.01, -0.01, 0.0], [0.01, -0.01, 0.01], ['INT_Occlusion_Inst'])
+('Object_239<GEO_CARBON_DOOR_R_INT_Carbon_0_166', 4994, [-0.01, -0.01, 0.0], [-0.01, 0.01, 0.01], ['INT_Carbon_0'])
+('Object_242<GEO_DOOR_R_EXT_Carpaint_Inst_0_168', 5878, [-0.01, -0.01, 0.0], [-0.01, 0.01, 0.01], ['EXT_Carpaint_Inst'])
+('Object_245<GEO_EXT_GLASS_DOOR_R_EXT_Windows_0_170', 96, [-0.01, -0.0, 0.01], [-0.01, 0.0, 0.01], ['EXT_Windows_0'])
+('Object_248<GEO_INT_GLASS_DOOR_R_INT_Windows_0_172', 96, [-0.01, -0.0, 0.01], [-0.01, 0.0, 0.01], ['INT_Windows'])
+('Object_251<GEO_INT_PARTS_DOOR_R_INT_ELECTRONICS_0_174', 1828, [-0.01, -0.0, 0.01], [-0.01, 0.0, 0.01], ['INT_ELECTRONICS_1'])
+('Object_254<GEO_INT_REBITS_DOOR_R_INT_DECALS_0_176', 270, [-0.01, -0.01, 0.0], [-0.01, 0.0, 0.01], ['INT_DECALS'])
+('Object_257<GEO_REBIT_DOOR_R_EXT_Details_0_178', 16, [-0.01, -0.01, 0.01], [-0.01, 0.0, 0.01], ['EXT_Details_1'])
+('Object_260<MIRROR_R_MIRROR_0_180', 58, [-0.01, -0.0, 0.01], [-0.01, -0.0, 0.01], ['MIRROR'])
+('Object_263<GEO_TRAV_DOOR_R_INT_ELECTRONICS_0_182', 10, [-0.01, 0.0, 0.01], [-0.01, 0.0, 0.01], ['INT_ELECTRONICS_2'])
+('Object_266<DOBRADICA_DOOR_R_INT_Occlusion_Inst_0_184', 112, [-0.01, -0.01, 0.0], [-0.01, -0.01, 0.01], ['INT_Occlusion_Inst'])
+('Object_270<porsche_992_gt3_r_cable_INT_NET_0_187', 1910, [0.0, -0.0, 0.01], [0.0, -0.0, 0.01], ['INT_NET'])
+('Object_273<INT_METAL_PARTS_INT_METAL_PARTS_0_189', 10508, [-0.01, -0.01, 0.0], [0.01, 0.01, 0.01], ['INT_METAL_PARTS'])
+('Object_277<porsche_992_gt3_r_steer_hr_SUB2_INT_DECALS_0_192', 932, [0.0, -0.0, 0.01], [0.0, -0.0, 0.01], ['INT_DECALS'])
+('Object_280<porsche_992_gt3_r_steer_hr_SUB1_INT_Steer_Carbon_0_194', 7032, [0.0, -0.0, 0.01], [0.0, -0.0, 0.01], ['INT_Steer_Carbon'])
+('Object_284<porsche_992_gt3_r_steer_hr_SUB0_SUB1_STEER_PLASTIC_0_197', 5388, [0.0, -0.0, 0.01], [0.0, -0.0, 0.01], ['STEER_PLASTIC'])
+('Object_287<porsche_992_gt3_r_steer_hr_SUB0_SUB0_INT_Steer_0_199', 14354, [0.0, -0.0, 0.01], [0.0, -0.0, 0.01], ['INT_Steer'])
+('Object_290<lumirank_3_WorldGridMaterial_0_201', 398, [-0.01, -0.01, 0.01], [-0.0, -0.0, 0.01], ['WorldGridMaterial'])
+('Object_293<racelogic_device_INT_Racelogic_0_203', 1106, [-0.0, -0.01, 0.01], [-0.0, -0.0, 0.01], ['INT_Racelogic'])
+('Object_296<sas_driver_info_INT_SAS_0_205', 660, [0.0, -0.01, 0.01], [0.01, -0.01, 0.01], ['INT_SAS'])
+('Object_299<INT_GEO_FOAM_ROLLCAGE_SPARCO_FOAM_ROLLCAGE_0_207', 276, [-0.01, -0.0, 0.0], [0.01, 0.0, 0.01], ['SPARCO_FOAM_ROLLCAGE'])
+('Object_302<LED_LIGHTS_INT_LED_0_209', 32, [0.0, -0.01, 0.01], [0.01, -0.01, 0.01], ['INT_LED'])
+('Object_305<INT_ELECTRONICS_001_INT_ELECTRONICS_2_0_211', 872, [0.0, -0.01, 0.0], [0.0, -0.0, 0.01], ['INT_ELECTRONICS_2_64'])
+('Object_308<INT_DECALS001_INT_DECALS_0_213', 4997, [-0.01, -0.01, 0.0], [0.01, 0.02, 0.01], ['INT_DECALS'])
+('Object_311<INT_Glass001_INT_Glass_0_215', 2, [-0.01, -0.0, 0.0], [-0.0, -0.0, 0.0], ['INT_Glass'])
+('Object_314<INT_ELECTRONICS001_INT_ELECTRONICS_0_217', 52256, [-0.01, -0.01, 0.0], [0.01, 0.02, 0.01], ['INT_ELECTRONICS_3'])
+('Object_318<GEO_INT_CARBON_SUB1_INT_CARBON_BAGE_0_220', 1846, [0.01, -0.01, 0.0], [0.01, 0.0, 0.01], ['INT_CARBON_BAGE'])
+('Object_321<GEO_INT_CARBON_SUB0_INT_Carbon_0_222', 30729, [-0.01, -0.01, 0.0], [0.01, 0.01, 0.01], ['INT_Carbon_1'])
+('Object_324<INT_GEO_COCKPIT_SUB0_INT_Occlusion_Inst_0_224', 76343, [-0.01, -0.01, 0.0], [0.01, 0.02, 0.01], ['INT_Occlusion_Inst'])
+('Object_327<INT_Windows_INT_Windows_0_226', 1010, [-0.01, 0.01, 0.01], [0.01, 0.02, 0.01], ['INT_Windows'])
+('Object_330<INT_Windshield_INT_Windshield_0_228', 324, [-0.01, -0.01, 0.01], [0.01, -0.0, 0.01], ['INT_Windshield'])
+('Object_333<INT_WELDING_INT_WELDING_0_230', 4456, [-0.01, -0.01, 0.0], [0.01, 0.01, 0.01], ['INT_WELDING'])
+('Object_336<INT_GEO_BORRACHA_INT_BORRACHAS_0_232', 12195, [-0.01, -0.01, 0.0], [0.01, 0.02, 0.01], ['INT_BORRACHAS'])
+('Object_339<INT_GEO_DASH_PANEL_INT_DASH_PANEL_0_234', 5627, [-0.01, -0.01, 0.01], [0.01, -0.0, 0.01], ['INT_DASH_PANEL'])
+('Object_342<INT_GEO_SPARCO_FOAM_SPARCO_FOAM_0_236', 1402, [-0.0, -0.0, 0.01], [0.01, 0.01, 0.01], ['SPARCO_FOAM'])
+('Object_345<INT_GEO_SEAT_ALCANTARA_SEAT_ALCANTARA_0_238', 8118, [-0.0, -0.0, 0.0], [0.01, 0.01, 0.01], ['SEAT_ALCANTARA'])
+('Object_348<INT_GEO_COCKPIT_SUB1_SEAT_ALCANTARA_0_240', 986, [0.01, -0.01, 0.0], [0.01, -0.0, 0.01], ['SEAT_ALCANTARA'])
+('Object_351<INT_BANNER_INT_BANNER_0_242', 210, [-0.01, -0.01, 0.01], [0.01, -0.0, 0.01], ['INT_BANNER'])
+('Object_354<DISPLAY_DISPLAY_0_244', 8, [0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['DISPLAY'])
+('Object_357<DISPALY_RACELOGIC_INT_Racelogic_0_246', 2, [-0.0, -0.01, 0.01], [-0.0, -0.01, 0.01], ['INT_Racelogic'])
+('Object_360<DISPLAY_SASINFO_DISPLAY_SAS_0_248', 10, [0.01, -0.01, 0.01], [0.01, -0.01, 0.01], ['DISPLAY_SAS'])
+('Object_363<INT_CABLES_INT_CABLES_0_250', 5918, [-0.01, -0.01, 0.0], [0.01, 0.01, 0.01], ['INT_CABLES'])
+('Object_366<MANG_AR_INT_MANG_AR_0_252', 912, [-0.0, -0.01, 0.0], [0.0, -0.0, 0.01], ['INT_MANG_AR'])
+('Object_369<INT_MANGUEIRAS_INT_MANGUEIRAS_0_254', 1002, [-0.0, -0.01, 0.0], [0.0, 0.0, 0.01], ['INT_MANGUEIRAS'])
+('Object_372<INT_ANEL_INT_ELECTRONICS_0_256', 96, [0.0, -0.0, 0.01], [0.0, -0.0, 0.01], ['INT_ELECTRONICS_4'])
+('Object_375<SUPORTE_LED_INT_ELECTRONICS_0_258', 768, [0.0, -0.01, 0.01], [0.01, -0.01, 0.01], ['INT_ELECTRONICS_4'])
+('Object_378<INT_PLASTIC_PARTS_INT_PLASTIC_BLACK_0_260', 6834, [-0.01, -0.01, 0.0], [0.01, 0.01, 0.01], ['INT_PLASTIC_BLACK'])
+('Object_381<LEDRPM_0_INT_LED_0_262', 32, [0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['INT_LED'])
+('Object_384<LEDRPM_1_INT_LED_0_264', 32, [0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['INT_LED'])
+('Object_387<LEDRPM_2_INT_LED_0_266', 32, [0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['INT_LED'])
+('Object_390<LEDRPM_3_INT_LED_0_268', 32, [0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['INT_LED'])
+('Object_393<LEDRPM_4_INT_LED_0_270', 32, [0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['INT_LED'])
+('Object_396<LEDRPM_5_INT_LED_0_272', 32, [0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['INT_LED'])
+('Object_399<LEDRPM_6_INT_LED_0_274', 32, [0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['INT_LED'])
+('Object_402<LEDRPM_7_INT_LED_0_276', 32, [0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['INT_LED'])
+('Object_405<LED_3_INT_LED_0_278', 64, [0.01, -0.01, 0.01], [0.01, -0.01, 0.01], ['INT_LED'])
+('Object_408<LED_8_INT_LED_0_280', 64, [0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['INT_LED'])
+('Object_411<LED_0_INT_LED_0_282', 64, [0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['INT_LED'])
+('Object_414<LED_5_INT_LED_0_284', 64, [0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['INT_LED'])
+('Object_417<LED_1_INT_LED_0_286', 32, [0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['INT_LED'])
+('Object_420<LED_6_INT_LED_0_288', 32, [0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['INT_LED'])
+('Object_423<LED_PIT_INT_LED_0_290', 64, [0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['INT_LED'])
+('Object_426<SPEED_PHISICS_DASH_0_292', 2, [0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['PHISICS_DASH'])
+('Object_429<LAPCONT_PHISICS_DASH_0_294', 2, [0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['PHISICS_DASH_0'])
+('Object_432<LAPTIME_PHISICS_DASH_0_296', 2, [0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['PHISICS_DASH_1'])
+('Object_435<DELTA_PHISICS_DASH_0_298', 2, [0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['PHISICS_DASH_1'])
+('Object_438<LASTLAP_PHISICS_DASH_0_300', 2, [0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['PHISICS_DASH_1'])
+('Object_441<BRAKEBIAS_PHISICS_DASH_0_302', 2, [0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['PHISICS_DASH_1'])
+('Object_444<TRF_PHISICS_DASH_0_304', 2, [0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['PHISICS_DASH_1'])
+('Object_447<TLF_PHISICS_DASH_0_306', 2, [0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['PHISICS_DASH_1'])
+('Object_450<TLR_PHISICS_DASH_0_308', 2, [0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['PHISICS_DASH_1'])
+('Object_453<TRR_PHISICS_DASH_0_310', 2, [0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['PHISICS_DASH_1'])
+('Object_456<ABS_PHISICS_DASH_0_312', 2, [0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['PHISICS_DASH_1'])
+('Object_459<FAKE2_PHISICS_DASH_0_314', 2, [0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['PHISICS_DASH_1'])
+('Object_462<FAKE1_PHISICS_DASH_0_316', 2, [0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['PHISICS_DASH_1'])
+('Object_465<FAKE0_PHISICS_DASH_0_318', 2, [0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['PHISICS_DASH_1'])
+('Object_468<WATERTEMP_PHISICS_DASH_0_320', 2, [0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['PHISICS_DASH_1'])
+('Object_471<FUEL_PHISICS_DASH_0_322', 2, [0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['PHISICS_DASH_1'])
+('Object_474<GEAR_PHISICS_DASH_0_324', 2, [0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['PHISICS_DASH_1'])
+('Object_477<LED_RACELOGIC_LED_RACELOGIC_0_326', 36, [-0.0, -0.01, 0.01], [-0.0, -0.01, 0.01], ['LED_RACELOGIC'])
+('Object_480<MIRROR_C_MIRROR_0_328', 32, [-0.0, -0.0, 0.01], [0.0, -0.0, 0.01], ['MIRROR'])
+('Object_486<GEO_WIPER_RUBBER_EXT_Mechanics_0_333', 558, [-0.0, -0.01, 0.01], [-0.0, -0.0, 0.01], ['EXT_Mechanics_0'])
+('Object_489<GEO_WIPER_BASE_EXT_Mechanics_0_335', 1144, [-0.0, -0.01, 0.01], [0.0, -0.01, 0.01], ['EXT_Mechanics_1'])
+TOTAL 489302 objs 151
+MAT AUX_LIGHT_Porsche992 ['AUX_LIGHT_Porsche992_baseColor.png']
+MAT BELT_Schroth_2 ['BELT_Schroth_2_baseColor.png']
+MAT CHASSIS_KEVLAR []
+MAT DISPLAY ['DISPLAY_baseColor.png']
+MAT DISPLAY_SAS ['DISPLAY_SAS_baseColor.png']
+MAT EXT_Banner ['EXT_Banner_baseColor.png']
+MAT EXT_CALIPER []
+MAT EXT_CALIPER_0 []
+MAT EXT_CALIPER_1 []
+MAT EXT_Carpaint_Inst ['EXT_Carpaint_Inst_baseColor.png']
+MAT EXT_Details ['EXT_Details_baseColor.png', 'EXT_Details_normal.png']
+MAT EXT_Details_0 ['EXT_Details_baseColor.png']
+MAT EXT_Details_1 ['EXT_Details_baseColor.png']
+MAT EXT_Disc ['EXT_Disc_baseColor.png', 'EXT_Disc_normal.png']
+MAT EXT_Disc_0 ['EXT_Disc_baseColor.png']
+MAT EXT_Disc_1 ['EXT_Disc_baseColor.png']
+MAT EXT_Disc_2 ['EXT_Disc_baseColor.png']
+MAT EXT_Emissive_Light_Front ['EXT_Emissive_Light_Rear_baseColor.png']
+MAT EXT_Emissive_Light_Front_0 ['EXT_Emissive_Light_Rear_baseColor.png']
+MAT EXT_Emissive_Light_Rear ['EXT_Emissive_Light_Rear_baseColor.png']
+MAT EXT_Emissive_Light_Rear_0 ['EXT_Emissive_Light_Rear_baseColor.png']
+MAT EXT_EXALTS []
+MAT EXT_Glass_Emissive_Front ['EXT_Glass_Emissive_Rear_baseColor.png']
+MAT EXT_Glass_Emissive_Rear ['EXT_Glass_Emissive_Rear_baseColor.png']
+MAT EXT_Grid_2 ['EXT_Grid_2_baseColor.png', 'EXT_Grid_2_normal.png']
+MAT EXT_Mechanics ['EXT_Mechanics_normal.png']
+MAT EXT_Mechanics_0 []
+MAT EXT_Mechanics_1 []
+MAT EXT_RADIATOR []
+MAT EXT_RIM ['EXT_RIM_normal.png']
+MAT EXT_RIM_0 []
+MAT EXT_RIM_1 []
+MAT EXT_RIM_2 []
+MAT EXT_RIM_3 []
+MAT EXT_RIM_4 []
+MAT EXT_RIM_5 []
+MAT EXT_RIM_6 []
+MAT EXT_RIM_BLUR ['EXT_RIM_BLUR_baseColor.png']
+MAT EXT_RIM_BLUR_0 ['EXT_RIM_BLUR_baseColor.png']
+MAT EXT_RIM_BLUR_1 ['EXT_RIM_BLUR_baseColor.png']
+MAT EXT_RIM_BLUR_2 ['EXT_RIM_BLUR_baseColor.png']
+MAT EXT_TAMP_FUEL []
+MAT EXT_Windows ['EXT_Windows_baseColor.png']
+MAT EXT_Windows_0 ['EXT_Windows_baseColor.png']
+MAT INT_BANNER ['EXT_Banner_baseColor.png']
+MAT INT_BORRACHAS []
+MAT INT_CABLES []
+MAT INT_Carbon []
+MAT INT_Carbon_0 []
+MAT INT_Carbon_1 []
+MAT INT_CARBON_BAGE []
+MAT INT_DASH_PANEL []
+MAT INT_DECALS ['INT_DECALS_baseColor.png', 'INT_DECALS_normal.png']
+MAT INT_ELECTRONICS []
+MAT INT_ELECTRONICS_0 []
+MAT INT_ELECTRONICS_1 []
+MAT INT_ELECTRONICS_2 []
+MAT INT_ELECTRONICS_2_64 ['INT_ELECTRONICS_2_64_baseColor.png']
+MAT INT_ELECTRONICS_3 []
+MAT INT_ELECTRONICS_4 []
+MAT INT_Glass ['INT_Windows_baseColor.png', 'INT_Glass_metallicRoughness.png']
+MAT INT_LED ['INT_LED_baseColor.png', 'INT_LED_normal.png']
+MAT INT_MANG_AR []
+MAT INT_MANGUEIRAS []
+MAT INT_METAL_PARTS []
+MAT INT_NET ['INT_NET_baseColor.png', 'INT_NET_normal.png']
+MAT INT_Occlusion_Inst []
+MAT INT_PLASTIC_BLACK []
+MAT INT_Racelogic ['INT_Racelogic_normal.png']
+MAT INT_SAS ['INT_SAS_normal.png']
+MAT INT_Steer ['INT_Steer_baseColor.png']
+MAT INT_Steer_Carbon []
+MAT INT_WELDING ['INT_WELDING_baseColor.png']
+MAT INT_Windows ['INT_Windows_baseColor.png']
+MAT INT_Windshield ['INT_Windows_baseColor.png']
+MAT LED_RACELOGIC ['LED_RACELOGIC_baseColor.png']
+MAT MI_Tyre_Flex_Dry_R ['MI_Tyre_Flex_Dry_R_baseColor.png']
+MAT MI_Tyre_Flex_Dry_R_0 ['MI_Tyre_Flex_Dry_R_baseColor.png']
+MAT MI_Tyre_Flex_Dry_R_1 ['MI_Tyre_Flex_Dry_R_baseColor.png']
+MAT MI_Tyre_Flex_Dry_R_2 ['MI_Tyre_Flex_Dry_R_baseColor.png']
+MAT MIRROR ['MIRROR_baseColor.png']
+MAT PHISICS_DASH ['PHISICS_DASH_baseColor.png']
+MAT PHISICS_DASH_0 ['PHISICS_DASH_baseColor.png']
+MAT PHISICS_DASH_1 ['PHISICS_DASH_baseColor.png']
+MAT SEAT_ALCANTARA []
+MAT SPARCO_FOAM []
+MAT SPARCO_FOAM_ROLLCAGE []
+MAT STEER_PLASTIC []
+MAT WorldGridMaterial []
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

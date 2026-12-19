@@ -1,0 +1,79 @@
+{
+ "wheels": {
+  "fl": {
+   "pos": [
+    -0.8286,
+    0.3522,
+    -1.3226
+   ],
+   "tyreRadius": 0.3405,
+   "tyreWidth": 0.334
+  },
+  "fr": {
+   "pos": [
+    0.8287,
+    0.3522,
+    -1.3226
+   ],
+   "tyreRadius": 0.3405,
+   "tyreWidth": 0.334
+  },
+  "rl": {
+   "pos": [
+    -0.8128,
+    0.3522,
+    1.3226
+   ],
+   "tyreRadius": 0.3522,
+   "tyreWidth": 0.3541
+  },
+  "rr": {
+   "pos": [
+    0.8127,
+    0.3522,
+    1.3226
+   ],
+   "tyreRadius": 0.3522,
+   "tyreWidth": 0.3541
+  }
+ },
+ "length": 4.715,
+ "width": 2.225,
+ "height": 1.581,
+ "noseZ": -2.456,
+ "tailZ": 2.258,
+ "wheelbase": 2.645,
+ "paintMaterial": "paint",
+ "glassMaterial": "glass",
+ "interiorNodes": [
+  "interior"
+ ],
+ "triangles": 106905,
+ "glassTop": 1.049,
+ "eye": [
+  -0.36,
+  0.889,
+  -0.529
+ ],
+ "bonnetEye": [
+  0.0,
+  0.856,
+  -1.306
+ ],
+ "license": {
+  "title": "2023 Lamborghini Huracan GT3 EVO2",
+  "author": "Dave Love (Tyler_Dave)",
+  "authorUrl": "https://sketchfab.com/Tyler_Dave",
+  "license": "CC BY 4.0",
+  "source": "https://sketchfab.com/3d-models/2023-lamborghini-huracan-gt3-evo2-f8a58f112f544a4f96f2281e0f26eccd"
+ },
+ "notes": [],
+ "paintBBox": [
+  -1.113,
+  -2.258,
+  0.073,
+  1.112,
+  2.456,
+  1.208
+ ]
+}

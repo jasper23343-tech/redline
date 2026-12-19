@@ -19,9 +19,9 @@ export function buildVergeGeometry(model: TrackModel, c: Chunk, normals: Float32
     const k = c.i0 + r;
     const m = k % model.n;
     const s = model.sAt(k);
-    const eB = T.verge[m];
     for (let si = 0; si < 2; si++) {
       const side = si === 0 ? -1 : 1;
+      const eB = T.vergeAtK(m, side);
       const wear = model.wear(m, side);
       for (let j = 0; j < RINGS; j++) {
         const o = model.ringIndex(m, side, j);

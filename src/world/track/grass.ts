@@ -125,8 +125,8 @@ export class GrassField {
     for (let k = cell.i0; k < cell.i1; k++) {
       if (M.isBridgeK(k) || M.isBridgeK(k + 1)) continue;
       const s0 = M.sAt(k);
-      const eB = T.verge[k];
       for (const side of [-1, 1]) {
+        const eB = T.vergeAtK(k, side);
         const e0 = M.ringE[M.ringIndex(k, side, 0)];
         const a0 = Math.max(e0 + 0.8 + M.wear(k, side) * 2.0, M.hasKerbK(k) ? 1.35 : 0.8);
         const a1 = eB - 0.12;

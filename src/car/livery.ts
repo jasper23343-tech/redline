@@ -77,6 +77,39 @@ export const LIVERIES: Record<string, Livery> = {
   },
 };
 
+/** a team livery on the redline layout: colours, number and wordmarks differ (all names fictional) */
+function team(name: string, colors: Livery['colors'], number: string, words: { brand: string; door: string; quarter: string },
+  o: Partial<Pick<Livery, 'sweep' | 'roof' | 'metalness' | 'lowerLine'>> = {}): Livery {
+  const base = LIVERIES_BASE;
+  return {
+    ...base, ...o, name, colors,
+    race: { ...base.race, number },
+    text: {
+      bonnet: words.brand, door: words.door, sill: words.brand + ' RACING', quarter: words.quarter, fender: words.brand,
+      rear: words.brand, banner: words.brand, bannerSub: 'RACING', classTag: 'PRO',
+    },
+  };
+}
+const LIVERIES_BASE = LIVERIES.redline;
+
+// one per car in cars.ts (the redline car keeps 'redline')
+Object.assign(LIVERIES, {
+  kestrel: team('Kestrel Works', { base: 0xd8dce0, primary: 0x14171c, band: 0xe0301e, accent: 0xe0301e, pin: 0xd8dce0, lower: 0x14171c },
+    '91', { brand: 'KESTREL', door: 'HALCYON OIL', quarter: 'MERIDIAN' }, { metalness: 0.55 }),
+  granite: team('Granite Motorsport', { base: 0x2b2f33, primary: 0x00a19b, band: 0xe8e8e4, accent: 0x00a19b, pin: 0xe8e8e4, lower: 0x111315 },
+    '4', { brand: 'GRANITE', door: 'VANTA LUBRICANTS', quarter: 'NORDWERK' }, { metalness: 0.5, roof: false }),
+  taurox: team('Taurox Squadra', { base: 0x9ac61b, primary: 0x101214, band: 0xf2f2ee, accent: 0xf2c500, pin: 0x101214, lower: 0x101214 },
+    '63', { brand: 'TAUROX', door: 'MERIDIAN FUELS', quarter: 'KESTREL' }, { metalness: 0.3 }),
+  vortex: team('Vortex Racing', { base: 0xff7a00, primary: 0x1a2a4a, band: 0xf2f2ee, accent: 0x34c0ff, pin: 0x1a2a4a, lower: 0x1a2a4a },
+    '59', { brand: 'VORTEX', door: 'HALCYON', quarter: 'VANTA' }, { metalness: 0.2 }),
+  sidewinder: team('Sidewinder Racing', { base: 0xf2c500, primary: 0x15171b, band: 0xf2f2ee, accent: 0xc90a14, pin: 0x15171b, lower: 0x15171b },
+    '3', { brand: 'SIDEWINDER', door: 'MERIDIAN FUELS', quarter: 'NORDWERK' }, { metalness: 0.25 }),
+  nordwerk: team('Nordwerk Team', { base: 0x1f4fa8, primary: 0xf2f2ee, band: 0x0e0f12, accent: 0xd6232f, pin: 0x5bb2ea, lower: 0x0e0f12 },
+    '98', { brand: 'NORDWERK', door: 'VANTA LUBRICANTS', quarter: 'KESTREL' }, { metalness: 0.45 }),
+  fiamma: team('Fiamma Corse', { base: 0xc8102e, primary: 0x15171b, band: 0xf2c500, accent: 0xf2f2ee, pin: 0x15171b, lower: 0x15171b },
+    '51', { brand: 'FIAMMA', door: 'HALCYON OIL', quarter: 'MERIDIAN' }, { metalness: 0.3 }),
+} satisfies Record<string, Livery>);
+
 export const DEFAULT_LIVERY = 'redline';
 
 // ------------------------------------------------------------------ atlas layout (shared with the shader)

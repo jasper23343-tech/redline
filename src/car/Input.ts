@@ -1,12 +1,12 @@
 import type { DriverInput } from '../core/types';
 
-export type CarAction = 'pause' | 'camera' | 'reset' | 'hud';
+export type CarAction = 'pause' | 'camera' | 'reset' | 'hud' | 'lights';
 
 const THROTTLE = ['KeyW', 'ArrowUp'];
 const BRAKE = ['KeyS', 'ArrowDown'];
 const LEFT = ['KeyA', 'ArrowLeft'];
 const RIGHT = ['KeyD', 'ArrowRight'];
-const ACTIONS: Record<string, CarAction> = { KeyC: 'camera', KeyR: 'reset', KeyH: 'hud' };
+const ACTIONS: Record<string, CarAction> = { KeyC: 'camera', KeyR: 'reset', KeyH: 'hud', KeyL: 'lights' };
 const PREVENT = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
 
 /** full-travel times (s) of the keyboard ramps: [press, release] (exported for the headless tests) */
