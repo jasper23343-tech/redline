@@ -23,6 +23,7 @@ import { Radio } from './game/Radio';
 import { Race, placeAcross } from './game/Race';
 import { AiCars } from './game/AiCars';
 import { savedTeam, playerEntry } from './game/Teams';
+import { Club } from './club/Club';
 import { Hangar } from './gfx/Hangar';
 import { DEFAULT_LIVERY, LIVERIES } from './car/livery';
 import type { CarModel } from './car/Model';
@@ -172,6 +173,7 @@ async function main() {
     ui.setOnFoot(false);
   };
 
+  let club:Club|undefined;
   let hangar: Hangar | undefined;
   let previousModel: CarModel | undefined, previousTeam='';
   function showLivery(id:string) {
@@ -180,7 +182,7 @@ async function main() {
     previousModel=model; previousTeam=id;
     const e=playerEntry(car.car,id);
     const base=car.car.model.livery ?? DEFAULT_LIVERY;
-    model.repaint(e.paint,LIVERIES[e.team ? e.livery : base] ?? LIVERIES[DEFAULT_LIVERY]);
+    model.repaint(e.paint,LIVERIES[e.team ? e.livery : base] ?? LIVERIES[DEFAULT_LIVERY],true);
   }
   showLivery(savedTeam(car.car.id));
   let undress: (() => void) | null = null;
@@ -245,6 +247,7 @@ async function main() {
 
   /** back to the menus: bank the session, put the car and the clock back the way the garage and settings have them */
   const toMenu = () => {
+    if(club?.racing)club.leave();
     pits.stop();
     radio.stop();
     car.vehicle.tow = 0;
@@ -266,9 +269,25 @@ async function main() {
 
   front.onEvent((e) => {
     switch (e.type) {
+      case 'club':
+        if(swapping||state!=='menu')break;
+        club??=new Club(renderer,scene,circuit,profile,{
+          car:()=>car.car,volume:()=>settings.volume,best:()=>timer.state.best,
+          menu:()=>front.showMenu('play'),exit:()=>front.showLobby(),
+          pick:async id=>{await swapCar(id);showLivery(savedTeam(car.car.id))},
+          race:()=>front.clubRace(),quit:toMenu,
+          drive:slot=>{
+            void startSession('gt3','hotlap');
+            if(slot!==undefined){
+              const s=START_S-7*Math.floor(slot/2);
+              car.reset(s);placeAcross(car.vehicle,s,slot%2?2:-2);
+            }
+          }
+        });
+        front.hide();input.enabled=false;input.releaseAll();club.enter();break;
       case 'start': startSession(e.mode, e.variant); break;
       case 'resume': if (state === 'paused') drive(); break;
-      case 'restart': if (session.mode) startSession(session.mode.id, session.variant); break;
+      case 'restart': if(club?.racing){toMenu();break} if (session.mode) startSession(session.mode.id, session.variant); break;
       case 'quit': toMenu(); break;
       case 'settings': applySettings(e.settings); break;
       case 'setup':
@@ -339,6 +358,7 @@ async function main() {
       return;
     }
     if (state !== 'driving') return;
+    if (club?.racing && (a==='door'||a==='reset'))return;
     if (pits.locked && (a === 'door' || a === 'reset')) return;
     if (race && a === 'door') { ui.toast('Stay in the car during a race'); return; }
     if (race && !race.green && (a === 'reset' || a === 'hud')) return;
@@ -442,6 +462,7 @@ async function main() {
   const frame = () => {
     const dt = Math.min(clock.getDelta(), 0.1);
     debug.fps = debug.fps * 0.95 + (1 / Math.max(dt, 1e-4)) * 0.05;
+    if(club?.active){club.frame(dt);return}
     if (state === 'driving' && foot.active) {
       car.step(dt, foot.parked);
     } else if (state === 'driving') {
@@ -456,7 +477,7 @@ async function main() {
         rivals.update(dt);
         ui.updateRace();
         radio.update(race, settings.volume);
-      } else car.step(dt, di);
+      } else if(!club?.waiting)car.step(dt, di);
       if (session.mode.rules.lapTimer) timer.update(car.telemetry.s, dt, car.telemetry);
       session.update(dt, car.telemetry, timer.state);
       pits.update(dt);
@@ -496,6 +517,7 @@ async function main() {
     } else {
       car.update(dt, true); // visuals + camera rig
     }
+    if(club?.racing)club.raceFrame(car.object,timer.state.lap,timer.state.distance/track.length,dt);
     if (state === 'driving' && pits.left > 0) pits.lane.view(camera,car.vehicle);
     racingLine.mesh.visible = !foot.active && settings.racingLine && session.mode?.rules.racingLine !== false && (state === 'driving' || state === 'paused');
     racingLine.update(car.telemetry.s, car.telemetry.speed, car.vehicle.gripScale,

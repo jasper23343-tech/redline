@@ -51,9 +51,10 @@ const spec = (body: Gt3Body, d: SpecDelta): CarSpec => {
 
 export const CARS: Car[] = [
   {
-    // the original car (FERRARI_PLACEHOLDER body, GT3_SPEC physics)
-    id: 'redline', name: 'Redline GT3', tagline: 'The benchmark. Rear-biased, revs to the sky.',
-    layout: 'Rear-mid NA flat-six · RWD', model: FERRARI_PLACEHOLDER, spec: GT3_SPEC,
+    // the original car: the Ferrari 458 Italia body (FERRARI_PLACEHOLDER), GT3_SPEC physics.
+    // The id stays 'redline' so saved cars, records and teams keep pointing at it.
+    id: 'redline', name: 'Ferrari 458 Italia GT3', tagline: 'The benchmark. Rear-biased, revs to the sky.',
+    layout: 'Mid-engine NA V8 · RWD', model: FERRARI_PLACEHOLDER, spec: GT3_SPEC,
   },
   {
     // role: rear-engine NA flat-six, high-revving; traction-strong, but lifting mid-corner swings the tail

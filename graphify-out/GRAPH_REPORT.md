@@ -1,17 +1,17 @@
-# Graph Report - redline  (2026-12-19)
+# Graph Report - redline  (2026-12-20)
 
 ## Corpus Check
-- 489 files · ~1,692,084 words
+- 366 files · ~1,327,413 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 692 file(s) not represented in the graph (top: .glb 282, .woff2 175, .woff 126)
+- Unclassified: 68 file(s) not represented in the graph (top: .glb 49, .bin 11, .hdr 2)
 
 ## Summary
-- 28369 nodes · 74630 edges · 911 communities (813 shown, 98 thin omitted)
-- Extraction: 85% EXTRACTED · 15% INFERRED · 0% AMBIGUOUS · INFERRED: 10970 edges (avg confidence: 0.85)
+- 28872 nodes · 75681 edges · 925 communities (810 shown, 115 thin omitted)
+- Extraction: 85% EXTRACTED · 15% INFERRED · 0% AMBIGUOUS · INFERRED: 10992 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `66198915`
+- Built from commit: `cbc6bb3d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -23,9 +23,9 @@
 - steer-test.mjs
 - ma
 - index-44w42I8K.js
-- build_world.py
+- numpy
 - build_cars.py
-- three
+- env/index.ts
 - draco_decoder.js
 - Cockpit.ts
 - car/materials.ts
@@ -41,15 +41,15 @@
 - constructor
 - car/index.ts
 - index-Dp0t6U7A.js
-- env/index.ts
+- ref_node_fs
 - wet-test-run.mjs
 - constructor
 - ma
-- getValueSize
+- amg/make.py
 - ma
 - applyMatrix4
 - sim-paint.mjs
-- TrackData
+- TrackData.ts
 - drive-run.mjs
 - ha
 - track/index.ts
@@ -60,7 +60,7 @@
 - ha
 - applyMatrix4
 - constructor
-- Race.ts
+- front.ts
 - compilerOptions
 - f
 - main
@@ -69,9 +69,9 @@
 - Redline — progress
 - go
 - index-B1dCHLHM.js
-- track/photo.ts
+- t
 - front.ts
-- os
+- sys
 - draco_wasm_wrapper-DxJM36Ib.js
 - textures
 - Apex Circuit
@@ -113,7 +113,7 @@
 - draco_wasm_wrapper-fZCQGLGb.js
 - U
 - gk
-- bL
+- gr/make.py
 - gy
 - _d
 - ma
@@ -162,8 +162,8 @@
 - textures
 - callRuntimeCallbacks
 - updateWorldMatrix
-- t
-- buildings.py
+- fromScene
+- _d
 - tu
 - normalize
 - interpolate_
@@ -256,11 +256,11 @@
 - lg
 - capture.js
 - getDependency
-- g
+- Rj
 - pj
 - copy
-- copy
-- e
+- isEmpty
+- Ka
 - applyMatrix4
 - build
 - dist-spatrack/assets/draco_decoder-fzg4nYZr.js
@@ -270,7 +270,7 @@
 - constructor
 - _d
 - getDependency
-- on
+- normalize
 - load
 - lerpArr
 - e
@@ -287,10 +287,10 @@
 - fromScene
 - U
 - models
-- getPoint
+- Forest.ts
 - nn
 - vy
-- t
+- W
 - Heightfield
 - ExceptionInfo
 - t
@@ -318,7 +318,7 @@
 - xsec_plot.py
 - sw
 - dist-paint/draco/draco_decoder.js
-- t
+- env/photo.ts
 - dist-paint/assets/draco_decoder-fzg4nYZr.js
 - dist-damage/draco/draco_decoder.js
 - f
@@ -356,15 +356,15 @@
 - render
 - ev
 - f
-- Forest.ts
+- az
 - dist-paint-base/assets/draco_decoder-fzg4nYZr.js
 - W
 - U
-- b
+- ug
 - rn
-- render
+- t
 - update
-- W
+- applyMatrix4
 - load
 - guidekeys-run.mjs
 - render
@@ -408,7 +408,7 @@
 - substep
 - callRuntimeCallbacks
 - build
-- sw
+- go
 - load
 - ki
 - load
@@ -426,7 +426,7 @@
 - getDependency
 - dist-crowd-base/assets/draco_wasm_wrapper-DxJM36Ib.js
 - dist-crowd-base/assets/draco_wasm_wrapper-fZCQGLGb.js
-- e4
+- ferrari/make_livery.py
 - dist-paint-base/draco/draco_decoder.js
 - dist-damage/assets/draco_wasm_wrapper-DxJM36Ib.js
 - dist-damage/assets/draco_wasm_wrapper-fZCQGLGb.js
@@ -441,11 +441,11 @@
 - emscripten_realloc_buffer
 - rn
 - fromScene
-- getPoint
+- u
 - getPoint
 - getValueSize
 - ExceptionInfo
-- getPoint
+- Buildings.ts
 - ExceptionInfo
 - ExceptionInfo
 - ExceptionInfo
@@ -456,14 +456,14 @@
 - fromScene
 - ExceptionInfo
 - updateWorldMatrix
-- W
+- bentley/make.py
 - O
 - A
 - lerpArr
-- az
+- gi
 - intArrayFromString
 - lerpArr
-- abort
+- ty
 - O
 - A
 - W
@@ -473,12 +473,12 @@
 - A
 - load
 - build
-- normalize
+- W
 - s3
-- hd
+- getValueSize
 - dist-paint/assets/draco_wasm_wrapper-DxJM36Ib.js
 - dist-paint/assets/draco_wasm_wrapper-fZCQGLGb.js
-- W
+- setFromPoints
 - textures
 - impostors
 - h
@@ -494,14 +494,14 @@
 - l
 - b
 - b
-- cL
-- Buildings.ts
+- setFromPoints
+- overlays.py
 - tu
 - lerpArr
 - getValueSize
 - dist-paint-base/assets/draco_wasm_wrapper-DxJM36Ib.js
 - Crowd.ts
-- ce
+- c
 - SRGBToLinear
 - premultiply
 - dist-paint-base/assets/draco_wasm_wrapper-fZCQGLGb.js
@@ -512,14 +512,14 @@
 - interpolate_
 - dist-crowd/assets/draco_wasm_wrapper-fZCQGLGb.js
 - interpolate_
-- getValueSize
+- hd
 - b
-- getPoint
+- copy
 - load
 - isEmpty
 - models
 - n
-- setTime
+- getPoint
 - order
 - models
 - o2
@@ -558,9 +558,9 @@
 - worn_asphalt
 - _g
 - models
-- abort
-- abort
-- abort
+- lL
+- corvette/make_livery.py
+- info
 - asphalt_track
 - bark_brown_02
 - beige_wall_001
@@ -635,10 +635,10 @@
 - ExceptionInfo
 - vv
 - O
-- abort
+- shell
 - ExceptionInfo
-- CarAudio
-- cL
+- cv2
+- getPoint
 - fromScene
 - setText
 - textures
@@ -655,17 +655,17 @@
 - interpolate_
 - callRuntimeCallbacks
 - O
-- shell
+- main
 - A
-- RoadMirror
+- getPoint
 - n
-- getValueSize
-- callRuntimeCallbacks
+- vv
+- A
 - n
-- callRuntimeCallbacks
+- abort
 - gy
 - h
-- e1
+- uI
 - asphalt_track
 - bark_brown_02
 - beige_wall_001
@@ -697,9 +697,9 @@
 - worn_asphalt
 - emscripten_realloc_buffer
 - intArrayFromString
-- callRuntimeCallbacks
-- v
-- callRuntimeCallbacks
+- t
+- h
+- bmw/work/compose.py
 - h
 - setText
 - textures
@@ -713,19 +713,19 @@
 - l
 - l
 - l
-- Et
+- hy
 - h_
-- o2
+- rn
 - setText
-- bM
+- l
 - applyMatrix4
-- py
-- Dressing
-- emscripten_realloc_buffer
-- intArrayFromString
+- r_
+- getValueSize
+- getValueSize
+- getValueSize
 - interpolate_
-- emscripten_realloc_buffer
-- intArrayFromString
+- ey
+- n
 - substep
 - n
 - n
@@ -738,9 +738,9 @@
 - n
 - substep
 - _onChangeCallback
-- printChar
+- setTime
 - constructor
-- emscripten_realloc_buffer
+- cL
 - uW
 - asphalt_track
 - bark_brown_02
@@ -800,32 +800,47 @@
 - weathered_planks
 - white_plaster_rough_01
 - worn_asphalt
-- intArrayFromString
+- Dressing
 - substep
 - loadPaintMap
-- emscripten_realloc_buffer
-- intArrayFromString
-- remove
+- amg: Mercedes-AMG Team GetSpeed #3 "Beast of the Green Hell"
+- n
+- gr: Rookie Racing #32 ENEOS X PRIME GR GT3 (concept)
 - substep
 - substep
-- printChar
+- gtr: KCMG #18 Nissan GT-R NISMO GT3, EVISU livery
+- setText
+- Music
 - W
 - _onChangeCallback
 - _onChangeCallback
 - _onChangeCallback
+- remove
+- setHSL
+- setHSL
 - az
 - lerpArr
 - lerpArr
+- remove
+- audi/notes.md
+- bentley/notes.md
+- bmw/notes.md
 - lerpArr
 - lerpArr
 - constructor
 - lerpArr
 - clamp$1
+- xi
 - normalize
+- classic/notes.md
+- corvette/notes.md
 - warn
+- ferrari/notes.md
+- mclaren/notes.md
+- mustang/notes.md
 - clamp$2
 - constructor
-- copy
+- porsche/notes.md
 - constructor
 - behaviour
 - behaviour
@@ -833,13 +848,10 @@
 - ty
 - clamp$2
 - clamp$1
-- getPoint
 - updateWorldMatrix
 - updateWorldMatrix
 - constructor
 - updateWorldMatrix
-- vv
-- A
 - normalize
 - updateWorldMatrix
 - updateWorldMatrix
@@ -897,7 +909,6 @@
 - loadPaintMap
 - determinantAffine
 - getObjectByProperty
-- intersectsTriangle
 - fromJSON
 
 ## God Nodes (most connected - your core abstractions)
@@ -913,21 +924,21 @@
 10. `ha()` - 235 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `3. Top 10 changes, prioritised` --references--> `GodRaysPass`  [INFERRED]
-  work/strada-deep-dive.md → src/gfx/Post.ts
-- `General look (measured, sunlit pixels, python/PIL hue masks over many frames)` --references--> `kerbs()`  [INFERRED]
-  work/monza/visual-spec.md → tools/xsec.py
 - `Weather, optimal racing line, pit lane (2026-12-18, uncommitted)` --references--> `RainFx`  [INFERRED]
   work/progress.md → src/gfx/Weather.ts
-- `Tyre smoke, spray, grass and sparks (2026-12-19, uncommitted)` --references--> `PlayerCar`  [INFERRED]
-  work/progress.md → src/car/index.ts
-- `Tyre smoke, spray, grass and sparks (2026-12-19, uncommitted)` --references--> `TyreFx`  [INFERRED]
-  work/progress.md → src/gfx/TyreFx.ts
+- `3. Top 10 changes, prioritised` --references--> `GodRaysPass`  [INFERRED]
+  work/strada-deep-dive.md → src/gfx/Post.ts
+- `Files` --references--> `png()`  [INFERRED]
+  work/liveries/huracan/notes.md → tools/livery/main.ts
+- `Files` --references--> `png()`  [INFERRED]
+  work/liveries/sls/notes.md → tools/livery/main.ts
+- `Thunderstorm, puddle reflections, night lights (2026-12-19, uncommitted)` --references--> `Lightning`  [INFERRED]
+  work/progress.md → src/gfx/Weather.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (911 total, 98 thin omitted)
+## Communities (925 total, 115 thin omitted)
 
 ### Community 0 - "ha"
 Cohesion: 0.04
@@ -946,8 +957,8 @@ Cohesion: 0.01
 Nodes (118): _a, _addedEvent, AMG, applyMatrix3(), applyNormalMatrix(), apronAtK(), ASSIST, _b (+110 more)
 
 ### Community 4 - "steer-test.mjs"
-Cohesion: 0.07
-Nodes (35): isTyping(), KeyboardInput, exitTest(), f(), _f, grassTest(), inp(), isBad() (+27 more)
+Cohesion: 0.09
+Nodes (34): ACTIONS, BRAKE, CarAction, isTyping(), KeyboardInput, LEFT, PREVENT, RAMP (+26 more)
 
 ### Community 5 - "ma"
 Cohesion: 0.25
@@ -955,31 +966,31 @@ Nodes (23): ac(), bc(), $c(), Cb(), cc(), ei(), Ga(), Hh() (+15 more)
 
 ### Community 6 - "index-44w42I8K.js"
 Cohesion: 0.00
-Nodes (128): _1(), _addNodeRef(), af(), ap(), applyOutline(), apronAtK(), at(), bI() (+120 more)
+Nodes (131): _1(), _addNodeRef(), af(), ap(), applyOutline(), apronAtK(), at(), bI() (+123 more)
 
-### Community 7 - "build_world.py"
-Cohesion: 0.17
-Nodes (12): crossings(), fill(), lc_at(), rings_from(), road_height(), roll(), seg_intersect(), to_local() (+4 more)
+### Community 7 - "numpy"
+Cohesion: 0.05
+Nodes (41): tps_eval(), tps_fit(), warp_view(), paint_front_rear(), project_top(), row_profile(), tps_eval(), tps_fit() (+33 more)
 
 ### Community 8 - "build_cars.py"
 Cohesion: 0.10
 Nodes (23): apply_matrix(), build(), hubs_from(), world_verts(), classify(), decimate(), eye_points(), islands() (+15 more)
 
-### Community 9 - "three"
-Cohesion: 0.03
-Nodes (60): three, AAMode, _cg, _pos, _quat, ContactPass, _sun, _clip (+52 more)
+### Community 9 - "env/index.ts"
+Cohesion: 0.10
+Nodes (19): aaMode(), installAtmosphere(), analyzeHdri(), RoadMirror, tagReflective(), Lightning, RainFx, Thunder (+11 more)
 
 ### Community 10 - "draco_decoder.js"
 Cohesion: 0.05
 Nodes (56): abort(), addOnInit(), addOnPostRun(), addOnPreRun(), addRunDependency(), assert(), AttributeOctahedronTransform(), AttributeQuantizationTransform() (+48 more)
 
 ### Community 11 - "Cockpit.ts"
-Cohesion: 0.07
-Nodes (65): axis, dir, DriverArms, pole, span(), up, Cockpit, CockpitMaterials (+57 more)
+Cohesion: 0.06
+Nodes (81): axis, dir, DriverArms, pole, span(), up, Cockpit, CockpitMaterials (+73 more)
 
 ### Community 12 - "car/materials.ts"
-Cohesion: 0.04
-Nodes (63): CabinBox, CabinCut, cabinCutMask(), cabinFaceMask(), DEFAULT_CABIN_BOX, INNER_CABIN_BOX, fleet, BANNER_FRAG_COLOR (+55 more)
+Cohesion: 0.03
+Nodes (78): CabinBox, CabinCut, cabinCutMask(), cabinFaceMask(), DEFAULT_CABIN_BOX, INNER_CABIN_BOX, fleet, BANNER_FRAG_COLOR (+70 more)
 
 ### Community 13 - "models"
 Cohesion: 0.08
@@ -987,7 +998,7 @@ Nodes (23): hdris, kloppenheim_06, kloppenheim_06_puresky, license, models, boul
 
 ### Community 14 - "Vehicle.ts"
 Cohesion: 0.02
-Nodes (118): carStats(), saveCar(), SpecDelta, torqueAt(), CarSpec, FERRARI_PLACEHOLDER, GT3_SPEC, Vec3 (+110 more)
+Nodes (96): Vec3, DamageWheel, HIT_BLOW, HIT_MIN, reach(), TyreDamage, tyreSag(), tyreWobble() (+88 more)
 
 ### Community 15 - "check.mjs"
 Cohesion: 0.01
@@ -995,19 +1006,19 @@ Nodes (70): _addedEvent, applyMatrix3(), applyNormalMatrix(), apronAtK(), _cache
 
 ### Community 16 - "index-pYWEE1Q3.js"
 Cohesion: 0.00
-Nodes (128): absarc(), absellipse(), _addNodeRef(), af(), ap(), applyOutline(), apronAtK(), arc() (+120 more)
+Nodes (134): _1(), _addNodeRef(), af(), ap(), applyOutline(), apronAtK(), at(), bI() (+126 more)
 
 ### Community 17 - "index-56yBnRBy.js"
 Cohesion: 0.00
-Nodes (119): _1(), _addNodeRef(), af(), ap(), applyOutline(), apronAtK(), bI(), bilinear() (+111 more)
+Nodes (127): _1(), _addNodeRef(), af(), ap(), applyOutline(), apronAtK(), at(), bI() (+119 more)
 
 ### Community 18 - "index-BV2AaRNA.js"
 Cohesion: 0.00
-Nodes (111): _addNodeRef(), af(), ap(), applyOutline(), apronAtK(), bilinear(), clampPoint(), clearViewOffset() (+103 more)
+Nodes (112): _addNodeRef(), af(), ap(), applyOutline(), apronAtK(), bilinear(), clampPoint(), clearViewOffset() (+104 more)
 
 ### Community 19 - "package.json"
-Cohesion: 0.07
-Nodes (30): author, dependencies, @fontsource/barlow-semi-condensed@^5.3.1, @fontsource-variable/inter@^5.3.2, three@^0.187.0, description, devDependencies, @gltf-transform/cli@^4.5.1 (+22 more)
+Cohesion: 0.06
+Nodes (36): author, dependencies, @fontsource/barlow-semi-condensed@^5.3.1, @fontsource-variable/inter@^5.3.2, three@^0.187.0, ws@^8.23.4, description, devDependencies (+28 more)
 
 ### Community 20 - "deploy.yml"
 Cohesion: 0.07
@@ -1018,20 +1029,20 @@ Cohesion: 0.18
 Nodes (41): $a(), Aa(), Ad(), ai(), Bd(), Cd(), Cf(), $d() (+33 more)
 
 ### Community 22 - "constructor"
-Cohesion: 0.03
-Nodes (95): addRun(), addStand(), aq(), aR(), az(), b0(), b4(), bO() (+87 more)
+Cohesion: 0.02
+Nodes (111): addRun(), addStand(), aq(), aR(), b0(), b4(), bO(), capture() (+103 more)
 
 ### Community 23 - "car/index.ts"
-Cohesion: 0.05
-Nodes (31): CameraRig, clamp(), _e, ease(), _fwd, LookState, _m, _proj (+23 more)
+Cohesion: 0.04
+Nodes (35): CarAudio, clamp01(), isEx(), CameraRig, clamp(), _e, ease(), _fwd (+27 more)
 
 ### Community 24 - "index-Dp0t6U7A.js"
 Cohesion: 0.00
-Nodes (118): _addNodeRef(), af(), ap(), applyOutline(), apronAtK(), at(), aU(), bilinear() (+110 more)
+Nodes (132): absarc(), absellipse(), _addNodeRef(), af(), ap(), applyOutline(), apronAtK(), arc() (+124 more)
 
-### Community 25 - "env/index.ts"
-Cohesion: 0.08
-Nodes (47): aaMode(), budget(), installAtmosphere(), analyzeHdri(), tagReflective(), Lightning, Thunder, assetUrl() (+39 more)
+### Community 25 - "ref_node_fs"
+Cohesion: 0.03
+Nodes (53): OUT, DIRS, bled, CAR, check, dir, full, lines (+45 more)
 
 ### Community 26 - "wet-test-run.mjs"
 Cohesion: 0.01
@@ -1039,31 +1050,31 @@ Nodes (126): _a, _addedEvent, AMG, applyMatrix3(), applyNormalMatrix(), apronAtK
 
 ### Community 27 - "constructor"
 Cohesion: 0.02
-Nodes (110): addRun(), addStand(), aq(), aR(), b0(), b4(), bO(), capture() (+102 more)
+Nodes (112): addGroup(), addRun(), addStand(), aq(), aR(), b0(), b4(), bO() (+104 more)
 
 ### Community 28 - "ma"
 Cohesion: 0.04
 Nodes (89): ma(), Ai(), Bf(), bi(), cf(), Cg(), ci(), dd() (+81 more)
 
-### Community 29 - "getValueSize"
+### Community 29 - "amg/make.py"
 Cohesion: 0.08
-Nodes (24): a9(), cC(), _createAnimationTracks(), _createCubicSplineTrackInterpolant(), eC(), _getArrayFromAccessor(), getInterpolation(), getValueSize() (+16 more)
+Nodes (33): bonnet_art(), bonnet_layer(), bonnet_plate(), bonnet_plate_img(), compose(), D(), disp(), fender_accents() (+25 more)
 
 ### Community 30 - "ma"
 Cohesion: 0.05
-Nodes (252): A(), B(), c(), l(), ma(), $a(), Aa(), ab() (+244 more)
+Nodes (247): A(), B(), c(), l(), ma(), $a(), Aa(), ab() (+239 more)
 
 ### Community 31 - "applyMatrix4"
-Cohesion: 0.06
-Nodes (43): a_(), applyAxisAngle(), applyBoneTransform(), applyEuler(), applyMatrix4(), applyQuaternion(), bind(), center() (+35 more)
+Cohesion: 0.05
+Nodes (56): a_(), applyAxisAngle(), applyBoneTransform(), applyEuler(), applyMatrix3(), applyMatrix4(), applyNormalMatrix(), applyQuaternion() (+48 more)
 
 ### Community 32 - "sim-paint.mjs"
-Cohesion: 0.08
-Nodes (76): lineCurvature(), makeBot(), ACTIONS, BRAKE, CarAction, LEFT, PREVENT, RAMP (+68 more)
+Cohesion: 0.04
+Nodes (78): lineCurvature(), makeBot(), bad(), behaviour(), brakeTest(), buildProfile(), crashOnce(), crashTests() (+70 more)
 
-### Community 33 - "TrackData"
-Cohesion: 0.03
-Nodes (56): RacingLine, targetSpeeds(), pitSigns(), cleanPaintMap(), decodeGreyPNG(), Inflate, loadPaintMap(), PAINT_ASPHALT (+48 more)
+### Community 33 - "TrackData.ts"
+Cohesion: 0.06
+Nodes (35): cleanPaintMap(), decodeGreyPNG(), Inflate, loadPaintMap(), PAINT_ASPHALT, PAINT_DARK, PAINT_GRASS, PAINT_GRAVEL (+27 more)
 
 ### Community 34 - "drive-run.mjs"
 Cohesion: 0.01
@@ -1071,15 +1082,15 @@ Nodes (170): _a, accents, _addedEvent, AMG, apronAtK(), ASSIST, _b, BMW (+162 mo
 
 ### Community 35 - "ha"
 Cohesion: 0.05
-Nodes (212): c(), ha(), $a(), Aa(), Ab(), ac(), Ad(), ag() (+204 more)
+Nodes (217): c(), ha(), $a(), Aa(), Ab(), ac(), Ad(), ag() (+209 more)
 
 ### Community 36 - "track/index.ts"
-Cohesion: 0.03
-Nodes (145): circuitOf(), armcoPostGeometry(), barrierPoints(), BarrierPt, BEAM, buildBarrierFences(), buildPosts(), buildRailGeometry() (+137 more)
+Cohesion: 0.02
+Nodes (200): circuitOf(), armcoPostGeometry(), barrierPoints(), BarrierPt, BEAM, buildBarrierFences(), buildPosts(), buildRailGeometry() (+192 more)
 
 ### Community 37 - "U"
-Cohesion: 0.05
-Nodes (69): bt(), calculateInverses(), computeLineDistances(), a(), A(), B(), ee(), ne() (+61 more)
+Cohesion: 0.06
+Nodes (57): av(), bt(), calculateInverses(), computeLineDistances(), cv(), dv(), ev(), fromJSON() (+49 more)
 
 ### Community 38 - "_onChangeCallback"
 Cohesion: 0.07
@@ -1087,7 +1098,7 @@ Nodes (37): add(), bind(), conjugate(), copy(), enhanceLogMessage(), error(), fr
 
 ### Community 40 - "constructor"
 Cohesion: 0.02
-Nodes (110): addRun(), addStand(), aq(), aR(), b0(), b4(), bO(), capture() (+102 more)
+Nodes (106): addRun(), addStand(), aq(), aR(), az(), b0(), b4(), bO() (+98 more)
 
 ### Community 41 - "ha"
 Cohesion: 0.04
@@ -1099,11 +1110,11 @@ Nodes (37): al(), applyAxisAngle(), applyBoneTransform(), applyEuler(), applyMat
 
 ### Community 43 - "constructor"
 Cohesion: 0.03
-Nodes (104): addRun(), aR(), b1(), bF(), bL(), cage(), concreteK(), constructor() (+96 more)
+Nodes (103): addRun(), b1(), bF(), bL(), cage(), concreteK(), constructor(), a() (+95 more)
 
-### Community 44 - "Race.ts"
+### Community 44 - "front.ts"
 Cohesion: 0.03
-Nodes (63): Bot, BotControl, BotOptions, speedProfile(), CARS, ABS_DEFAULT, TC_DEFAULT, DriverInput (+55 more)
+Nodes (112): Bot, BotControl, BotOptions, speedProfile(), Car, carById(), CarId, CARS (+104 more)
 
 ### Community 45 - "compilerOptions"
 Cohesion: 0.14
@@ -1111,43 +1122,43 @@ Nodes (13): compilerOptions, isolatedModules, lib, module, moduleResolution, noE
 
 ### Community 46 - "f"
 Cohesion: 0.07
-Nodes (24): Yh(), A(), B(), C(), D(), E(), G(), H() (+16 more)
+Nodes (21): A(), B(), C(), D(), E(), G(), H(), I() (+13 more)
 
 ### Community 47 - "main"
-Cohesion: 0.03
-Nodes (49): CarTelemetry, AiCars, decode(), encode(), Ghost, _p, _p2, _q (+41 more)
+Cohesion: 0.02
+Nodes (73): three, AA_MODES, AAMode, budget(), DEFAULT_SETTINGS, loadSettings(), Quality, saveSettings() (+65 more)
 
 ### Community 48 - "constructor"
 Cohesion: 0.03
-Nodes (100): bW(), bW(), addRun(), aR(), b1(), bL(), bR(), c9() (+92 more)
+Nodes (104): bW(), bW(), addGroup(), addRun(), aR(), b1(), bL(), bR() (+96 more)
 
 ### Community 49 - "prior.js"
 Cohesion: 0.01
 Nodes (105): _addNodeRef(), af(), ap(), applyOutline(), apronAtK(), bilinear(), cH(), clampPoint() (+97 more)
 
 ### Community 50 - "Redline — progress"
-Cohesion: 0.06
-Nodes (27): RainFx, AI parity, slipstream, graphics and radio, Apex Circuit front end + modes (2026-12-18), Building photo textures, per-circuit clearance, ground patch fix (2026-12-19, uncommitted), Car choice (2026-12-19, uncommitted), Cockpit arms and walking (2026-12-19, uncommitted), First playtest feedback (2026-12-17), Look pass across the three tracks (2026-12-19, later) (+19 more)
+Cohesion: 0.07
+Nodes (27): AI parity, slipstream, graphics and radio, Apex Circuit front end + modes (2026-12-18), Building photo textures, per-circuit clearance, ground patch fix (2026-12-19, uncommitted), Car choice (2026-12-19, uncommitted), Cockpit arms and walking (2026-12-19, uncommitted), First playtest feedback (2026-12-17), Look pass across the three tracks (2026-12-19, later), Milestone 1: Nordschleife (in progress, 2026-12-17) (+19 more)
 
 ### Community 51 - "go"
-Cohesion: 0.06
-Nodes (54): activate(), adjust(), bindRows(), carPicker(), createNodeMesh(), credits(), cycle(), depth() (+46 more)
+Cohesion: 0.05
+Nodes (63): activate(), addGroup(), adjust(), bindRows(), carPicker(), carStep(), copy(), credits() (+55 more)
 
 ### Community 52 - "index-B1dCHLHM.js"
 Cohesion: 0.00
-Nodes (136): a0(), _addNodeRef(), applyBoneTransform(), applyOutline(), apronAtK(), at(), bilinear(), box() (+128 more)
+Nodes (136): a0(), _addNodeRef(), applyOutline(), apronAtK(), at(), bilinear(), box(), c0() (+128 more)
 
-### Community 53 - "track/photo.ts"
+### Community 53 - "t"
 Cohesion: 0.06
-Nodes (46): SharedUniforms, arrayTexture(), buildPhotoLayerSet(), decode(), entriesOf(), fetchJson(), HARD_SLOTS, KNOWN_TILE (+38 more)
+Nodes (37): capture(), cf(), clear(), clone(), c(), on(), sn(), containsPoint() (+29 more)
 
 ### Community 54 - "front.ts"
-Cohesion: 0.03
-Nodes (100): Car, carById(), CarId, CarStats, recordKey(), selectedCar(), team(), AA_MODES (+92 more)
+Cohesion: 0.04
+Nodes (43): recordKey(), DRIFT_ATTACK_SECONDS, ENDURANCE_HOURS, modeById(), ModeDef, ModeId, MODES, OPEN_HOURS (+35 more)
 
-### Community 55 - "os"
-Cohesion: 0.09
-Nodes (14): to_latlon(), load_mosaic(), pix(), get(), save(), tile(), main(), frame() (+6 more)
+### Community 55 - "sys"
+Cohesion: 0.04
+Nodes (36): crossings(), fill(), lc_at(), rings_from(), road_height(), roll(), seg_intersect(), to_latlon() (+28 more)
 
 ### Community 56 - "draco_wasm_wrapper-DxJM36Ib.js"
 Cohesion: 0.18
@@ -1190,8 +1201,8 @@ Cohesion: 0.50
 Nodes (4): arm, diff, nor_gl, dirt
 
 ### Community 67 - "update"
-Cohesion: 0.05
-Nodes (51): add(), assign(), attach(), bank(), burst(), charge(), completeLap(), connect() (+43 more)
+Cohesion: 0.04
+Nodes (55): add(), assign(), attach(), bank(), burst(), card(), charge(), circuitPicker() (+47 more)
 
 ### Community 68 - "forest_leaves_02"
 Cohesion: 0.50
@@ -1243,7 +1254,7 @@ Nodes (4): worn_asphalt, arm, diff, nor_gl
 
 ### Community 80 - "index-BsTN43fg.js"
 Cohesion: 0.00
-Nodes (119): g4(), _addNodeRef(), af(), ap(), applyOutline(), apronAtK(), at(), bilinear() (+111 more)
+Nodes (120): g4(), _addNodeRef(), af(), ap(), applyOutline(), apronAtK(), at(), ay() (+112 more)
 
 ### Community 81 - "c"
 Cohesion: 0.14
@@ -1251,11 +1262,11 @@ Nodes (35): c(), Bf(), Cg(), Df(), Dg(), gb(), Gd(), Hd() (+27 more)
 
 ### Community 82 - "update"
 Cohesion: 0.06
-Nodes (43): add(), attach(), bank(), burst(), completeLap(), connect(), disconnect(), dispatchEvent() (+35 more)
+Nodes (45): add(), attach(), bank(), burst(), clear(), completeLap(), connect(), disconnect() (+37 more)
 
 ### Community 86 - "ma"
 Cohesion: 0.05
-Nodes (243): A(), B(), c(), l(), ma(), $a(), Aa(), ab() (+235 more)
+Nodes (246): A(), B(), c(), l(), ma(), $a(), Aa(), ab() (+238 more)
 
 ### Community 87 - "render"
 Cohesion: 0.08
@@ -1270,16 +1281,16 @@ Cohesion: 0.08
 Nodes (24): AttributeOctahedronTransform(), AttributeQuantizationTransform(), AttributeTransformData(), castObject(), Decoder(), DecoderBuffer(), destroy(), DracoFloat32Array() (+16 more)
 
 ### Community 90 - "ma"
-Cohesion: 0.05
-Nodes (240): A(), B(), c(), l(), ma(), $a(), Aa(), ab() (+232 more)
+Cohesion: 0.04
+Nodes (264): A(), B(), c(), l(), ma(), $a(), Aa(), ab() (+256 more)
 
 ### Community 91 - "rn"
 Cohesion: 0.05
-Nodes (45): at(), ay(), rn(), cy(), dg(), distanceToPlane(), e2(), c() (+37 more)
+Nodes (46): ay(), rn(), cy(), dg(), e2(), c(), d(), f() (+38 more)
 
 ### Community 92 - "constructor"
-Cohesion: 0.02
-Nodes (108): addGroup(), addRun(), aI(), ak(), b1(), bF(), bx(), cage() (+100 more)
+Cohesion: 0.03
+Nodes (86): addRun(), aI(), ak(), b1(), bF(), bx(), cage(), clone() (+78 more)
 
 ### Community 93 - "getDependency"
 Cohesion: 0.07
@@ -1294,16 +1305,16 @@ Cohesion: 0.17
 Nodes (22): B(), C(), D(), E(), f(), e(), G(), H() (+14 more)
 
 ### Community 96 - "U"
-Cohesion: 0.11
-Nodes (43): bt(), calculateInverses(), computeLineDistances(), eg(), Eh(), fromJSON(), getDataURL(), init() (+35 more)
+Cohesion: 0.12
+Nodes (41): bt(), calculateInverses(), computeLineDistances(), fromJSON(), getDataURL(), init(), sRGBToLinear(), toNonIndexed() (+33 more)
 
 ### Community 97 - "gk"
-Cohesion: 0.08
-Nodes (34): aE(), aO(), bw(), Cb(), cE(), cO(), eC(), eT() (+26 more)
+Cohesion: 0.05
+Nodes (57): aE(), aO(), bM(), a(), i(), n(), r(), bw() (+49 more)
 
-### Community 98 - "bL"
-Cohesion: 0.27
-Nodes (10): bL(), cL(), eL(), eR(), iL(), iR(), nr(), rL() (+2 more)
+### Community 98 - "gr/make.py"
+Cohesion: 0.11
+Nodes (31): aisin(), autobacs(), bmark(), bridgestone(), crop(), eneos(), fitbox(), flat() (+23 more)
 
 ### Community 99 - "gy"
 Cohesion: 0.18
@@ -1315,11 +1326,11 @@ Nodes (31): ad(), bd(), cd(), _d(), dd(), ed(), EE(), Eu() (+23 more)
 
 ### Community 101 - "ma"
 Cohesion: 0.05
-Nodes (244): A(), B(), c(), l(), ma(), $a(), Aa(), ab() (+236 more)
+Nodes (243): A(), B(), c(), l(), ma(), $a(), Aa(), ab() (+235 more)
 
 ### Community 102 - "lerpArr"
-Cohesion: 0.11
-Nodes (30): applyMatrix4(), apron(), bankDeg(), barrierOffset(), centerAt(), centerY(), curvature(), frameAt() (+22 more)
+Cohesion: 0.14
+Nodes (26): apron(), bankDeg(), barrierOffset(), centerAt(), centerY(), curvature(), frameAt(), halfWidth() (+18 more)
 
 ### Community 103 - "setFromPoints"
 Cohesion: 0.18
@@ -1331,7 +1342,7 @@ Nodes (35): applyMaster(), bakeToCarSpace(), bS(), build(), buildStandIn(), dS()
 
 ### Community 105 - "constructor"
 Cohesion: 0.07
-Nodes (17): clone(), constructor(), convertArray(), generateUUID(), getHex(), getHexString(), hasTangents(), image() (+9 more)
+Nodes (17): clone(), constructor(), convertArray(), generateUUID(), hasTangents(), image(), layout(), makeBot() (+9 more)
 
 ### Community 106 - "lerpArr"
 Cohesion: 0.13
@@ -1339,7 +1350,7 @@ Nodes (25): apron(), bankDeg(), barrierOffset(), centerAt(), centerY(), curvatur
 
 ### Community 107 - "constructor"
 Cohesion: 0.03
-Nodes (91): addRun(), b1(), bI(), bU(), cage(), CL(), concreteK(), constructor() (+83 more)
+Nodes (76): addRun(), b1(), bI(), bU(), cage(), CL(), concreteK(), constructor() (+68 more)
 
 ### Community 108 - "getValueSize"
 Cohesion: 0.09
@@ -1354,12 +1365,12 @@ Cohesion: 0.06
 Nodes (44): aE(), aj(), ak(), aM(), bE(), c8(), cj(), ck() (+36 more)
 
 ### Community 111 - "rn"
-Cohesion: 0.04
-Nodes (55): a_(), c(), s(), at(), ay(), c_(), cg(), m() (+47 more)
+Cohesion: 0.06
+Nodes (36): a_(), c(), s(), at(), c_(), rn(), Cv(), dg() (+28 more)
 
 ### Community 112 - "fromScene"
-Cohesion: 0.17
-Nodes (15): _allocateTarget(), _applyPMREM(), _blur(), compileCubemapShader(), compileEquirectangularShader(), _compileMaterial(), e_(), fromCubemap() (+7 more)
+Cohesion: 0.13
+Nodes (19): _allocateTarget(), _applyPMREM(), _blur(), compileCubemapShader(), compileEquirectangularShader(), _compileMaterial(), e_(), eg() (+11 more)
 
 ### Community 113 - "getPoint"
 Cohesion: 0.14
@@ -1375,11 +1386,11 @@ Nodes (18): models, boulder_01, celandine_01, dandelion_01, dead_tree_trunk, dry
 
 ### Community 116 - "ma"
 Cohesion: 0.05
-Nodes (244): A(), B(), c(), l(), ma(), $a(), Aa(), ab() (+236 more)
+Nodes (245): A(), B(), c(), l(), ma(), $a(), Aa(), ab() (+237 more)
 
 ### Community 118 - "CS"
-Cohesion: 0.03
-Nodes (73): _3(), _4(), _8(), a5(), applySettings(), b4(), b8(), box() (+65 more)
+Cohesion: 0.04
+Nodes (58): _3(), _4(), _8(), a5(), applySettings(), b4(), b8(), C3() (+50 more)
 
 ### Community 120 - "abort"
 Cohesion: 0.17
@@ -1391,7 +1402,7 @@ Nodes (16): abort(), addOnInit(), addRunDependency(), assert(), createWasm(), in
 
 ### Community 124 - "ma"
 Cohesion: 0.04
-Nodes (93): ma(), Ai(), _b(), Bf(), bi(), cf(), ci(), dd() (+85 more)
+Nodes (87): ma(), Ai(), Bf(), bi(), cf(), ci(), dd(), De() (+79 more)
 
 ### Community 125 - "ha"
 Cohesion: 0.05
@@ -1402,8 +1413,8 @@ Cohesion: 0.08
 Nodes (13): clone(), constructor(), convertArray(), generateUUID(), hasTangents(), image(), pitApronAt(), serializeImage() (+5 more)
 
 ### Community 127 - "ha"
-Cohesion: 0.04
-Nodes (94): c(), ha(), Aa(), Ab(), Ae(), ag(), ah(), ai() (+86 more)
+Cohesion: 0.05
+Nodes (67): ha(), Ae(), ag(), ah(), $b(), bg(), bi(), Ce() (+59 more)
 
 ### Community 128 - "lerpArr"
 Cohesion: 0.13
@@ -1419,27 +1430,27 @@ Nodes (13): albedo, meta, normal, albedo, meta, normal, impostors, broadleaf (+5
 
 ### Community 131 - "b"
 Cohesion: 0.05
-Nodes (41): cf(), Jh(), ji(), li(), Mh(), nf(), nj(), Ph() (+33 more)
+Nodes (43): Ai(), cf(), Ga(), Jh(), ji(), li(), Mh(), nf() (+35 more)
 
 ### Community 132 - "ha"
 Cohesion: 0.05
-Nodes (210): c(), ha(), $a(), Aa(), Ab(), ac(), Ad(), ag() (+202 more)
+Nodes (212): c(), ha(), $a(), Aa(), Ab(), ac(), Ad(), ag() (+204 more)
 
 ### Community 133 - "clamp$2"
-Cohesion: 0.08
-Nodes (29): angleTo(), clamp(), clamp$2(), clampLength(), clampScalar(), divideScalar(), dot(), draft() (+21 more)
+Cohesion: 0.09
+Nodes (24): angleTo(), clamp(), clamp$2(), clampLength(), clampScalar(), divideScalar(), dot(), draft() (+16 more)
 
 ### Community 134 - "ha"
 Cohesion: 0.05
-Nodes (213): j(), c(), ha(), $a(), Aa(), Ab(), ac(), Ad() (+205 more)
+Nodes (215): j(), c(), ha(), $a(), Aa(), Ab(), ac(), Ad() (+207 more)
 
 ### Community 135 - "build"
 Cohesion: 0.10
 Nodes (25): a3(), applyMaster(), b4(), build(), C4(), e3(), e4(), e9() (+17 more)
 
 ### Community 136 - "s3"
-Cohesion: 0.06
-Nodes (39): a3(), a6(), applyMaster(), build(), c3(), C4(), c6(), e3() (+31 more)
+Cohesion: 0.10
+Nodes (28): a3(), a6(), c3(), C4(), c6(), e3(), E4(), e6() (+20 more)
 
 ### Community 137 - "updateHUD"
 Cohesion: 0.24
@@ -1458,8 +1469,8 @@ Cohesion: 0.05
 Nodes (58): abort(), addOnInit(), addOnPostRun(), addOnPreRun(), addRunDependency(), assert(), AttributeOctahedronTransform(), AttributeQuantizationTransform() (+50 more)
 
 ### Community 141 - "numpy"
-Cohesion: 0.10
-Nodes (20): classify(), export(), hsv(), main(), mode3(), _clean(), _edges(), fit() (+12 more)
+Cohesion: 0.07
+Nodes (22): _clean(), _edges(), fit(), Mosaic, apply_overrides(), build(), circ(), fill_gaps() (+14 more)
 
 ### Community 142 - "beige_wall_001"
 Cohesion: 0.50
@@ -1481,21 +1492,21 @@ Nodes (8): addOnPostRun(), addOnPreRun(), callRuntimeCallbacks(), initRuntime(),
 Cohesion: 0.12
 Nodes (17): applyMatrix4(), attach(), clear(), dispatchEvent(), dispose(), getWorldDirection(), getWorldPosition(), getWorldQuaternion() (+9 more)
 
-### Community 147 - "t"
-Cohesion: 0.04
-Nodes (59): xi(), _allocateTarget(), an(), _applyPMREM(), _blur(), bW(), capture(), cf() (+51 more)
+### Community 147 - "fromScene"
+Cohesion: 0.13
+Nodes (19): _allocateTarget(), _applyPMREM(), _blur(), compileCubemapShader(), compileEquirectangularShader(), _compileMaterial(), e_(), eg() (+11 more)
 
-### Community 148 - "buildings.py"
-Cohesion: 0.16
-Nodes (8): build(), stand_rect(), clip_slab(), h01(), num(), obb(), pick(), wall_tint()
+### Community 148 - "_d"
+Cohesion: 0.10
+Nodes (36): ad(), bd(), cd(), _d(), a(), c(), i(), l() (+28 more)
 
 ### Community 149 - "tu"
 Cohesion: 0.12
 Nodes (26): ad(), bd(), cd(), _d(), dd(), ed(), Eu(), fd() (+18 more)
 
 ### Community 150 - "normalize"
-Cohesion: 0.06
-Nodes (37): angleTo(), applyMatrix3(), applyNormalMatrix(), Ca(), clamp(), clampLength(), clampScalar(), _denormalize() (+29 more)
+Cohesion: 0.08
+Nodes (29): angleTo(), applyMatrix3(), applyNormalMatrix(), clampLength(), _denormalize(), divideScalar(), dn(), dot() (+21 more)
 
 ### Community 151 - "interpolate_"
 Cohesion: 0.32
@@ -1503,7 +1514,7 @@ Nodes (8): copySampleValue_(), evaluate(), fp(), getSettings_(), interpolate_(),
 
 ### Community 152 - "ha"
 Cohesion: 0.05
-Nodes (213): j(), c(), ha(), $a(), Aa(), Ab(), ac(), Ad() (+205 more)
+Nodes (213): lerpHSL(), ln(), c(), ha(), $a(), Aa(), Ab(), ac() (+205 more)
 
 ### Community 153 - "callRuntimeCallbacks"
 Cohesion: 0.32
@@ -1514,12 +1525,12 @@ Cohesion: 0.13
 Nodes (15): conjugate(), fromArray(), fromBufferAttribute(), invert(), _onChangeCallback(), order(), setFromAxisAngle(), setFromMatrix3Column() (+7 more)
 
 ### Community 155 - "updateWorldMatrix"
-Cohesion: 0.14
-Nodes (14): attach(), clear(), dispatchEvent(), dispose(), getWorldDirection(), getWorldPosition(), getWorldQuaternion(), getWorldScale() (+6 more)
+Cohesion: 0.12
+Nodes (17): applyMatrix4(), attach(), clear(), dispatchEvent(), dispose(), getWorldDirection(), getWorldPosition(), getWorldQuaternion() (+9 more)
 
 ### Community 156 - "ma"
-Cohesion: 0.04
-Nodes (262): A(), B(), c(), l(), ma(), $a(), Aa(), ab() (+254 more)
+Cohesion: 0.05
+Nodes (240): A(), B(), c(), l(), ma(), $a(), Aa(), ab() (+232 more)
 
 ### Community 157 - "dist-spa/assets/manifest.json"
 Cohesion: 0.33
@@ -1531,7 +1542,7 @@ Nodes (4): arm, diff, nor_gl, blue_metal_plate
 
 ### Community 159 - "go"
 Cohesion: 0.04
-Nodes (65): C5(), S5(), x5(), _7(), a9(), applyMaster(), ax(), b7() (+57 more)
+Nodes (66): C5(), S5(), u7(), x5(), a9(), applyMaster(), ax(), build() (+58 more)
 
 ### Community 160 - "probe.mjs"
 Cohesion: 0.25
@@ -1542,8 +1553,8 @@ Cohesion: 0.05
 Nodes (56): abort(), addOnInit(), addOnPostRun(), addOnPreRun(), addRunDependency(), assert(), AttributeOctahedronTransform(), AttributeQuantizationTransform() (+48 more)
 
 ### Community 162 - "W"
-Cohesion: 0.08
-Nodes (53): calculateInverses(), computeLineDistances(), conjugate(), fromBufferAttribute(), fromJSON(), getDataURL(), init(), invert() (+45 more)
+Cohesion: 0.04
+Nodes (84): angleTo(), Ca(), calculateInverses(), clamp(), clampScalar(), computeLineDistances(), conjugate(), a() (+76 more)
 
 ### Community 163 - "brick_wall_001"
 Cohesion: 0.50
@@ -1566,8 +1577,8 @@ Cohesion: 0.38
 Nodes (8): batch(), chase(), drive(), set(), settle(), shot(), std(), view()
 
 ### Community 168 - "render"
-Cohesion: 0.05
-Nodes (60): lookAt(), activate(), adjust(), bindRows(), bj(), card(), carPicker(), carStep() (+52 more)
+Cohesion: 0.06
+Nodes (59): activate(), adjust(), bindRows(), bj(), card(), carPicker(), carStep(), circuitPicker() (+51 more)
 
 ### Community 169 - "castle_brick_07"
 Cohesion: 0.50
@@ -1703,23 +1714,23 @@ Nodes (10): copySampleValue_(), cubicBezier(), cubicBezierSlope(), evaluate(), g
 
 ### Community 202 - "_onChangeCallback"
 Cohesion: 0.05
-Nodes (42): angleTo(), applyMatrix3(), applyNormalMatrix(), Ca(), clamp(), clampLength(), clampScalar(), cn() (+34 more)
+Nodes (52): angleTo(), applyMatrix3(), applyNormalMatrix(), Ca(), clamp(), clampLength(), clampScalar(), computeFrenetFrames() (+44 more)
 
 ### Community 203 - "ha"
 Cohesion: 0.05
-Nodes (213): lerpHSL(), ln(), c(), ha(), $a(), Aa(), Ab(), ac() (+205 more)
+Nodes (230): b(), c(), ha(), $a(), Aa(), Ab(), ac(), Ad() (+222 more)
 
 ### Community 204 - "setHSL"
 Cohesion: 0.33
 Nodes (7): euclideanModulo(), getHSL(), hue2rgb(), lerp(), lerpHSL(), offsetHSL(), setHSL()
 
 ### Community 205 - "render"
-Cohesion: 0.05
-Nodes (57): activate(), adjust(), bindRows(), card(), carPicker(), carStep(), cH(), circuitPicker() (+49 more)
+Cohesion: 0.06
+Nodes (55): activate(), adjust(), bindRows(), card(), carPicker(), carStep(), cH(), circuitPicker() (+47 more)
 
 ### Community 206 - "applyMatrix4"
-Cohesion: 0.05
-Nodes (49): a_(), al(), applyAxisAngle(), applyBoneTransform(), applyEuler(), applyMatrix4(), applyQuaternion(), bind() (+41 more)
+Cohesion: 0.06
+Nodes (43): a_(), applyAxisAngle(), applyBoneTransform(), applyEuler(), applyMatrix4(), applyQuaternion(), bind(), center() (+35 more)
 
 ### Community 207 - "order"
 Cohesion: 0.40
@@ -1727,15 +1738,15 @@ Nodes (6): board(), fmtTime(), order(), setFromVector3(), standings(), tally()
 
 ### Community 208 - "go"
 Cohesion: 0.03
-Nodes (73): _5(), _7(), applyMaster(), aW(), bb(), build(), buildTicks(), cC() (+65 more)
+Nodes (83): _5(), _7(), a3(), a6(), applyMaster(), aW(), b3(), b4() (+75 more)
 
 ### Community 209 - "json"
-Cohesion: 0.09
-Nodes (6): check(), search(), get(), get(), query(), fetch()
+Cohesion: 0.07
+Nodes (11): classify(), export(), hsv(), main(), mode3(), check(), search(), get() (+3 more)
 
 ### Community 210 - "update"
 Cohesion: 0.04
-Nodes (61): loadEngine(), add(), assign(), attach(), bank(), burst(), charge(), clear() (+53 more)
+Nodes (59): loadEngine(), add(), assign(), attach(), bank(), burst(), charge(), completeLap() (+51 more)
 
 ### Community 211 - "rotateOnAxis"
 Cohesion: 0.50
@@ -1799,7 +1810,7 @@ Nodes (5): batch(), bench(), settle(), view(), world()
 
 ### Community 235 - "constructor"
 Cohesion: 0.02
-Nodes (111): quadFacing(), rJ(), addRun(), addStand(), aR(), b0(), b4(), cf() (+103 more)
+Nodes (103): quadFacing(), quadFacingIdx(), rJ(), tube(), addGroup(), addRun(), aR(), b0() (+95 more)
 
 ### Community 239 - "painted_plaster_wall"
 Cohesion: 0.50
@@ -1826,16 +1837,16 @@ Cohesion: 0.50
 Nodes (4): weathered_planks, arm, diff, nor_gl
 
 ### Community 245 - "f"
-Cohesion: 0.10
-Nodes (29): Bf(), Jb(), mh(), Ph(), Yh(), B(), C(), D() (+21 more)
+Cohesion: 0.09
+Nodes (27): Bf(), Ig(), Lg(), mh(), Ph(), qd(), B(), D() (+19 more)
 
 ### Community 246 - "update"
-Cohesion: 0.03
-Nodes (65): updateShadow(), updateShadow(), add(), assign(), attach(), av(), bank(), burst() (+57 more)
+Cohesion: 0.04
+Nodes (57): updateShadow(), updateShadow(), add(), assign(), attach(), bank(), burst(), charge() (+49 more)
 
 ### Community 247 - "Ka"
-Cohesion: 0.19
-Nodes (55): $a(), Ad(), Bd(), $c(), Cd(), Cf(), Da(), di() (+47 more)
+Cohesion: 0.18
+Nodes (42): $a(), Aa(), Ad(), ai(), Bd(), Cd(), Cf(), $d() (+34 more)
 
 ### Community 248 - "lg"
 Cohesion: 0.05
@@ -1846,12 +1857,12 @@ Cohesion: 0.44
 Nodes (7): all(), bench(), live(), orbit(), perf(), save(), thumb()
 
 ### Community 250 - "getDependency"
-Cohesion: 0.09
-Nodes (30): a9(), _applyTexData(), assignTexture(), createDataTexture(), createNodeAttachment(), createUniqueName(), CS(), ES() (+22 more)
+Cohesion: 0.07
+Nodes (39): a9(), _applyTexData(), assignTexture(), _assignVertexColorSpace(), createDataTexture(), _createGeometry(), createNodeAttachment(), createUniqueName() (+31 more)
 
-### Community 251 - "g"
-Cohesion: 0.13
-Nodes (62): l(), ad(), Aj(), $c(), Ca(), cd(), Db(), dj() (+54 more)
+### Community 251 - "Rj"
+Cohesion: 0.17
+Nodes (42): l(), Aj(), Ba(), Ca(), cd(), dj(), Eh(), Fb() (+34 more)
 
 ### Community 252 - "pj"
 Cohesion: 0.07
@@ -1859,23 +1870,23 @@ Nodes (40): estimateTris(), setDistance(), aA(), aE(), aO(), cE(), dA(), dE() (+
 
 ### Community 253 - "copy"
 Cohesion: 0.06
-Nodes (45): ua(), absarc(), absellipse(), addGroup(), arc(), bb(), computeTangents(), C() (+37 more)
+Nodes (43): ua(), absarc(), absellipse(), addGroup(), arc(), computeTangents(), C(), computeVertexNormals() (+35 more)
 
-### Community 254 - "copy"
-Cohesion: 0.07
-Nodes (36): absarc(), absellipse(), addGroup(), arc(), computeTangents(), computeVertexNormals(), copy(), ellipse() (+28 more)
+### Community 254 - "isEmpty"
+Cohesion: 0.21
+Nodes (15): expandByObject(), expandByPoint(), getBoundingBox(), getBoundingSphere(), getCenter(), getSize(), intersect(), intersectsTriangle() (+7 more)
 
-### Community 255 - "e"
-Cohesion: 0.14
-Nodes (39): Ba(), Ca(), Db(), Eb(), Eg(), gb(), Gc(), ic() (+31 more)
+### Community 255 - "Ka"
+Cohesion: 0.10
+Nodes (65): c(), Ba(), Be(), Ca(), Cg(), Db(), Dg(), Eb() (+57 more)
 
 ### Community 256 - "applyMatrix4"
-Cohesion: 0.05
-Nodes (47): al(), applyAxisAngle(), applyBoneTransform(), applyEuler(), applyMatrix4(), applyQuaternion(), bind(), computeBoundingBox() (+39 more)
+Cohesion: 0.06
+Nodes (41): al(), applyAxisAngle(), applyBoneTransform(), applyEuler(), applyMatrix3(), applyMatrix4(), applyNormalMatrix(), applyQuaternion() (+33 more)
 
 ### Community 257 - "build"
-Cohesion: 0.10
-Nodes (24): a3(), applyMaster(), b4(), build(), C4(), e3(), e4(), i3() (+16 more)
+Cohesion: 0.11
+Nodes (23): a3(), applyMaster(), build(), C4(), e3(), e4(), i3(), loadEngine() (+15 more)
 
 ### Community 258 - "dist-spatrack/assets/draco_decoder-fzg4nYZr.js"
 Cohesion: 0.05
@@ -1886,32 +1897,32 @@ Cohesion: 0.05
 Nodes (56): abort(), addOnInit(), addOnPostRun(), addOnPreRun(), addRunDependency(), assert(), AttributeOctahedronTransform(), AttributeQuantizationTransform() (+48 more)
 
 ### Community 260 - "ra"
-Cohesion: 0.18
-Nodes (49): A(), B(), $a(), Aa(), ab(), Ac(), Af(), Ba() (+41 more)
+Cohesion: 0.17
+Nodes (47): A(), $a(), Aa(), ab(), Ac(), Af(), Bd(), $c() (+39 more)
 
 ### Community 261 - "substep"
-Cohesion: 0.07
-Nodes (40): aK(), applyImpulse(), _assignVertexColorSpace(), autoGearbox(), board(), collideBarriers(), collideGround(), contact() (+32 more)
+Cohesion: 0.09
+Nodes (31): aK(), applyImpulse(), autoGearbox(), board(), collideBarriers(), collideGround(), contact(), controls() (+23 more)
 
 ### Community 262 - "constructor"
 Cohesion: 0.03
-Nodes (105): bj(), aB(), addRun(), aK(), aS(), av(), C8(), cage() (+97 more)
+Nodes (71): bj(), addRun(), aK(), aS(), choose(), concreteK(), constructor(), a() (+63 more)
 
 ### Community 263 - "_d"
 Cohesion: 0.08
-Nodes (37): ad(), bd(), buildTicks(), cd(), _d(), dd(), drawMap(), ed() (+29 more)
+Nodes (38): ad(), bd(), buildTicks(), cd(), _d(), dd(), drawMap(), ed() (+30 more)
 
 ### Community 264 - "getDependency"
 Cohesion: 0.07
 Nodes (37): _applyTexData(), aS(), assignTexture(), _assignVertexColorSpace(), createDataTexture(), _createGeometry(), createNodeAttachment(), createUniqueName() (+29 more)
 
-### Community 265 - "on"
-Cohesion: 0.05
-Nodes (42): angleTo(), applyMatrix3(), applyNormalMatrix(), Ca(), clamp(), clampLength(), clampScalar(), cn() (+34 more)
+### Community 265 - "normalize"
+Cohesion: 0.12
+Nodes (17): clampLength(), _denormalize(), divideScalar(), dn(), fn(), getComponent(), getW(), getX() (+9 more)
 
 ### Community 266 - "load"
-Cohesion: 0.07
-Nodes (34): addLights(), applySettings(), bakeToCarSpace(), blank(), buildStandIn(), compile(), ez(), findHeadlamps() (+26 more)
+Cohesion: 0.06
+Nodes (38): addLights(), applySettings(), bakeToCarSpace(), blank(), bt(), buildStandIn(), compile(), ez() (+30 more)
 
 ### Community 267 - "lerpArr"
 Cohesion: 0.12
@@ -1922,32 +1933,32 @@ Cohesion: 0.14
 Nodes (48): Be(), Db(), Dc(), Eb(), Gc(), If(), jc(), Jf() (+40 more)
 
 ### Community 269 - "Lighting.ts"
-Cohesion: 0.08
-Nodes (28): HAZE_GLSL, hazeUniforms, V3, V4, HdriInfo, sampleHdri(), _center, _flashGlow (+20 more)
+Cohesion: 0.07
+Nodes (29): HAZE_GLSL, hazeUniforms, V3, V4, HdriInfo, sampleHdri(), _center, _flashGlow (+21 more)
 
 ### Community 270 - "load"
 Cohesion: 0.07
 Nodes (35): loadNode(), poll(), addLights(), applySettings(), bakeToCarSpace(), bS(), buildStandIn(), cI() (+27 more)
 
 ### Community 271 - "ma"
-Cohesion: 0.16
-Nodes (33): ac(), bc(), Cb(), cc(), de(), ee(), ei(), Ga() (+25 more)
+Cohesion: 0.13
+Nodes (50): K(), Ab(), ac(), Bb(), bc(), bh(), $c(), Cb() (+42 more)
 
 ### Community 272 - "substep"
-Cohesion: 0.09
-Nodes (33): applyImpulse(), autoGearbox(), blank(), board(), collideBarriers(), collideGround(), contact(), controls() (+25 more)
+Cohesion: 0.08
+Nodes (37): vM(), applyImpulse(), autoGearbox(), blank(), board(), collideBarriers(), collideGround(), contact() (+29 more)
 
 ### Community 273 - "aw"
 Cohesion: 0.03
-Nodes (83): _7(), a6(), aw(), b3(), b5(), bb(), bC(), buildTicks() (+75 more)
+Nodes (73): _7(), a6(), aw(), b3(), b5(), bb(), bC(), c3() (+65 more)
 
 ### Community 274 - "hA"
-Cohesion: 0.05
-Nodes (56): estimateTris(), extinction(), radiance(), setDistance(), extinction(), iA(), radiance(), mk() (+48 more)
+Cohesion: 0.07
+Nodes (39): estimateTris(), setDistance(), mk(), ak(), at(), bE(), bT(), dC() (+31 more)
 
 ### Community 275 - "dist-spatrack/assets/draco_wasm_wrapper-DxJM36Ib.js"
 Cohesion: 0.11
-Nodes (24): A(), ba(), e(), C(), D(), E(), f(), G() (+16 more)
+Nodes (23): A(), ba(), e(), C(), D(), E(), f(), G() (+15 more)
 
 ### Community 276 - "comparer.mjs"
 Cohesion: 0.01
@@ -1962,56 +1973,56 @@ Cohesion: 0.11
 Nodes (25): B(), C(), D(), E(), f(), e(), G(), H() (+17 more)
 
 ### Community 279 - "fromScene"
-Cohesion: 0.19
-Nodes (14): _allocateTarget(), _applyPMREM(), _blur(), compileCubemapShader(), compileEquirectangularShader(), _compileMaterial(), fromCubemap(), fromEquirectangular() (+6 more)
+Cohesion: 0.13
+Nodes (19): _allocateTarget(), _applyPMREM(), _blur(), compileCubemapShader(), compileEquirectangularShader(), _compileMaterial(), e_(), eg() (+11 more)
 
 ### Community 280 - "U"
 Cohesion: 0.05
-Nodes (78): box(), bt(), calculateInverses(), computeLineDistances(), C(), conjugate(), face(), fromBufferAttribute() (+70 more)
+Nodes (83): bind(), box(), bt(), calculateInverses(), computeLineDistances(), C(), conjugate(), O() (+75 more)
 
 ### Community 281 - "models"
 Cohesion: 0.08
 Nodes (23): hdris, kloppenheim_06, kloppenheim_06_puresky, license, models, boulder_01, celandine_01, dandelion_01 (+15 more)
 
-### Community 282 - "getPoint"
-Cohesion: 0.12
-Nodes (23): computeFrenetFrames(), cu(), ef(), a(), i(), n(), r(), extractPoints() (+15 more)
+### Community 282 - "Forest.ts"
+Cohesion: 0.10
+Nodes (26): clamp255(), fbm(), getNoiseTexture(), normalize(), rng(), smooth(), Chunk, edgeUndergrowth() (+18 more)
 
 ### Community 283 - "nn"
-Cohesion: 0.04
-Nodes (57): collideBarriers(), a_(), c(), s(), at(), ay(), bF(), c_() (+49 more)
+Cohesion: 0.06
+Nodes (40): a_(), c(), s(), bb(), c_(), O(), nn(), Cv() (+32 more)
 
 ### Community 284 - "vy"
 Cohesion: 0.07
 Nodes (54): bt(), calculateInverses(), computeLineDistances(), cv(), dv(), ev(), fromJSON(), getDataURL() (+46 more)
 
-### Community 285 - "t"
-Cohesion: 0.05
-Nodes (46): capture(), cf(), clear(), clone(), c(), on(), sn(), containsPoint() (+38 more)
+### Community 285 - "W"
+Cohesion: 0.06
+Nodes (45): av(), board(), c_(), computeTangents(), C(), computeVertexNormals(), conjugate(), O() (+37 more)
 
 ### Community 286 - "Heightfield"
-Cohesion: 0.08
-Nodes (25): FOREST, PALETTE, valueNoise2(), EnvData, fetchOk(), Heightfield, Landcover, LandcoverMeta (+17 more)
+Cohesion: 0.07
+Nodes (29): FOREST, PALETTE, valueNoise2(), EnvData, fetchOk(), Heightfield, Landcover, LandcoverMeta (+21 more)
 
 ### Community 288 - "t"
 Cohesion: 0.03
-Nodes (118): rj(), ad(), addStand(), _applyTexData(), _B(), bd(), board(), bp() (+110 more)
+Nodes (83): addStand(), applyMaster(), board(), build(), bw(), bx(), c1(), capture() (+75 more)
 
 ### Community 290 - "U"
 Cohesion: 0.07
-Nodes (54): bt(), calculateInverses(), computeLineDistances(), cv(), dv(), ev(), fromJSON(), getDataURL() (+46 more)
+Nodes (54): bt(), calculateInverses(), computeLineDistances(), cv(), dv(), eg(), ev(), fromJSON() (+46 more)
 
 ### Community 293 - "substep"
 Cohesion: 0.11
 Nodes (30): bj(), wj(), yj(), applyImpulse(), autoGearbox(), blank(), collideBarriers(), collideGround() (+22 more)
 
 ### Community 295 - "applyMatrix4"
-Cohesion: 0.06
-Nodes (44): cl(), a_(), al(), applyAxisAngle(), applyBoneTransform(), applyEuler(), applyMatrix4(), applyQuaternion() (+36 more)
+Cohesion: 0.05
+Nodes (53): a_(), al(), applyAxisAngle(), applyBoneTransform(), applyEuler(), applyMatrix3(), applyMatrix4(), applyNormalMatrix() (+45 more)
 
 ### Community 296 - "go"
-Cohesion: 0.03
-Nodes (69): u7(), _7(), a9(), applyMaster(), ax(), b7(), build(), bx() (+61 more)
+Cohesion: 0.04
+Nodes (57): T7(), _7(), a9(), applyMaster(), ax(), b7(), build(), bx() (+49 more)
 
 ### Community 297 - "textures"
 Cohesion: 0.15
@@ -2022,16 +2033,16 @@ Cohesion: 0.15
 Nodes (13): albedo, meta, normal, albedo, meta, normal, impostors, broadleaf (+5 more)
 
 ### Community 299 - "W"
-Cohesion: 0.04
-Nodes (75): bf(), bg(), calculateInverses(), computeLineDistances(), rn(), cy(), D(), T() (+67 more)
+Cohesion: 0.07
+Nodes (59): calculateInverses(), computeLineDistances(), conjugate(), fromBufferAttribute(), fromJSON(), getDataURL(), init(), invert() (+51 more)
 
 ### Community 300 - "dist-teams/assets/draco_decoder-fzg4nYZr.js"
-Cohesion: 0.08
-Nodes (22): AttributeOctahedronTransform(), AttributeQuantizationTransform(), AttributeTransformData(), castObject(), Decoder(), DecoderBuffer(), destroy(), DracoFloat32Array() (+14 more)
+Cohesion: 0.05
+Nodes (58): abort(), addOnInit(), addOnPostRun(), addOnPreRun(), addRunDependency(), assert(), AttributeOctahedronTransform(), AttributeQuantizationTransform() (+50 more)
 
 ### Community 301 - "update"
-Cohesion: 0.04
-Nodes (60): add(), assign(), attach(), bank(), burst(), card(), charge(), circuitPicker() (+52 more)
+Cohesion: 0.05
+Nodes (50): add(), assign(), attach(), bank(), burst(), charge(), completeLap(), connect() (+42 more)
 
 ### Community 302 - "render"
 Cohesion: 0.07
@@ -2039,7 +2050,7 @@ Nodes (48): activate(), adjust(), bindRows(), carPicker(), carStep(), credits(),
 
 ### Community 303 - "rn"
 Cohesion: 0.05
-Nodes (50): ay(), rn(), cy(), dg(), e2(), c(), d(), f() (+42 more)
+Nodes (46): ay(), rn(), cy(), dg(), e2(), c(), d(), f() (+38 more)
 
 ### Community 304 - "Ka"
 Cohesion: 0.17
@@ -2050,12 +2061,12 @@ Cohesion: 0.06
 Nodes (44): aE(), aj(), ak(), aM(), bE(), c8(), cj(), ck() (+36 more)
 
 ### Community 306 - "update"
-Cohesion: 0.05
-Nodes (51): add(), assign(), attach(), bank(), burst(), charge(), completeLap(), connect() (+43 more)
+Cohesion: 0.04
+Nodes (59): add(), assign(), attach(), bank(), burst(), charge(), CI(), clear() (+51 more)
 
 ### Community 307 - "v"
-Cohesion: 0.10
-Nodes (57): c(), Ae(), Ah(), bb(), Be(), Bg(), Cb(), Cc() (+49 more)
+Cohesion: 0.12
+Nodes (52): c(), Ae(), Ah(), bb(), Bc(), Be(), Bg(), Cb() (+44 more)
 
 ### Community 308 - "interpolate_"
 Cohesion: 0.32
@@ -2066,20 +2077,20 @@ Cohesion: 0.32
 Nodes (8): copySampleValue_(), evaluate(), fp(), getSettings_(), interpolate_(), intervalChanged_(), mp(), pp()
 
 ### Community 311 - "sw"
-Cohesion: 0.06
-Nodes (42): _7(), ax(), b7(), bx(), C5(), d4(), d7(), g7() (+34 more)
+Cohesion: 0.03
+Nodes (71): _7(), a9(), applyMaster(), ax(), b7(), build(), bx(), C5() (+63 more)
 
 ### Community 312 - "dist-paint/draco/draco_decoder.js"
 Cohesion: 0.05
 Nodes (56): abort(), addOnInit(), addOnPostRun(), addOnPreRun(), addRunDependency(), assert(), AttributeOctahedronTransform(), AttributeQuantizationTransform() (+48 more)
 
-### Community 313 - "t"
-Cohesion: 0.04
-Nodes (64): applyAxisAngle(), applyEuler(), applyMatrix3(), applyMatrix4(), applyNormalMatrix(), applyQuaternion(), bind(), c3() (+56 more)
+### Community 313 - "env/photo.ts"
+Cohesion: 0.11
+Nodes (31): assetUrl(), bitmapPixels(), bitmapTexture(), ImpostorFiles, loadBitmap(), loadGLB(), loadHDR(), loadJSON() (+23 more)
 
 ### Community 314 - "dist-paint/assets/draco_decoder-fzg4nYZr.js"
 Cohesion: 0.05
-Nodes (50): abort(), addOnPostRun(), addOnPreRun(), assert(), AttributeOctahedronTransform(), AttributeQuantizationTransform(), AttributeTransformData(), callRuntimeCallbacks() (+42 more)
+Nodes (42): addOnPostRun(), addOnPreRun(), AttributeOctahedronTransform(), AttributeQuantizationTransform(), AttributeTransformData(), callRuntimeCallbacks(), castObject(), Decoder() (+34 more)
 
 ### Community 315 - "dist-damage/draco/draco_decoder.js"
 Cohesion: 0.08
@@ -2087,7 +2098,7 @@ Nodes (24): AttributeOctahedronTransform(), AttributeQuantizationTransform(), At
 
 ### Community 316 - "f"
 Cohesion: 0.07
-Nodes (27): ji(), mi(), Yh(), A(), B(), C(), D(), E() (+19 more)
+Nodes (24): Yh(), A(), B(), C(), D(), E(), G(), H() (+16 more)
 
 ### Community 317 - "f"
 Cohesion: 0.07
@@ -2095,7 +2106,7 @@ Nodes (24): Yh(), A(), B(), C(), D(), E(), G(), H() (+16 more)
 
 ### Community 318 - "rn"
 Cohesion: 0.05
-Nodes (46): ay(), rn(), cy(), dg(), e2(), c(), d(), f() (+38 more)
+Nodes (50): ay(), rn(), cy(), dg(), e2(), c(), d(), f() (+42 more)
 
 ### Community 319 - "asphalt_track"
 Cohesion: 0.50
@@ -2215,51 +2226,51 @@ Nodes (4): worn_asphalt, arm, diff, nor_gl
 
 ### Community 348 - "render"
 Cohesion: 0.05
-Nodes (59): activate(), adjust(), bindRows(), carPicker(), carStep(), credits(), cycle(), depth() (+51 more)
+Nodes (62): activate(), adjust(), bindRows(), card(), carPicker(), carStep(), circuitPicker(), credits() (+54 more)
 
 ### Community 349 - "ev"
-Cohesion: 0.09
-Nodes (24): bR(), bv(), convertLinearToSRGB(), copyLinearToSRGB(), dv(), er(), ev(), ez() (+16 more)
+Cohesion: 0.05
+Nodes (55): aB(), av(), _B(), bR(), bv(), cage(), cB(), convertLinearToSRGB() (+47 more)
 
 ### Community 350 - "f"
 Cohesion: 0.07
 Nodes (24): Yh(), A(), B(), C(), D(), E(), G(), H() (+16 more)
 
-### Community 354 - "Forest.ts"
-Cohesion: 0.10
-Nodes (30): clamp255(), fbm(), getNoiseTexture(), hash2(), normalize(), rng(), smooth(), placeDressing() (+22 more)
+### Community 354 - "az"
+Cohesion: 0.06
+Nodes (46): az(), bL(), bz(), cage(), cL(), cz(), dash(), dB() (+38 more)
 
 ### Community 355 - "dist-paint-base/assets/draco_decoder-fzg4nYZr.js"
 Cohesion: 0.05
-Nodes (42): addOnPostRun(), addOnPreRun(), AttributeOctahedronTransform(), AttributeQuantizationTransform(), AttributeTransformData(), callRuntimeCallbacks(), castObject(), Decoder() (+34 more)
+Nodes (58): abort(), addOnInit(), addOnPostRun(), addOnPreRun(), addRunDependency(), assert(), AttributeOctahedronTransform(), AttributeQuantizationTransform() (+50 more)
 
 ### Community 356 - "W"
-Cohesion: 0.09
-Nodes (31): pa(), absarc(), absellipse(), arc(), computeTangents(), C(), computeVertexNormals(), ellipse() (+23 more)
+Cohesion: 0.08
+Nodes (33): pa(), absarc(), absellipse(), arc(), av(), computeTangents(), C(), computeVertexNormals() (+25 more)
 
 ### Community 357 - "U"
-Cohesion: 0.05
-Nodes (67): fv(), av(), bind(), bt(), c_(), calculateInverses(), computeLineDistances(), Ct() (+59 more)
+Cohesion: 0.06
+Nodes (56): fv(), bt(), calculateInverses(), computeLineDistances(), cv(), dv(), eg(), ev() (+48 more)
 
-### Community 358 - "b"
-Cohesion: 0.04
-Nodes (53): Ai(), cf(), Di(), ff(), Ga(), Jh(), ji(), li() (+45 more)
+### Community 358 - "ug"
+Cohesion: 0.23
+Nodes (10): bI(), ug(), h(), l(), m(), p(), s(), u() (+2 more)
 
 ### Community 359 - "rn"
-Cohesion: 0.06
-Nodes (35): a_(), c(), s(), at(), c_(), rn(), Cv(), dg() (+27 more)
-
-### Community 360 - "render"
 Cohesion: 0.05
-Nodes (55): activate(), adjust(), bindRows(), card(), carPicker(), carStep(), circuitPicker(), credits() (+47 more)
+Nodes (42): a_(), c(), s(), at(), ay(), c_(), m(), rn() (+34 more)
+
+### Community 360 - "t"
+Cohesion: 0.04
+Nodes (80): activate(), adjust(), bindRows(), carPicker(), cf(), clone(), c(), on() (+72 more)
 
 ### Community 361 - "update"
 Cohesion: 0.04
 Nodes (60): add(), assign(), attach(), bank(), burst(), card(), charge(), circuitPicker() (+52 more)
 
-### Community 362 - "W"
-Cohesion: 0.08
-Nodes (30): al(), applyBoneTransform(), computeBoundingBox(), computeBoundingSphere(), _computeIntersections(), Ct(), getInterpolation(), getMatrixAt() (+22 more)
+### Community 362 - "applyMatrix4"
+Cohesion: 0.06
+Nodes (41): al(), applyAxisAngle(), applyBoneTransform(), applyEuler(), applyMatrix4(), applyQuaternion(), center(), computeBoundingBox() (+33 more)
 
 ### Community 363 - "load"
 Cohesion: 0.07
@@ -2270,12 +2281,12 @@ Cohesion: 0.01
 Nodes (120): _a, _addedEvent, AMG, applyMatrix3(), applyNormalMatrix(), apronAtK(), ASSIST, at() (+112 more)
 
 ### Community 365 - "render"
-Cohesion: 0.07
-Nodes (48): activate(), adjust(), bindRows(), carPicker(), carStep(), credits(), cycle(), emit() (+40 more)
+Cohesion: 0.05
+Nodes (58): activate(), adjust(), bindRows(), card(), carPicker(), carStep(), circuitPicker(), credits() (+50 more)
 
 ### Community 366 - "mj"
 Cohesion: 0.06
-Nodes (43): yO(), aA(), aE(), aO(), bE(), dE(), dO(), eE() (+35 more)
+Nodes (49): yO(), aA(), aE(), aO(), bE(), CO(), dE(), dO() (+41 more)
 
 ### Community 367 - "dist-paint-base/draco/draco_wasm_wrapper.js"
 Cohesion: 0.07
@@ -2295,15 +2306,15 @@ Nodes (44): aE(), aj(), ak(), aM(), bE(), c8(), cj(), ck() (+36 more)
 
 ### Community 371 - "dist-paint/draco/draco_wasm_wrapper.js"
 Cohesion: 0.07
-Nodes (24): Yh(), A(), B(), C(), D(), E(), G(), H() (+16 more)
+Nodes (26): Lg(), Yh(), A(), B(), C(), D(), E(), G() (+18 more)
 
 ### Community 372 - "substep"
-Cohesion: 0.07
-Nodes (38): applyImpulse(), autoGearbox(), blank(), board(), bq(), collideBarriers(), collideGround(), contact() (+30 more)
+Cohesion: 0.08
+Nodes (34): applyImpulse(), autoGearbox(), blank(), bq(), collideBarriers(), collideGround(), contact(), damage() (+26 more)
 
 ### Community 373 - "sn"
 Cohesion: 0.05
-Nodes (46): angleTo(), applyMatrix3(), applyNormalMatrix(), Ca(), clamp(), clampLength(), clampScalar(), cn() (+38 more)
+Nodes (44): angleTo(), applyMatrix3(), applyNormalMatrix(), Ca(), clamp(), clampLength(), clampScalar(), cn() (+36 more)
 
 ### Community 374 - "copy"
 Cohesion: 0.06
@@ -2326,24 +2337,24 @@ Cohesion: 0.14
 Nodes (53): l(), ab(), Ah(), Aj(), Ca(), dc(), dj(), Ec() (+45 more)
 
 ### Community 379 - "nT"
-Cohesion: 0.05
-Nodes (61): _5(), a5(), bx(), c5(), d9(), dO(), E7(), e9() (+53 more)
+Cohesion: 0.06
+Nodes (44): _5(), a5(), c5(), d9(), E7(), e9(), f5(), f9() (+36 more)
 
 ### Community 380 - "rn"
-Cohesion: 0.05
-Nodes (51): getMesh(), ay(), rn(), cy(), dg(), e2(), c(), d() (+43 more)
+Cohesion: 0.06
+Nodes (45): getMesh(), rn(), dg(), e2(), c(), d(), f(), l() (+37 more)
 
 ### Community 381 - "dist-crowd-base/assets/draco_decoder-fzg4nYZr.js"
-Cohesion: 0.04
-Nodes (67): abort(), addOnInit(), addOnPostRun(), addOnPreRun(), addRunDependency(), assert(), AttributeOctahedronTransform(), AttributeQuantizationTransform() (+59 more)
+Cohesion: 0.05
+Nodes (50): abort(), addOnPostRun(), addOnPreRun(), assert(), AttributeOctahedronTransform(), AttributeQuantizationTransform(), AttributeTransformData(), callRuntimeCallbacks() (+42 more)
 
 ### Community 382 - "dist-crowd-base/draco/draco_decoder.js"
-Cohesion: 0.08
-Nodes (24): AttributeOctahedronTransform(), AttributeQuantizationTransform(), AttributeTransformData(), castObject(), Decoder(), DecoderBuffer(), destroy(), DracoFloat32Array() (+16 more)
+Cohesion: 0.05
+Nodes (56): abort(), addOnInit(), addOnPostRun(), addOnPreRun(), addRunDependency(), assert(), AttributeOctahedronTransform(), AttributeQuantizationTransform() (+48 more)
 
 ### Community 383 - "dist-damage/assets/draco_decoder-fzg4nYZr.js"
-Cohesion: 0.08
-Nodes (22): AttributeOctahedronTransform(), AttributeQuantizationTransform(), AttributeTransformData(), castObject(), Decoder(), DecoderBuffer(), destroy(), DracoFloat32Array() (+14 more)
+Cohesion: 0.05
+Nodes (58): abort(), addOnInit(), addOnPostRun(), addOnPreRun(), addRunDependency(), assert(), AttributeOctahedronTransform(), AttributeQuantizationTransform() (+50 more)
 
 ### Community 384 - "dist-teams/draco/draco_decoder.js"
 Cohesion: 0.08
@@ -2354,8 +2365,8 @@ Cohesion: 0.01
 Nodes (117): _a, _addedEvent, AMG, applyMatrix3(), applyNormalMatrix(), apronAtK(), ASSIST, at() (+109 more)
 
 ### Community 386 - "getDependency"
-Cohesion: 0.07
-Nodes (39): _applyTexData(), assignTexture(), _assignVertexColorSpace(), createDataTexture(), _createGeometry(), createNodeAttachment(), createUniqueName(), CS() (+31 more)
+Cohesion: 0.09
+Nodes (30): _applyTexData(), assignTexture(), createDataTexture(), createNodeAttachment(), createUniqueName(), CS(), eC(), getDependency() (+22 more)
 
 ### Community 387 - "substep"
 Cohesion: 0.07
@@ -2363,7 +2374,7 @@ Nodes (43): fF(), mF(), xF(), controls(), slipState(), applyImpulse(), autoGearb
 
 ### Community 388 - "render"
 Cohesion: 0.05
-Nodes (62): hG(), yV(), activate(), adjust(), bindRows(), card(), carPicker(), carStep() (+54 more)
+Nodes (58): hG(), activate(), adjust(), bindRows(), carPicker(), carStep(), credits(), cycle() (+50 more)
 
 ### Community 389 - "getDependency"
 Cohesion: 0.07
@@ -2371,35 +2382,35 @@ Nodes (39): aC(), _applyTexData(), assignTexture(), _assignVertexColorSpace(), c
 
 ### Community 390 - "update"
 Cohesion: 0.04
-Nodes (58): oV(), updateShadow(), add(), assign(), attach(), bank(), bU(), burst() (+50 more)
+Nodes (57): oV(), updateShadow(), add(), assign(), attach(), bank(), bU(), burst() (+49 more)
 
 ### Community 391 - "getDependency"
 Cohesion: 0.07
 Nodes (39): aC(), _applyTexData(), assignTexture(), _assignVertexColorSpace(), c9(), createDataTexture(), _createGeometry(), createNodeAttachment() (+31 more)
 
 ### Community 392 - "_onChangeCallback"
-Cohesion: 0.04
-Nodes (56): angleTo(), applyMatrix3(), applyNormalMatrix(), ar(), clamp(), clampLength(), clampScalar(), conjugate() (+48 more)
+Cohesion: 0.06
+Nodes (37): angleTo(), bi(), clamp(), clampLength(), clampScalar(), _denormalize(), divideScalar(), dn() (+29 more)
 
 ### Community 393 - "applyMatrix4"
-Cohesion: 0.07
-Nodes (31): si(), applyAxisAngle(), applyEuler(), applyMatrix4(), applyQuaternion(), bind(), coplanarPoint(), getValue() (+23 more)
+Cohesion: 0.06
+Nodes (40): applyAxisAngle(), applyBoneTransform(), applyEuler(), applyMatrix3(), applyMatrix4(), applyNormalMatrix(), applyQuaternion(), bind() (+32 more)
 
 ### Community 394 - "update"
-Cohesion: 0.04
-Nodes (59): li(), add(), applyMaster(), assign(), attach(), bank(), build(), burst() (+51 more)
+Cohesion: 0.06
+Nodes (46): add(), assign(), bank(), burst(), charge(), completeLap(), connect(), disconnect() (+38 more)
 
 ### Community 395 - "substep"
 Cohesion: 0.06
-Nodes (41): CI(), dI(), applyImpulse(), _assignVertexColorSpace(), autoGearbox(), collideBarriers(), collideGround(), contact() (+33 more)
+Nodes (46): dI(), applyImpulse(), autoGearbox(), blank(), collideBarriers(), collideGround(), contact(), controls() (+38 more)
 
 ### Community 396 - "load"
-Cohesion: 0.05
-Nodes (49): loadNode(), addLights(), applySettings(), bakeToCarSpace(), bC(), bL(), bR(), buildStandIn() (+41 more)
+Cohesion: 0.07
+Nodes (35): loadNode(), addLights(), applySettings(), bakeToCarSpace(), bC(), bR(), buildStandIn(), compile() (+27 more)
 
 ### Community 397 - "m"
 Cohesion: 0.06
-Nodes (44): hk(), lA(), uA(), aE(), aj(), ak(), bE(), cj() (+36 more)
+Nodes (46): hk(), nM(), aE(), aj(), ak(), aM(), bE(), c8() (+38 more)
 
 ### Community 398 - "_onChangeCallback"
 Cohesion: 0.07
@@ -2407,23 +2418,23 @@ Nodes (37): add(), bind(), conjugate(), copy(), enhanceLogMessage(), error(), fr
 
 ### Community 399 - "sn"
 Cohesion: 0.05
-Nodes (44): aI(), angleTo(), Ca(), clamp(), clampLength(), clampScalar(), cn(), _denormalize() (+36 more)
+Nodes (48): aI(), angleTo(), applyMatrix3(), applyNormalMatrix(), Ca(), clamp(), clampLength(), clampScalar() (+40 more)
 
 ### Community 400 - "copy"
-Cohesion: 0.04
-Nodes (63): pa(), addGroup(), av(), c_(), computeTangents(), C(), computeVertexNormals(), conjugate() (+55 more)
+Cohesion: 0.07
+Nodes (33): board(), c_(), conjugate(), Ct(), fromArray(), fromBufferAttribute(), getInterpolation(), getValueSize() (+25 more)
 
 ### Community 401 - "getPoint"
 Cohesion: 0.14
 Nodes (19): computeFrenetFrames(), cu(), ef(), extractPoints(), getCurveLengths(), getLength(), getLengths(), getPoint() (+11 more)
 
 ### Community 402 - "substep"
-Cohesion: 0.06
-Nodes (45): mB(), nI(), applyImpulse(), autoGearbox(), blank(), board(), collideBarriers(), collideGround() (+37 more)
+Cohesion: 0.07
+Nodes (39): mB(), nI(), applyImpulse(), autoGearbox(), blank(), collideBarriers(), collideGround(), contact() (+31 more)
 
 ### Community 403 - "substep"
-Cohesion: 0.07
-Nodes (35): applyImpulse(), autoGearbox(), blank(), board(), collideGround(), contact(), controls(), effMass() (+27 more)
+Cohesion: 0.06
+Nodes (39): applyImpulse(), _assignVertexColorSpace(), autoGearbox(), board(), collideGround(), contact(), controls(), _createGeometry() (+31 more)
 
 ### Community 404 - "callRuntimeCallbacks"
 Cohesion: 0.32
@@ -2431,15 +2442,15 @@ Nodes (8): addOnPostRun(), addOnPreRun(), callRuntimeCallbacks(), initRuntime(),
 
 ### Community 405 - "build"
 Cohesion: 0.08
-Nodes (34): _3(), _4(), b3(), b6(), c3(), c6(), d3(), d6() (+26 more)
+Nodes (35): _3(), _4(), b3(), b6(), c3(), c6(), d3(), d6() (+27 more)
 
-### Community 406 - "sw"
-Cohesion: 0.05
-Nodes (51): b7(), l7(), vx(), y7(), _7(), a6(), ax(), b7() (+43 more)
+### Community 406 - "go"
+Cohesion: 0.03
+Nodes (77): b7(), l7(), y7(), _7(), a9(), addStand(), applyMaster(), ax() (+69 more)
 
 ### Community 407 - "load"
-Cohesion: 0.07
-Nodes (34): a9(), addLights(), applySettings(), bakeToCarSpace(), bC(), buildStandIn(), cL(), compile() (+26 more)
+Cohesion: 0.06
+Nodes (39): a9(), addLights(), applySettings(), bakeToCarSpace(), bC(), blank(), buildStandIn(), cL() (+31 more)
 
 ### Community 408 - "ki"
 Cohesion: 0.18
@@ -2454,12 +2465,12 @@ Cohesion: 0.08
 Nodes (40): alpha(), applyImpulse(), autoGearbox(), clamp$1(), collide(), collideBarriers(), collideGround(), contact() (+32 more)
 
 ### Community 411 - "toJSON"
-Cohesion: 0.07
-Nodes (28): aN(), bN(), cf(), cn(), convertLinearToSRGB(), copyLinearToSRGB(), df(), eN() (+20 more)
+Cohesion: 0.06
+Nodes (36): aN(), bN(), Ca(), cf(), clamp(), clampScalar(), cn(), convertLinearToSRGB() (+28 more)
 
 ### Community 412 - "constructor"
 Cohesion: 0.06
-Nodes (25): carById(), clone(), constructor(), convertArray(), generateUUID(), getHex(), getHexString(), hasTangents() (+17 more)
+Nodes (25): carById(), clone(), constructor(), convertArray(), generateUUID(), hasTangents(), hex(), image() (+17 more)
 
 ### Community 413 - "_onChangeCallback"
 Cohesion: 0.05
@@ -2470,8 +2481,8 @@ Cohesion: 0.12
 Nodes (28): apron(), bankDeg(), barrierOffset(), centerAt(), centerY(), curvature(), d2(), frameAt() (+20 more)
 
 ### Community 415 - "getDependency"
-Cohesion: 0.09
-Nodes (29): assignTexture(), bay(), bC(), CC(), CJ(), createNodeAttachment(), createUniqueName(), getDependency() (+21 more)
+Cohesion: 0.06
+Nodes (41): _applyTexData(), assignTexture(), _assignVertexColorSpace(), bay(), bC(), CC(), CJ(), createDataTexture() (+33 more)
 
 ### Community 416 - "tu"
 Cohesion: 0.12
@@ -2486,8 +2497,8 @@ Cohesion: 0.10
 Nodes (28): a3(), a6(), c3(), C4(), c6(), e3(), E4(), e6() (+20 more)
 
 ### Community 419 - "tu"
-Cohesion: 0.12
-Nodes (27): ad(), bd(), cd(), _d(), dd(), ed(), Eu(), fd() (+19 more)
+Cohesion: 0.06
+Nodes (46): ad(), bd(), cd(), computeFrenetFrames(), cu(), _d(), dd(), ed() (+38 more)
 
 ### Community 420 - "lerpArr"
 Cohesion: 0.12
@@ -2505,13 +2516,13 @@ Nodes (21): A(), ba(), e(), C(), D(), E(), f(), G() (+13 more)
 Cohesion: 0.17
 Nodes (22): B(), C(), D(), E(), f(), e(), G(), H() (+14 more)
 
-### Community 424 - "e4"
-Cohesion: 0.09
-Nodes (27): a3(), a6(), b3(), b4(), C4(), c6(), e3(), e4() (+19 more)
+### Community 424 - "ferrari/make_livery.py"
+Cohesion: 0.12
+Nodes (15): band(), font(), gshield(), logo(), Lp(), num_panel(), orifarm(), pirelli_patch() (+7 more)
 
 ### Community 425 - "dist-paint-base/draco/draco_decoder.js"
-Cohesion: 0.08
-Nodes (24): AttributeOctahedronTransform(), AttributeQuantizationTransform(), AttributeTransformData(), castObject(), Decoder(), DecoderBuffer(), destroy(), DracoFloat32Array() (+16 more)
+Cohesion: 0.05
+Nodes (46): abort(), addOnPostRun(), addOnPreRun(), assert(), AttributeOctahedronTransform(), AttributeQuantizationTransform(), AttributeTransformData(), callRuntimeCallbacks() (+38 more)
 
 ### Community 426 - "dist-damage/assets/draco_wasm_wrapper-DxJM36Ib.js"
 Cohesion: 0.18
@@ -2526,12 +2537,12 @@ Cohesion: 0.15
 Nodes (35): B(), ad(), _b(), Bg(), $c(), Cb(), cd(), Db() (+27 more)
 
 ### Community 429 - "copy"
-Cohesion: 0.06
-Nodes (43): pa(), absarc(), absellipse(), addGroup(), arc(), av(), computeTangents(), C() (+35 more)
+Cohesion: 0.11
+Nodes (25): pa(), absarc(), absellipse(), arc(), ellipse(), expandByObject(), expandByPoint(), getBoundingBox() (+17 more)
 
 ### Community 430 - "lerpArr"
-Cohesion: 0.10
-Nodes (34): applyMatrix4(), apron(), bankDeg(), barrierOffset(), centerAt(), centerY(), cleanPaintMap(), curvature() (+26 more)
+Cohesion: 0.12
+Nodes (30): apron(), bankDeg(), barrierOffset(), centerAt(), centerY(), cleanPaintMap(), curvature(), frameAt() (+22 more)
 
 ### Community 431 - "_d"
 Cohesion: 0.12
@@ -2550,36 +2561,36 @@ Cohesion: 0.08
 Nodes (23): hdris, kloppenheim_06, kloppenheim_06_puresky, license, models, boulder_01, celandine_01, dandelion_01 (+15 more)
 
 ### Community 435 - "clamp$2"
-Cohesion: 0.08
-Nodes (29): angleTo(), clamp(), clamp$2(), clampLength(), clampScalar(), divideScalar(), dot(), draft() (+21 more)
+Cohesion: 0.09
+Nodes (24): angleTo(), clamp(), clamp$2(), clampLength(), clampScalar(), divideScalar(), dot(), draft() (+16 more)
 
 ### Community 436 - "emscripten_realloc_buffer"
 Cohesion: 0.50
 Nodes (4): emscripten_realloc_buffer(), _emscripten_resize_heap(), getHeapMax(), updateMemoryViews()
 
 ### Community 437 - "rn"
-Cohesion: 0.03
-Nodes (106): a_(), c(), s(), bt(), c_(), calculateInverses(), computeBoneTexture(), computeLineDistances() (+98 more)
+Cohesion: 0.04
+Nodes (97): a_(), c(), s(), c_(), calculateInverses(), computeBoneTexture(), computeLineDistances(), C() (+89 more)
 
 ### Community 438 - "fromScene"
 Cohesion: 0.13
 Nodes (19): _allocateTarget(), _applyPMREM(), _blur(), compileCubemapShader(), compileEquirectangularShader(), _compileMaterial(), e_(), eg() (+11 more)
 
-### Community 439 - "getPoint"
-Cohesion: 0.14
-Nodes (19): computeFrenetFrames(), cu(), ef(), extractPoints(), getCurveLengths(), getLength(), getLengths(), getPoint() (+11 more)
+### Community 439 - "u"
+Cohesion: 0.10
+Nodes (24): extinction(), radiance(), extinction(), radiance(), b4(), eO(), eT(), extinction() (+16 more)
 
 ### Community 440 - "getPoint"
 Cohesion: 0.14
 Nodes (19): computeFrenetFrames(), cu(), ef(), extractPoints(), getCurveLengths(), getLength(), getLengths(), getPoint() (+11 more)
 
 ### Community 441 - "getValueSize"
-Cohesion: 0.11
-Nodes (17): loadNode(), loadNode(), loadNode(), _createAnimationTracks(), _createCubicSplineTrackInterpolant(), _getArrayFromAccessor(), getValueSize(), InterpolantFactoryMethodBezier() (+9 more)
+Cohesion: 0.10
+Nodes (19): loadNode(), loadNode(), loadNode(), containsPoint(), _createAnimationTracks(), _createCubicSplineTrackInterpolant(), _getArrayFromAccessor(), getBarycoord() (+11 more)
 
-### Community 443 - "getPoint"
-Cohesion: 0.14
-Nodes (19): computeFrenetFrames(), cu(), ef(), extractPoints(), getCurveLengths(), getLength(), getLengths(), getPoint() (+11 more)
+### Community 443 - "Buildings.ts"
+Cohesion: 0.15
+Nodes (17): hash2(), addBuilding(), addDoor(), addGrandstand(), Builder, CLS, col(), minRect() (+9 more)
 
 ### Community 447 - "fromScene"
 Cohesion: 0.16
@@ -2594,20 +2605,20 @@ Cohesion: 0.16
 Nodes (17): _allocateTarget(), _applyPMREM(), _blur(), compileCubemapShader(), compileEquirectangularShader(), _compileMaterial(), e_(), fromCubemap() (+9 more)
 
 ### Community 453 - "updateWorldMatrix"
-Cohesion: 0.14
-Nodes (14): attach(), clear(), dispatchEvent(), dispose(), getWorldDirection(), getWorldPosition(), getWorldQuaternion(), getWorldScale() (+6 more)
+Cohesion: 0.11
+Nodes (18): up(), applyMatrix4(), attach(), clear(), dispatchEvent(), dispose(), getWorldDirection(), getWorldPosition() (+10 more)
 
-### Community 454 - "W"
-Cohesion: 0.07
-Nodes (33): board(), c_(), conjugate(), Ct(), fromArray(), fromBufferAttribute(), getInterpolation(), getValueSize() (+25 more)
+### Community 454 - "bentley/make.py"
+Cohesion: 0.18
+Nodes (18): body(), layer(), bp_logo(), build_body(), coords(), decals(), font(), hash2() (+10 more)
 
 ### Community 457 - "lerpArr"
 Cohesion: 0.12
 Nodes (30): apron(), bankDeg(), barrierOffset(), centerAt(), centerY(), curvature(), E2(), frameAt() (+22 more)
 
-### Community 458 - "az"
-Cohesion: 0.10
-Nodes (32): az(), bz(), cage(), cz(), dash(), dB(), doors(), dz() (+24 more)
+### Community 458 - "gi"
+Cohesion: 0.16
+Nodes (33): B(), ad(), _b(), Db(), Ea(), Ed(), Ee(), Fe() (+25 more)
 
 ### Community 459 - "intArrayFromString"
 Cohesion: 0.50
@@ -2617,21 +2628,21 @@ Nodes (4): ensureString(), intArrayFromString(), lengthBytesUTF8(), stringToUTF8
 Cohesion: 0.12
 Nodes (30): C2(), w2(), apron(), bankDeg(), barrierOffset(), centerAt(), centerY(), curvature() (+22 more)
 
-### Community 461 - "abort"
-Cohesion: 0.17
-Nodes (16): abort(), addOnInit(), addRunDependency(), assert(), createWasm(), instantiateArrayBuffer(), instantiateAsync(), receiveInstance() (+8 more)
+### Community 461 - "ty"
+Cohesion: 0.11
+Nodes (21): collideBarriers(), ay(), bF(), cg(), m(), CP(), iy(), ny() (+13 more)
 
 ### Community 464 - "W"
-Cohesion: 0.05
-Nodes (49): a_(), al(), applyAxisAngle(), applyBoneTransform(), applyEuler(), applyMatrix4(), applyQuaternion(), bind() (+41 more)
+Cohesion: 0.06
+Nodes (43): a_(), applyAxisAngle(), applyBoneTransform(), applyEuler(), applyMatrix4(), applyQuaternion(), bind(), center() (+35 more)
 
 ### Community 465 - "vv"
 Cohesion: 0.12
 Nodes (11): av(), fv(), lv(), mv(), ov(), pv(), rv(), sv() (+3 more)
 
 ### Community 466 - "toJSON"
-Cohesion: 0.09
-Nodes (24): cf(), clone(), CO(), on(), sn(), df(), ek(), em() (+16 more)
+Cohesion: 0.12
+Nodes (17): ar(), bp(), clone(), df(), Ej(), eM(), im(), ln() (+9 more)
 
 ### Community 469 - "load"
 Cohesion: 0.07
@@ -2639,19 +2650,19 @@ Nodes (33): addLights(), applySettings(), bakeToCarSpace(), bC(), bR(), buildSta
 
 ### Community 470 - "build"
 Cohesion: 0.10
-Nodes (27): grassSpans(), groundHeight(), a3(), applyMaster(), build(), C4(), e3(), E4() (+19 more)
+Nodes (28): grassSpans(), groundHeight(), a3(), a6(), c3(), C4(), c6(), e3() (+20 more)
 
-### Community 471 - "normalize"
+### Community 471 - "W"
 Cohesion: 0.04
-Nodes (60): addGroup(), angleTo(), applyMatrix3(), applyNormalMatrix(), Ca(), clamp(), clampLength(), clampScalar() (+52 more)
+Nodes (67): angleTo(), board(), c_(), Ca(), clamp(), clampLength(), clampScalar(), cn() (+59 more)
 
 ### Community 472 - "s3"
-Cohesion: 0.10
-Nodes (28): a3(), a6(), c3(), C4(), c6(), e3(), E4(), e6() (+20 more)
+Cohesion: 0.07
+Nodes (39): _7(), a3(), a6(), b7(), c3(), C4(), c6(), e3() (+31 more)
 
-### Community 473 - "hd"
-Cohesion: 0.12
-Nodes (27): ad(), bd(), cd(), _d(), dd(), ed(), Eu(), fd() (+19 more)
+### Community 473 - "getValueSize"
+Cohesion: 0.13
+Nodes (15): xi(), containsPoint(), getArea(), getBarycoord(), getInterpolation(), getValueSize(), InterpolantFactoryMethodBezier(), InterpolantFactoryMethodDiscrete() (+7 more)
 
 ### Community 474 - "dist-paint/assets/draco_wasm_wrapper-DxJM36Ib.js"
 Cohesion: 0.18
@@ -2661,9 +2672,9 @@ Nodes (21): A(), ba(), e(), C(), D(), E(), f(), G() (+13 more)
 Cohesion: 0.17
 Nodes (22): B(), C(), D(), E(), f(), e(), G(), H() (+14 more)
 
-### Community 476 - "W"
-Cohesion: 0.04
-Nodes (61): pa(), absarc(), absellipse(), addGroup(), arc(), av(), board(), c_() (+53 more)
+### Community 476 - "setFromPoints"
+Cohesion: 0.10
+Nodes (29): pa(), absarc(), absellipse(), arc(), computeTangents(), C(), computeVertexNormals(), ellipse() (+21 more)
 
 ### Community 477 - "textures"
 Cohesion: 0.15
@@ -2686,8 +2697,8 @@ Cohesion: 0.15
 Nodes (13): albedo, meta, normal, albedo, meta, normal, impostors, broadleaf (+5 more)
 
 ### Community 483 - "normalize"
-Cohesion: 0.05
-Nodes (46): angleTo(), applyMatrix3(), applyNormalMatrix(), Ca(), clamp(), clampLength(), clampScalar(), cn() (+38 more)
+Cohesion: 0.04
+Nodes (56): angleTo(), board(), Ca(), clamp(), clampLength(), clampScalar(), cn(), conjugate() (+48 more)
 
 ### Community 484 - "setText"
 Cohesion: 0.22
@@ -2702,28 +2713,28 @@ Cohesion: 0.15
 Nodes (13): albedo, meta, normal, albedo, meta, normal, impostors, broadleaf (+5 more)
 
 ### Community 487 - "fn"
-Cohesion: 0.08
-Nodes (27): aA(), bi(), CA(), CE(), dM(), dn(), eA(), EE() (+19 more)
+Cohesion: 0.09
+Nodes (23): aA(), C8(), CA(), CE(), dM(), eA(), EE(), fM() (+15 more)
 
 ### Community 488 - "b"
-Cohesion: 0.07
-Nodes (32): Jh(), li(), nf(), Ph(), td(), uf(), ui(), lg() (+24 more)
+Cohesion: 0.04
+Nodes (52): Ai(), Bf(), cf(), Ee(), Ga(), Jh(), ji(), Lh() (+44 more)
 
 ### Community 490 - "b"
-Cohesion: 0.04
-Nodes (50): Ai(), cf(), ff(), Ga(), Jh(), ji(), li(), Mh() (+42 more)
+Cohesion: 0.05
+Nodes (49): Ai(), cf(), ff(), Ga(), Jh(), ji(), li(), Mh() (+41 more)
 
 ### Community 491 - "b"
-Cohesion: 0.04
-Nodes (50): Ai(), cf(), ff(), Ga(), Jh(), ji(), li(), Mh() (+42 more)
+Cohesion: 0.05
+Nodes (49): Ai(), cf(), ff(), Ga(), Jh(), ji(), li(), Mh() (+41 more)
 
-### Community 492 - "cL"
-Cohesion: 0.24
-Nodes (11): sL(), bL(), cL(), eL(), eR(), iL(), iR(), nr() (+3 more)
+### Community 492 - "setFromPoints"
+Cohesion: 0.06
+Nodes (43): pa(), absarc(), absellipse(), addGroup(), arc(), av(), computeTangents(), C() (+35 more)
 
-### Community 493 - "Buildings.ts"
-Cohesion: 0.15
-Nodes (16): addBuilding(), addDoor(), addGrandstand(), Builder, CLS, col(), minRect(), OLD_ROOFS (+8 more)
+### Community 493 - "overlays.py"
+Cohesion: 0.21
+Nodes (15): apply(), box(), evisu(), fill(), fwd(), kcmg(), motul(), nismo() (+7 more)
 
 ### Community 494 - "tu"
 Cohesion: 0.12
@@ -2745,7 +2756,7 @@ Nodes (21): A(), ba(), e(), C(), D(), E(), f(), G() (+13 more)
 Cohesion: 0.11
 Nodes (16): StandRec, Base, Chunk, Crowd, figure(), flagFigure(), FLAGS, HAIR (+8 more)
 
-### Community 499 - "ce"
+### Community 499 - "c"
 Cohesion: 0.12
 Nodes (38): c(), Be(), Cc(), Ch(), $d(), Fa(), Fb(), ff() (+30 more)
 
@@ -2766,8 +2777,8 @@ Cohesion: 0.32
 Nodes (8): copySampleValue_(), evaluate(), fp(), getSettings_(), interpolate_(), intervalChanged_(), mp(), pp()
 
 ### Community 504 - "dist-crowd/assets/draco_wasm_wrapper-DxJM36Ib.js"
-Cohesion: 0.11
-Nodes (24): A(), ba(), e(), C(), D(), E(), f(), G() (+16 more)
+Cohesion: 0.18
+Nodes (21): A(), ba(), e(), C(), D(), E(), f(), G() (+13 more)
 
 ### Community 505 - "getPoint"
 Cohesion: 0.14
@@ -2782,40 +2793,40 @@ Cohesion: 0.32
 Nodes (8): copySampleValue_(), evaluate(), getSettings_(), hp(), interpolate_(), intervalChanged_(), mp(), pp()
 
 ### Community 508 - "dist-crowd/assets/draco_wasm_wrapper-fZCQGLGb.js"
-Cohesion: 0.11
-Nodes (25): B(), C(), D(), E(), f(), e(), G(), H() (+17 more)
+Cohesion: 0.17
+Nodes (22): B(), C(), D(), E(), f(), e(), G(), H() (+14 more)
 
 ### Community 509 - "interpolate_"
 Cohesion: 0.28
 Nodes (9): t1(), copySampleValue_(), cubicBezier(), cubicBezierSlope(), evaluate(), getSettings_(), interpolate_(), intervalChanged_() (+1 more)
 
-### Community 510 - "getValueSize"
-Cohesion: 0.08
-Nodes (24): a9(), cC(), _createAnimationTracks(), _createCubicSplineTrackInterpolant(), eC(), _getArrayFromAccessor(), getInterpolation(), getValueSize() (+16 more)
+### Community 510 - "hd"
+Cohesion: 0.12
+Nodes (27): ad(), bd(), cd(), _d(), dd(), ed(), Eu(), fd() (+19 more)
 
 ### Community 511 - "b"
 Cohesion: 0.06
-Nodes (37): Ai(), cf(), Ga(), Jh(), ji(), Mh(), nf(), nj() (+29 more)
+Nodes (40): Ai(), cf(), Di(), Ga(), Jh(), ji(), li(), Mh() (+32 more)
 
-### Community 512 - "getPoint"
-Cohesion: 0.16
-Nodes (17): computeFrenetFrames(), du(), extractPoints(), fu(), getCurveLengths(), getLength(), getLengths(), getPoint() (+9 more)
+### Community 512 - "copy"
+Cohesion: 0.10
+Nodes (24): addGroup(), ay(), cg(), m(), copy(), _f(), fromEquirectangularTexture(), gf() (+16 more)
 
 ### Community 513 - "load"
-Cohesion: 0.07
-Nodes (37): addLights(), applySettings(), bakeToCarSpace(), blank(), buildStandIn(), bz(), compile(), findHeadlamps() (+29 more)
+Cohesion: 0.10
+Nodes (26): addLights(), applySettings(), bakeToCarSpace(), buildStandIn(), bz(), compile(), findHeadlamps(), hz() (+18 more)
 
 ### Community 514 - "isEmpty"
-Cohesion: 0.06
-Nodes (44): pa(), absarc(), absellipse(), addGroup(), arc(), clampPoint(), computeTangents(), C() (+36 more)
+Cohesion: 0.05
+Nodes (50): pa(), absarc(), absellipse(), addGroup(), arc(), bf(), clampPoint(), computeTangents() (+42 more)
 
 ### Community 515 - "models"
 Cohesion: 0.08
 Nodes (23): hdris, kloppenheim_06, kloppenheim_06_puresky, license, models, boulder_01, celandine_01, dandelion_01 (+15 more)
 
-### Community 517 - "setTime"
-Cohesion: 0.40
-Nodes (6): fT(), gT(), irradianceAt(), pw(), setHdri(), setTime()
+### Community 517 - "getPoint"
+Cohesion: 0.14
+Nodes (19): computeFrenetFrames(), cu(), ef(), extractPoints(), getCurveLengths(), getLength(), getLengths(), getPoint() (+11 more)
 
 ### Community 518 - "order"
 Cohesion: 0.33
@@ -2830,8 +2841,8 @@ Cohesion: 0.40
 Nodes (5): o2(), c2(), s2(), c2(), s2()
 
 ### Community 522 - "getValueSize"
-Cohesion: 0.09
-Nodes (21): bt(), _createAnimationTracks(), _createCubicSplineTrackInterpolant(), EC(), eS(), _getArrayFromAccessor(), getValueSize(), InterpolantFactoryMethodBezier() (+13 more)
+Cohesion: 0.10
+Nodes (20): bt(), _createAnimationTracks(), _createCubicSplineTrackInterpolant(), EC(), eS(), _getArrayFromAccessor(), getValueSize(), InterpolantFactoryMethodBezier() (+12 more)
 
 ### Community 524 - "a_"
 Cohesion: 0.14
@@ -2961,17 +2972,17 @@ Nodes (21): copySampleValue_(), C(), evaluate(), _g(), h(), l(), m(), p() (+13 m
 Cohesion: 0.08
 Nodes (23): hdris, kloppenheim_06, kloppenheim_06_puresky, license, models, boulder_01, celandine_01, dandelion_01 (+15 more)
 
-### Community 556 - "abort"
-Cohesion: 0.17
-Nodes (16): abort(), addOnInit(), addRunDependency(), assert(), createWasm(), instantiateArrayBuffer(), instantiateAsync(), receiveInstance() (+8 more)
+### Community 556 - "lL"
+Cohesion: 0.13
+Nodes (19): bL(), cL(), dL(), eL(), eR(), hR(), iL(), iR() (+11 more)
 
-### Community 557 - "abort"
-Cohesion: 0.17
-Nodes (16): abort(), addOnInit(), addRunDependency(), assert(), createWasm(), instantiateArrayBuffer(), instantiateAsync(), receiveInstance() (+8 more)
+### Community 557 - "corvette/make_livery.py"
+Cohesion: 0.18
+Nodes (11): font(), logo(), Lp(), mobil1(), poly(), put(), put_side(), Rp() (+3 more)
 
-### Community 558 - "abort"
-Cohesion: 0.17
-Nodes (16): abort(), addOnInit(), addRunDependency(), assert(), createWasm(), instantiateArrayBuffer(), instantiateAsync(), receiveInstance() (+8 more)
+### Community 558 - "info"
+Cohesion: 0.18
+Nodes (17): addOnInit(), addRunDependency(), createWasm(), instantiateArrayBuffer(), instantiateAsync(), receiveInstance(), receiveInstantiationResult(), removeRunDependency() (+9 more)
 
 ### Community 559 - "asphalt_track"
 Cohesion: 0.50
@@ -3242,8 +3253,8 @@ Cohesion: 0.20
 Nodes (20): _0(), _1(), a1(), b0(), b1(), d1(), f1(), g1() (+12 more)
 
 ### Community 628 - "paint-tools/rig.js"
-Cohesion: 0.18
-Nodes (17): addOnInit(), addRunDependency(), createWasm(), instantiateArrayBuffer(), instantiateAsync(), receiveInstance(), receiveInstantiationResult(), removeRunDependency() (+9 more)
+Cohesion: 0.16
+Nodes (19): addOnInit(), addRunDependency(), createWasm(), instantiateArrayBuffer(), instantiateAsync(), receiveInstance(), receiveInstantiationResult(), getBinaryPromise() (+11 more)
 
 ### Community 629 - "_deactivateAction"
 Cohesion: 0.14
@@ -3253,17 +3264,17 @@ Nodes (18): _activateAction(), _addInactiveAction(), _addInactiveBinding(), _bin
 Cohesion: 0.12
 Nodes (11): av(), fv(), lv(), mv(), ov(), pv(), rv(), sv() (+3 more)
 
-### Community 635 - "abort"
-Cohesion: 0.17
-Nodes (16): abort(), addOnInit(), addRunDependency(), assert(), createWasm(), instantiateArrayBuffer(), instantiateAsync(), receiveInstance() (+8 more)
+### Community 635 - "shell"
+Cohesion: 0.14
+Nodes (17): card(), carStep(), circuitPicker(), fH(), garage(), lH(), pause(), play() (+9 more)
 
-### Community 637 - "CarAudio"
-Cohesion: 0.24
-Nodes (3): CarAudio, clamp01(), isEx()
+### Community 637 - "cv2"
+Cohesion: 0.05
+Nodes (30): feather(), nearest_fill(), warp(), build(), classify(), compose_side(), decals(), fnt() (+22 more)
 
-### Community 638 - "cL"
-Cohesion: 0.16
-Nodes (15): oL(), bL(), cL(), eL(), eR(), hR(), iL(), iR() (+7 more)
+### Community 638 - "getPoint"
+Cohesion: 0.14
+Nodes (19): computeFrenetFrames(), cu(), ef(), extractPoints(), getCurveLengths(), getLength(), getLengths(), getPoint() (+11 more)
 
 ### Community 639 - "fromScene"
 Cohesion: 0.16
@@ -3286,8 +3297,8 @@ Cohesion: 0.26
 Nodes (9): ug(), h(), l(), m(), p(), s(), u(), v() (+1 more)
 
 ### Community 648 - "Per section, per side"
-Cohesion: 0.12
-Nodes (16): Ascari (3634-4064, 430 m), Curva Grande (698-1834, 1136 m), General look (measured, sunlit pixels, python/PIL hue masks over many frames), Lesmo 1 (1912-2448, 536 m), Lesmo 2 (2448-2604, 156 m), Main Straight (5487 -> 618, 929 m), Monza trackside: per-section visual spec, Parabolica (4818-5486, 668 m) (+8 more)
+Cohesion: 0.18
+Nodes (11): Ascari (3634-4064, 430 m), Curva Grande (698-1834, 1136 m), Lesmo 1 (1912-2448, 536 m), Lesmo 2 (2448-2604, 156 m), Main Straight (5487 -> 618, 929 m), Parabolica (4818-5486, 668 m), Per section, per side, Rettifilo Centro / back straight (4064-4818, 754 m) (+3 more)
 
 ### Community 651 - "gy"
 Cohesion: 0.18
@@ -3301,33 +3312,29 @@ Nodes (8): copySampleValue_(), evaluate(), getSettings_(), hp(), interpolate_(),
 Cohesion: 0.32
 Nodes (8): addOnPostRun(), addOnPreRun(), callRuntimeCallbacks(), initRuntime(), postRun(), preRun(), run(), doRun()
 
-### Community 655 - "shell"
-Cohesion: 0.15
-Nodes (14): card(), carStep(), circuitPicker(), garage(), pause(), play(), profileChip(), records() (+6 more)
+### Community 655 - "main"
+Cohesion: 0.03
+Nodes (58): ABS_DEFAULT, TC_DEFAULT, CarTelemetry, AiCars, decode(), encode(), Ghost, _p (+50 more)
 
-### Community 657 - "RoadMirror"
-Cohesion: 0.20
-Nodes (5): RoadMirror, 1. Findings, 2. Gap analysis (Apex Circuit today), 3. Top 10 changes, prioritised, Strada Passo Sera: what makes it look good, and what Apex Circuit should copy
+### Community 657 - "getPoint"
+Cohesion: 0.16
+Nodes (17): computeFrenetFrames(), du(), extractPoints(), fu(), getCurveLengths(), getLength(), getLengths(), getPoint() (+9 more)
 
-### Community 659 - "getValueSize"
-Cohesion: 0.20
-Nodes (10): getInterpolation(), getValueSize(), InterpolantFactoryMethodBezier(), InterpolantFactoryMethodDiscrete(), InterpolantFactoryMethodLinear(), InterpolantFactoryMethodSmooth(), optimize(), trim() (+2 more)
+### Community 659 - "vv"
+Cohesion: 0.12
+Nodes (11): av(), fv(), lv(), mv(), ov(), pv(), rv(), sv() (+3 more)
 
-### Community 660 - "callRuntimeCallbacks"
-Cohesion: 0.32
-Nodes (8): addOnPostRun(), addOnPreRun(), callRuntimeCallbacks(), initRuntime(), postRun(), preRun(), run(), doRun()
-
-### Community 662 - "callRuntimeCallbacks"
-Cohesion: 0.32
-Nodes (8): addOnPostRun(), addOnPreRun(), callRuntimeCallbacks(), initRuntime(), postRun(), preRun(), run(), doRun()
+### Community 662 - "abort"
+Cohesion: 0.17
+Nodes (16): abort(), addOnInit(), addRunDependency(), assert(), createWasm(), instantiateArrayBuffer(), instantiateAsync(), receiveInstance() (+8 more)
 
 ### Community 663 - "gy"
 Cohesion: 0.18
 Nodes (13): box(), face(), gy(), C(), D(), T(), w(), quad() (+5 more)
 
-### Community 665 - "e1"
-Cohesion: 0.29
-Nodes (8): _1(), d0(), e1(), f0(), g1(), p0(), u0(), y1()
+### Community 665 - "uI"
+Cohesion: 0.19
+Nodes (14): cI(), cn(), fI(), getHSL(), gi(), hI(), iI(), lerpHSL() (+6 more)
 
 ### Community 666 - "asphalt_track"
 Cohesion: 0.50
@@ -3453,17 +3460,13 @@ Nodes (4): emscripten_realloc_buffer(), _emscripten_resize_heap(), getHeapMax(),
 Cohesion: 0.50
 Nodes (4): ensureString(), intArrayFromString(), lengthBytesUTF8(), stringToUTF8Array()
 
-### Community 697 - "callRuntimeCallbacks"
-Cohesion: 0.32
-Nodes (8): addOnPostRun(), addOnPreRun(), callRuntimeCallbacks(), initRuntime(), postRun(), preRun(), run(), doRun()
+### Community 697 - "t"
+Cohesion: 0.04
+Nodes (48): an(), av(), bW(), capture(), cf(), clear(), clone(), an() (+40 more)
 
-### Community 698 - "v"
-Cohesion: 0.29
-Nodes (8): box(), face(), quad(), quadFacing(), quadFacingIdx(), tri(), tube(), v()
-
-### Community 699 - "callRuntimeCallbacks"
-Cohesion: 0.32
-Nodes (8): addOnPostRun(), addOnPreRun(), callRuntimeCallbacks(), initRuntime(), postRun(), preRun(), run(), doRun()
+### Community 699 - "bmw/work/compose.py"
+Cohesion: 0.23
+Nodes (6): pil(), tps_eval(), tps_fit(), _U(), warp(), C()
 
 ### Community 701 - "setText"
 Cohesion: 0.22
@@ -3489,61 +3492,57 @@ Nodes (13): arm, diff, nor_gl, arm, diff, nor_gl, textures, aerial_grass_rock (+
 Cohesion: 0.15
 Nodes (13): albedo, meta, normal, albedo, meta, normal, impostors, broadleaf (+5 more)
 
-### Community 713 - "Et"
-Cohesion: 0.48
-Nodes (7): fc(), computeBoundingBox(), computeBoundingSphere(), Et(), S(), getMatrixAt(), raycast()
+### Community 713 - "hy"
+Cohesion: 0.15
+Nodes (15): box(), face(), hy(), C(), D(), T(), w(), m() (+7 more)
 
 ### Community 714 - "h_"
 Cohesion: 0.27
 Nodes (10): h_(), m_(), _1(), d0(), e1(), f0(), g1(), p0() (+2 more)
 
-### Community 715 - "o2"
-Cohesion: 0.31
-Nodes (10): o2(), a(), i(), n(), o(), r(), s(), u2() (+2 more)
+### Community 715 - "rn"
+Cohesion: 0.06
+Nodes (40): bg(), rn(), Et(), Ey(), fy(), hy(), iy(), ly() (+32 more)
 
 ### Community 716 - "setText"
 Cohesion: 0.27
 Nodes (10): buildTicks(), drawMap(), setCls(), setRace(), setSession(), setText(), updateHUD(), updateRace() (+2 more)
 
-### Community 717 - "bM"
-Cohesion: 0.70
-Nodes (5): bM(), a(), i(), n(), r()
-
 ### Community 718 - "applyMatrix4"
 Cohesion: 0.07
 Nodes (41): applyAxisAngle(), applyEuler(), applyMatrix4(), applyQuaternion(), center(), computeBoundingBox(), computeBoundingSphere(), conjugate() (+33 more)
 
-### Community 719 - "py"
-Cohesion: 0.38
-Nodes (6): fy(), hy(), ly(), my(), py(), uy()
+### Community 719 - "r_"
+Cohesion: 0.26
+Nodes (13): aR(), dR(), lR(), oR(), pR(), r_(), a(), c() (+5 more)
 
-### Community 721 - "emscripten_realloc_buffer"
-Cohesion: 0.50
-Nodes (4): emscripten_realloc_buffer(), _emscripten_resize_heap(), getHeapMax(), updateMemoryViews()
+### Community 720 - "getValueSize"
+Cohesion: 0.07
+Nodes (29): xi(), cC(), containsPoint(), _createAnimationTracks(), _createCubicSplineTrackInterpolant(), ES(), getArea(), _getArrayFromAccessor() (+21 more)
 
-### Community 722 - "intArrayFromString"
-Cohesion: 0.50
-Nodes (4): ensureString(), intArrayFromString(), lengthBytesUTF8(), stringToUTF8Array()
+### Community 721 - "getValueSize"
+Cohesion: 0.20
+Nodes (10): getInterpolation(), getValueSize(), InterpolantFactoryMethodBezier(), InterpolantFactoryMethodDiscrete(), InterpolantFactoryMethodLinear(), InterpolantFactoryMethodSmooth(), optimize(), trim() (+2 more)
+
+### Community 722 - "getValueSize"
+Cohesion: 0.20
+Nodes (10): getInterpolation(), getValueSize(), InterpolantFactoryMethodBezier(), InterpolantFactoryMethodDiscrete(), InterpolantFactoryMethodLinear(), InterpolantFactoryMethodSmooth(), optimize(), trim() (+2 more)
 
 ### Community 723 - "interpolate_"
 Cohesion: 0.32
 Nodes (8): copySampleValue_(), evaluate(), getSettings_(), hp(), interpolate_(), intervalChanged_(), mp(), pp()
 
-### Community 724 - "emscripten_realloc_buffer"
-Cohesion: 0.50
-Nodes (4): emscripten_realloc_buffer(), _emscripten_resize_heap(), getHeapMax(), updateMemoryViews()
-
-### Community 725 - "intArrayFromString"
-Cohesion: 0.50
-Nodes (4): ensureString(), intArrayFromString(), lengthBytesUTF8(), stringToUTF8Array()
+### Community 724 - "ey"
+Cohesion: 0.39
+Nodes (8): ey(), c(), d(), f(), l(), o(), s(), u()
 
 ### Community 726 - "substep"
 Cohesion: 0.09
 Nodes (40): alpha(), applyImpulse(), autoGearbox(), clamp(), clamp$1(), collideBarriers(), collideGround(), contact() (+32 more)
 
 ### Community 731 - "ref_fs"
-Cohesion: 0.33
-Nodes (4): b, j, m, size
+Cohesion: 0.15
+Nodes (9): b, j, m, size, dir, fs, out, path (+1 more)
 
 ### Community 736 - "substep"
 Cohesion: 0.09
@@ -3553,17 +3552,17 @@ Nodes (40): alpha(), applyImpulse(), autoGearbox(), clamp(), clamp$1(), collideB
 Cohesion: 0.07
 Nodes (39): add(), bind(), conjugate(), copy(), enhanceLogMessage(), error(), fromArray(), fromBufferAttribute() (+31 more)
 
-### Community 738 - "printChar"
-Cohesion: 0.50
-Nodes (4): _fd_write(), printChar(), UTF8ArrayToString(), UTF8ToString()
+### Community 738 - "setTime"
+Cohesion: 0.40
+Nodes (6): fT(), gT(), irradianceAt(), pw(), setHdri(), setTime()
 
 ### Community 739 - "constructor"
 Cohesion: 0.06
 Nodes (25): clone(), constructor(), convertArray(), generateUUID(), getHex(), getHexString(), hasTangents(), image() (+17 more)
 
-### Community 740 - "emscripten_realloc_buffer"
-Cohesion: 0.50
-Nodes (4): emscripten_realloc_buffer(), _emscripten_resize_heap(), getHeapMax(), updateMemoryViews()
+### Community 740 - "cL"
+Cohesion: 0.16
+Nodes (15): sL(), bL(), cL(), eL(), eR(), hR(), iL(), iR() (+7 more)
 
 ### Community 741 - "uW"
 Cohesion: 0.50
@@ -3801,10 +3800,6 @@ Nodes (4): white_plaster_rough_01, arm, diff, nor_gl
 Cohesion: 0.50
 Nodes (4): worn_asphalt, arm, diff, nor_gl
 
-### Community 800 - "intArrayFromString"
-Cohesion: 0.50
-Nodes (4): ensureString(), intArrayFromString(), lengthBytesUTF8(), stringToUTF8Array()
-
 ### Community 801 - "substep"
 Cohesion: 0.09
 Nodes (37): alpha(), applyImpulse(), autoGearbox(), clamp(), collideBarriers(), collideGround(), contact(), controls() (+29 more)
@@ -3813,13 +3808,13 @@ Nodes (37): alpha(), applyImpulse(), autoGearbox(), clamp(), collideBarriers(), 
 Cohesion: 0.67
 Nodes (3): decodeGreyPNG(), load(), loadPaintMap()
 
-### Community 803 - "emscripten_realloc_buffer"
-Cohesion: 0.50
-Nodes (4): emscripten_realloc_buffer(), _emscripten_resize_heap(), getHeapMax(), updateMemoryViews()
+### Community 803 - "amg: Mercedes-AMG Team GetSpeed #3 "Beast of the Green Hell""
+Cohesion: 0.33
+Nodes (5): amg: Mercedes-AMG Team GetSpeed #3 "Beast of the Green Hell", Differences from the real car, How the art was made, Logos (logos/), Photos (refs/)
 
-### Community 804 - "intArrayFromString"
-Cohesion: 0.50
-Nodes (4): ensureString(), intArrayFromString(), lengthBytesUTF8(), stringToUTF8Array()
+### Community 805 - "gr: Rookie Racing #32 ENEOS X PRIME GR GT3 (concept)"
+Cohesion: 0.40
+Nodes (4): gr: Rookie Racing #32 ENEOS X PRIME GR GT3 (concept), How it is built, Known differences, Sources
 
 ### Community 812 - "substep"
 Cohesion: 0.09
@@ -3829,13 +3824,17 @@ Nodes (37): alpha(), applyImpulse(), autoGearbox(), clamp(), collideBarriers(), 
 Cohesion: 0.09
 Nodes (37): alpha(), applyImpulse(), autoGearbox(), clamp(), collideBarriers(), collideGround(), contact(), controls() (+29 more)
 
-### Community 814 - "printChar"
-Cohesion: 0.50
-Nodes (4): _fd_write(), printChar(), UTF8ArrayToString(), UTF8ToString()
+### Community 814 - "gtr: KCMG #18 Nissan GT-R NISMO GT3, EVISU livery"
+Cohesion: 0.40
+Nodes (4): gtr: KCMG #18 Nissan GT-R NISMO GT3, EVISU livery, How it is built, Known differences, Sources
+
+### Community 815 - "setText"
+Cohesion: 0.24
+Nodes (10): buildTicks(), drawMap(), iW(), setCls(), setRace(), setSession(), setText(), updateHUD() (+2 more)
 
 ### Community 819 - "W"
-Cohesion: 0.05
-Nodes (50): absarc(), absellipse(), arc(), aw(), cC(), computeTangents(), C(), computeVertexNormals() (+42 more)
+Cohesion: 0.06
+Nodes (46): absarc(), absellipse(), arc(), aw(), cC(), computeTangents(), C(), computeVertexNormals() (+38 more)
 
 ### Community 820 - "_onChangeCallback"
 Cohesion: 0.07
@@ -3849,9 +3848,17 @@ Nodes (36): add(), bind(), conjugate(), copy(), enhanceLogMessage(), error(), fr
 Cohesion: 0.07
 Nodes (36): add(), bind(), conjugate(), copy(), enhanceLogMessage(), error(), fromArray(), fromBufferAttribute() (+28 more)
 
+### Community 824 - "setHSL"
+Cohesion: 0.33
+Nodes (7): euclideanModulo(), getHSL(), hue2rgb(), lerp(), lerpHSL(), offsetHSL(), setHSL()
+
+### Community 825 - "setHSL"
+Cohesion: 0.33
+Nodes (7): euclideanModulo(), getHSL(), hue2rgb(), lerp(), lerpHSL(), offsetHSL(), setHSL()
+
 ### Community 826 - "az"
-Cohesion: 0.08
-Nodes (36): az(), bz(), cage(), cz(), dash(), dB(), doors(), dz() (+28 more)
+Cohesion: 0.05
+Nodes (52): oL(), az(), bL(), bz(), cage(), cL(), cz(), dash() (+44 more)
 
 ### Community 827 - "lerpArr"
 Cohesion: 0.11
@@ -3881,6 +3888,10 @@ Nodes (30): apron(), bankDeg(), barrierOffset(), centerAt(), centerY(), cleanPai
 Cohesion: 0.08
 Nodes (30): angleTo(), clamp$1(), clampLength(), clampScalar(), divideScalar(), dot(), euclideanModulo(), getHex() (+22 more)
 
+### Community 838 - "xi"
+Cohesion: 0.40
+Nodes (5): xi(), getArea(), isFrontFacing(), getArea(), isFrontFacing()
+
 ### Community 839 - "normalize"
 Cohesion: 0.08
 Nodes (29): angleTo(), applyMatrix3(), applyNormalMatrix(), clamp$1(), clampLength(), clampScalar(), denormalize(), divideScalar() (+21 more)
@@ -3896,10 +3907,6 @@ Nodes (27): angleTo(), clamp$2(), clampLength(), clampScalar(), divideScalar(), 
 ### Community 847 - "constructor"
 Cohesion: 0.08
 Nodes (14): clone(), constructor(), convertArray(), generateUUID(), hasTangents(), image(), layout(), pitApronAt() (+6 more)
-
-### Community 848 - "copy"
-Cohesion: 0.20
-Nodes (14): ay(), m(), iy(), ny(), oy(), sy(), ty(), a() (+6 more)
 
 ### Community 850 - "constructor"
 Cohesion: 0.08
@@ -3929,10 +3936,6 @@ Nodes (21): angleTo(), clamp$2(), clampLength(), clampScalar(), divideScalar(), 
 Cohesion: 0.11
 Nodes (18): clamp$1(), clampScalar(), convertArray(), euclideanModulo(), getHex(), getHexString(), getHSL(), hue2rgb() (+10 more)
 
-### Community 866 - "getPoint"
-Cohesion: 0.14
-Nodes (19): computeFrenetFrames(), cu(), ef(), extractPoints(), getCurveLengths(), getLength(), getLengths(), getPoint() (+11 more)
-
 ### Community 875 - "updateWorldMatrix"
 Cohesion: 0.12
 Nodes (17): applyMatrix4(), attach(), clear(), dispatchEvent(), dispose(), getWorldDirection(), getWorldPosition(), getWorldQuaternion() (+9 more)
@@ -3948,10 +3951,6 @@ Nodes (6): constructor(), generateUUID(), image(), layout(), pitApronAt(), smoot
 ### Community 878 - "updateWorldMatrix"
 Cohesion: 0.12
 Nodes (17): applyMatrix4(), attach(), clear(), dispatchEvent(), dispose(), getWorldDirection(), getWorldPosition(), getWorldQuaternion() (+9 more)
-
-### Community 880 - "vv"
-Cohesion: 0.12
-Nodes (11): av(), fv(), lv(), mv(), ov(), pv(), rv(), sv() (+3 more)
 
 ### Community 889 - "normalize"
 Cohesion: 0.14
@@ -4063,7 +4062,7 @@ Nodes (7): euclideanModulo(), getHSL(), hue2rgb(), lerp(), lerpHSL(), offsetHSL(
 
 ### Community 943 - "t"
 Cohesion: 0.04
-Nodes (61): capture(), center(), cf(), clone(), c(), on(), sn(), containsPoint() (+53 more)
+Nodes (61): capture(), center(), cf(), clear(), clone(), c(), on(), sn() (+53 more)
 
 ### Community 949 - "teamEntry"
 Cohesion: 0.40
@@ -4183,22 +4182,22 @@ Nodes (3): getObjectById(), getObjectByName(), getObjectByProperty()
 
 ## Knowledge Gaps
 - **1 isolated node(s):** `MeshoptSimplifier`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 8323 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **98 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 8524 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **115 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `ss()` connect `Heightfield` to `applyMatrix4`, `applyMatrix4`, `applyMatrix4`, `W`, `applyMatrix4`, `applyMatrix4`, `W`, `v`?**
-  _High betweenness centrality (0.114) - this node is a cross-community bridge._
+- **Why does `ss()` connect `Heightfield` to `applyMatrix4`, `applyMatrix4`, `ma`, `applyMatrix4`, `applyMatrix4`, `applyMatrix4`, `ma`, `v`?**
+  _High betweenness centrality (0.100) - this node is a cross-community bridge._
 - **Are the 204 inferred relationships involving `ma()` (e.g. with `$a()` and `Ac()`) actually correct?**
   _`ma()` has 204 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `MeshoptSimplifier` to the rest of the system?**
   _1 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `ha` be split into smaller, more focused modules?**
   _Cohesion score 0.04324450677886863 - nodes in this community are weakly interconnected._
-- **Why does `three` connect `three` to `steer-test.mjs`, `Cockpit.ts`, `car/materials.ts`, `Lighting.ts`, `Vehicle.ts`, `package.json`, `car/index.ts`, `env/index.ts`, `Heightfield`, `sim-paint.mjs`, `TrackData`, `track/index.ts`, `Race.ts`, `main`, `track/photo.ts`, `front.ts`, `ref_fs`, `Forest.ts`, `Buildings.ts`, `Crowd.ts`?**
-  _High betweenness centrality (0.095) - this node is a cross-community bridge._
+- **Why does `raycast()` connect `applyMatrix4` to `index-DrEmplcX.js`, `ha`, `ma`, `Heightfield`?**
+  _High betweenness centrality (0.081) - this node is a cross-community bridge._
 - **Are the 204 inferred relationships involving `ma()` (e.g. with `$a()` and `Ac()`) actually correct?**
   _`ma()` has 204 INFERRED edges - model-reasoned connections that need verification._
 - **Should `draco_wasm_wrapper.js` be split into smaller, more focused modules?**

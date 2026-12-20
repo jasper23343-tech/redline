@@ -14,6 +14,12 @@ import * as THREE from 'three';
 
 export interface Livery {
   layout?: number;
+  /**
+   * painted livery: public/<image>.webp (4096) and <image>-2k.webp, a full-colour picture of the car in the
+   * atlas layout below (right, left, top, front, rear views). It replaces the colour field and the decals once
+   * it has loaded. Made with tools/livery (work/liveries/README.md).
+   */
+  image?: string;
   name: string;
   /** colours, sRGB hex */
   colors: {
@@ -119,6 +125,8 @@ export const DEFAULT_LIVERY = 'redline';
 /** half length, height and half width of the projected volume, metres */
 const L = 2.3, HY = 1.3, HX = 1.15;
 const A = 2048;
+/** the projected volume, for tools/livery */
+export const LIVERY_VOLUME = { L, HY, HX } as const;
 // rows: right side [0, 512), left side [512, 1024), top [1024, 1792), front | rear [1792, 2048)
 type Region = 'right' | 'left' | 'top' | 'front' | 'rear';
 const REGION: Record<Region, { x0: number; y0: number; w: number; h: number }> = {
@@ -208,6 +216,42 @@ function paintAtlas(g: CanvasRenderingContext2D, l: Livery) {
     gg.lineWidth = 1.2; gg.strokeStyle = ink; gg.stroke();
     fitText(gg, l.race.number, l.race.font, size, w * 0.86, ink);
   };
+
+  if (l.layout && l.layout>=9) {
+    const g59=l.layout===9, getspeed=l.layout===10, afc=l.layout===11, vette=l.layout===12, kcmg=l.layout===13;
+    const white='#fff', dark='#101217', red='#d61a24', yellow='#ffd200';
+    const sls=l.layout===14;
+    const words=getspeed||vette?dark:kcmg?'#1557d4':sls?'#1d4fa8':white;
+    const plate=(gg:CanvasRenderingContext2D)=>{
+      roundRect(gg,-19,-15,38,30,3);
+      gg.fillStyle=getspeed?yellow:white;gg.fill();
+      gg.lineWidth=1.2;gg.strokeStyle=dark;gg.stroke();
+      fitText(gg,l.race.number,l.race.font,25,33,dark);
+    };
+    for (const side of ['right','left'] as Region[]) {
+      decal(g,side,-.43,.62,0,plate);
+      decal(g,side,.22,.57,0,gg=>{
+        if(afc){
+          gg.fillStyle=yellow;gg.beginPath();gg.arc(0,0,14,Math.PI,0);gg.lineTo(14,6);gg.lineTo(-14,6);gg.fill();
+          fitText(gg,'Shell',WORD,8,24,red);
+        } else if(kcmg){
+          fitText(gg,'EVISU',WORD,17,66,red);
+        } else {
+          fitText(gg,l.text.door,g59||vette||sls?WORD:WORD_IT,g59||sls?17:13,76,g59?white:sls?red:words);
+        }
+      });
+      decal(g,side,-.08,.26,0,gg=>fitText(gg,l.text.sill,WORD_IT,7,96,getspeed||vette?white:afc?yellow:white));
+      decal(g,side,1.5,.8,0,gg=>fitText(gg,l.text.quarter,WORD_IT,7,42,g59?'#ff7a1a':words));
+      decal(g,side,-1.9,.42,0,gg=>{
+        gg.fillStyle=yellow;gg.fillRect(-13,-3.5,26,7);
+        fitText(gg,'PIRELLI',WORD_IT,6,24,'#d01324');
+      });
+    }
+    decal(g,'top',-1.7,0,Math.PI/2,gg=>fitText(gg,l.text.bonnet,WORD,16,80,g59?'#ff7a1a':getspeed||vette?dark:afc?yellow:kcmg?'#1557d4':red));
+    decal(g,'top',-1.3,.55,Math.PI/2,plate);
+    decal(g,'rear',0,.6,0,gg=>fitText(gg,l.text.sill,WORD_IT,8,70,words));
+    return;
+  }
 
   if (l.layout && l.layout>=5) {
     const bathurst=l.layout===5, classic=l.layout===6, grasser=l.layout===7, rookie=l.layout===8;
@@ -399,6 +443,25 @@ function paintBanner(g: CanvasRenderingContext2D, l: Livery) {
   g.restore();
 }
 
+const images = new Map<string, Promise<THREE.Texture>>();
+
+/** a painted livery's texture (Livery.image), shared by every car that wears it; `hi`: the 4096 file */
+export function liveryImage(path: string, hi: boolean): Promise<THREE.Texture> {
+  const url = (import.meta.env?.BASE_URL ?? '/') + path + (hi ? '' : '-2k') + '.webp';
+  let t = images.get(url);
+  if (!t) {
+    t = new THREE.TextureLoader().loadAsync(url).then((tex) => {
+      tex.flipY = false;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      return tex;
+    });
+    t.catch(() => images.delete(url));
+    images.set(url, t);
+  }
+  return t;
+}
+
 // ------------------------------------------------------------------ shader
 
 export interface LiveryUniforms { [k: string]: THREE.IUniform }
@@ -500,7 +563,7 @@ vec3 lvField(vec3 p, vec3 n) {
       paint=mix(paint,lvLower,lvStep(.93,rear)*(1.-lvStep(1.62,rear))*lvStep(.65,ax));
       paint=mix(paint,lvPrimary,lvStep(.94,rear)*(1.-lvStep(1.55,rear))*lvStep(.67,p.y));
       paint=mix(paint,lvLower,1.-lvStep(.28,p.y));
-    } else {
+    } else if (layoutId < 8.5) {
       // Rookie Racing: ENEOS orange, gold arc, red hood and broken rear speed stripes.
       float curve = .41 + .34*pow(abs(p.z-.13),1.65);
       float arc = abs(p.y-curve);
@@ -515,6 +578,55 @@ vec3 lvField(vec3 p, vec3 n) {
       float streak = lvStep(.25,bars)*(1.-lvStep(.73,bars))*lvStep(.17,rake)*lvStep(.7,ax);
       paint=mix(paint,mix(lvBase,lvBand,step(.72,fract(3.7*rake))),streak);
       paint=mix(paint,lvPrimary,lvStep(1.015,p.y));
+    } else if (layoutId < 9.5) {
+      // Garage 59: light-blue splash over the nose and doors, navy rear, ragged orange flame along the edge.
+      float u = p.z - .55*p.y + .16*sin(p.y*21.+p.z*6.) + .08*sin(p.z*29.-p.y*13.);
+      paint = mix(paint,lvPrimary,1.-lvStep(-.12,u));
+      vec2 cell = vec2(p.z*15.+p.y*6.,p.y*15.-p.x*4.);
+      float spot = fract(sin(dot(floor(cell),vec2(12.9,78.2)))*43758.5);
+      float splat = (1.-lvStep(.12+.2*spot,length(fract(cell)-.5)))*(1.-lvStep(-.3,u));
+      paint = mix(paint,vec3(.45,.78,.95),splat*step(.78,spot));
+      paint = mix(paint,vec3(.004,.03,.16),splat*(1.-step(.16,spot)));
+      vec3 orange = vec3(1.,.13,.005);
+      paint = mix(paint,orange,lvStep(-.12,u)*(1.-lvStep(.1+.07*sin(p.y*37.+p.z*11.),u)));
+      paint = mix(paint,orange,lvStep(.45,ax)*(1.-lvStep(.02,abs(p.y-.66-.05*p.z)))*lvStep(.3,p.z));
+    } else if (layoutId < 10.5) {
+      // GetSpeed: AMG green, dark grey rear quarter and roof edged in lime.
+      float r = p.z + .9*(p.y-.6);
+      float dark = max(lvStep(.25,r)*lvStep(.42,p.y),lvStep(1.08,p.y)*lvStep(-.5,p.z));
+      paint = mix(paint,lvPrimary,dark);
+      paint = mix(paint,vec3(.62,.92,.08),(1.-lvStep(.022,abs(r-.25)))*lvStep(.42,p.y)*(1.-lvStep(1.08,p.y)));
+      paint = mix(paint,lvPrimary,1.-lvStep(.27,p.y));
+    } else if (layoutId < 11.5) {
+      // AF Corse: Ferrari red, yellow pinstripe along the sill and twin stripes over the bonnet.
+      vec3 gold = vec3(1.,.78,0.);
+      paint = mix(paint,gold,(1.-lvStep(.017,abs(p.y-.31-.025*p.z)))*lvStep(.5,ax));
+      float bonnet = (1.-lvStep(-.85,p.z))*lvStep(.62,p.y);
+      paint = mix(paint,gold,bonnet*(1.-lvStep(.016,abs(ax-.3-.07*(p.z+1.6)))));
+      paint = mix(paint,lvPrimary,1.-lvStep(.22,p.y));
+    } else if (layoutId < 12.5) {
+      // Corvette Racing: yellow body, black lower panels rising to a black tail.
+      float rise = p.y - .3 - .22*max(p.z-.35,0.);
+      paint = mix(paint,lvPrimary,1.-lvStep(0.,rise));
+      paint = mix(paint,vec3(.36,.37,.39),(1.-lvStep(.02,abs(rise-.06)))*lvStep(-.9,p.z));
+      paint = mix(paint,lvPrimary,lvStep(2.02,p.z));
+      paint = mix(paint,lvPrimary,(1.-lvStep(-2.02,p.z))*(1.-lvStep(.42,p.y)));
+    } else if (layoutId < 13.5) {
+      // KCMG: white upper body, wavy blue lower body with light streaks, red rear haunch.
+      float wave = p.y - .58 + .09*p.z - .05*sin(p.z*5.5);
+      float blue = 1.-lvStep(0.,wave);
+      paint = mix(paint,lvPrimary,blue);
+      paint = mix(paint,vec3(.1,.45,1.),blue*lvStep(.86,fract(2.6*(p.z+1.6*p.y)+.15*sin(p.y*17.))));
+      paint = mix(paint,vec3(.72,.012,.02),lvStep(.72,p.z-.55*p.y)*(1.-lvStep(0.,-wave))*lvStep(.55,ax)*(1.-lvStep(1.05,p.y)));
+      paint = mix(paint,vec3(.72,.012,.02),1.-lvStep(.025,abs(wave)));
+    } else {
+      // Black Falcon: white, red swoosh rising from the front bumper and running back along the sill, yellow roof.
+      float line = .33 + .2*clamp(-p.z-1.05,0.,1.) - .04*p.z;
+      float w = .075 - .012*p.z;
+      paint = mix(paint,lvPrimary,(1.-lvStep(w,abs(p.y-line)))*lvStep(-2.3,p.z)*(1.-lvStep(1.9,p.z)));
+      paint = mix(paint,vec3(1.,.8,0.),(1.-lvStep(.012,abs(p.y-line-w-.03)))*(1.-lvStep(1.4,p.z)));
+      paint = mix(paint,vec3(1.,.8,0.),lvStep(1.14,p.y)*lvStep(-.3,p.z)*(1.-lvStep(.6,p.z)));
+      paint = mix(paint,vec3(.07),1.-lvStep(.23,p.y));
     }
     return mix(lvLower,paint,lvStep(.19,p.y));
   }
@@ -573,14 +685,35 @@ vec3 lvDecals(vec3 c, vec3 p, vec3 n) {
   c = mix(c, dr.rgb, dr.a * smoothstep(0.5, 0.7, n.z));
   return c;
 }
+// painted livery: the five views of the image, blended by how squarely the surface faces each one
+vec3 lvImage(vec3 p, vec3 n) {
+  const float L = ${L.toFixed(3)}, HY = ${HY.toFixed(3)}, HX = ${HX.toFixed(3)}, E = 0.0015;
+  float vy = clamp(1.0 - p.y / HY, E, 1.0 - E);
+  float zx = clamp((L - p.z) / (2.0 * L), E, 1.0 - E);
+  float xt = clamp((p.x + HX) / (2.0 * HX), E, 1.0 - E);
+  vec2 us = p.x > 0.0 ? vec2(zx, vy * 0.25) : vec2(1.0 - zx, 0.25 + vy * 0.25);
+  vec3 cs = texture2D(lvAtlas, us).rgb;
+  vec3 ct = texture2D(lvAtlas, vec2(zx, 0.5 + xt * 0.375)).rgb;
+  vec3 cf = texture2D(lvAtlas, vec2((1.0 - xt) * 0.5, 0.875 + vy * 0.125)).rgb;
+  vec3 cr = texture2D(lvAtlas, vec2(0.5 + xt * 0.5, 0.875 + vy * 0.125)).rgb;
+  vec3 w = vec3(abs(n.x), max(n.y, 0.0), max(-n.z, 0.0));
+  float wr = max(n.z, 0.0);
+  w = w * w; w = w * w * w; wr = wr * wr; wr = wr * wr * wr;
+  w.x += 1e-4;
+  return (cs * w.x + ct * w.y + cf * w.z + cr * wr) / (w.x + w.y + w.z + wr);
+}
 `;
 
 /** replaces the base colour (after <color_fragment>) */
 export const LIVERY_FRAG_COLOR = /* glsl */ `
 {
   vec3 lvN = normalize(vLvNrm);
-  vec3 lvC = lvField(vLvPos, lvN);
-  if (lvUseAtlas > 0.5) lvC = lvDecals(lvC, vLvPos, lvN);
+  vec3 lvC;
+  if (lvUseAtlas > 1.5) lvC = lvImage(vLvPos, lvN);
+  else {
+    lvC = lvField(vLvPos, lvN);
+    if (lvUseAtlas > 0.5) lvC = lvDecals(lvC, vLvPos, lvN);
+  }
   diffuseColor.rgb = lvC;
 }
 `;
