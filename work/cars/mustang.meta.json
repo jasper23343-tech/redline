@@ -1,0 +1,79 @@
+{
+ "wheels": {
+  "fl": {
+   "pos": [
+    -0.7957,
+    0.3551,
+    -1.3642
+   ],
+   "tyreRadius": 0.3418,
+   "tyreWidth": 0.3161
+  },
+  "fr": {
+   "pos": [
+    0.7956,
+    0.3551,
+    -1.3642
+   ],
+   "tyreRadius": 0.3418,
+   "tyreWidth": 0.3161
+  },
+  "rl": {
+   "pos": [
+    -0.7856,
+    0.3551,
+    1.3642
+   ],
+   "tyreRadius": 0.3551,
+   "tyreWidth": 0.3356
+  },
+  "rr": {
+   "pos": [
+    0.7857,
+    0.3551,
+    1.3642
+   ],
+   "tyreRadius": 0.3551,
+   "tyreWidth": 0.3356
+  }
+ },
+ "length": 4.999,
+ "width": 2.04,
+ "height": 1.36,
+ "noseZ": -2.45,
+ "tailZ": 2.549,
+ "wheelbase": 2.728,
+ "paintMaterial": "paint",
+ "glassMaterial": "glass",
+ "interiorNodes": [
+  "interior"
+ ],
+ "triangles": 70713,
+ "glassTop": 1.244,
+ "eye": [
+  -0.36,
+  1.084,
+  0.17
+ ],
+ "bonnetEye": [
+  0.0,
+  0.984,
+  -1.3
+ ],
+ "license": {
+  "title": "2024 Ford Mustang GT3",
+  "author": "Dave Love SketchFab",
+  "authorUrl": "https://sketchfab.com/Tyler_Dave",
+  "license": "CC Attribution",
+  "source": "https://sketchfab.com/3d-models/c0d2b1abff39408abff55a0a51496191"
+ },
+ "notes": [],
+ "paintBBox": [
+  -1.011,
+  -2.438,
+  0.078,
+  1.011,
+  2.45,
+  1.334
+ ]
+}

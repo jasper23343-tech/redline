@@ -8,9 +8,11 @@ import { aaMode, budget, type AAMode, type Settings } from '../core/settings';
 import { TaaPass } from './Taa';
 import { installAtmosphere } from './Atmosphere';
 import { gfxState } from './state';
+import { CarProbe, probeCentre } from './Probe';
+import { ContactPass } from './Contact';
 
 /*
- * Post chain:  scene (HDR, single-sampled, jittered)  ->  TAA  ->  [UnrealBloom]  ->  Grade+Output
+ * Post chain:  scene (HDR, single-sampled, jittered, at `sceneScale`)  ->  TAA (upscales to output)  ->  [UnrealBloom]  ->  Grade+Output
  * The TAA pass (Taa.ts) is the anti-aliasing; `?aa=msaa` (4x MSAA scene target) and `?aa=fxaa` (FXAA after the
  * grade) keep the two older paths reachable for comparison.
  * On high, screen-space god rays: a quarter-res mask of the bright sky around the sun (trees and terrain
@@ -24,13 +26,16 @@ const GRADE = {
   white: new THREE.Vector3(1.045, 1.0, 0.93),  // warm white balance
   saturation: 1.06,
   contrast: 0.12,                                // display-space S-curve amount
-  lift: new THREE.Vector3(-0.004, 0.002, 0.008), // faint cool shadows
+  // split tone in display space: shadows lifted toward cyan, mids left alone, highlights a touch warm
+  shadowTint: new THREE.Vector3(-0.010, 0.006, 0.016),
+  highlightTint: new THREE.Vector3(0.014, 0.005, -0.012),
+  shoulder: 3.0,        // scene-linear luminance (after exposure) where the soft shoulder starts
   vignette: 0.22,
   grain: 0.018,
   bloomStrength: 0.07,  // tight halo on the sun disc and hot speculars only, no full-screen veil
   bloomRadius: 0.12,
   bloomThreshold: 2.6,  // scene-linear luminance (sunlit paint and armco stay below it)
-  rays: 0.32,           // god ray strength: shafts through gaps, not a veil
+  rays: 0.24,           // god ray strength: shafts through gaps, not a veil (the low default sun is often in frame)
   rayThreshold: 2.2,    // scene-linear luminance where the sky starts to feed the rays
 };
 
@@ -43,7 +48,9 @@ const GradeShader = {
     uWhite: { value: GRADE.white.clone() },
     uSat: { value: GRADE.saturation },
     uContrast: { value: GRADE.contrast },
-    uLift: { value: GRADE.lift.clone() },
+    uShadowTint: { value: GRADE.shadowTint.clone() },
+    uHighTint: { value: GRADE.highlightTint.clone() },
+    uShoulder: { value: GRADE.shoulder },
     uVignette: { value: GRADE.vignette },
     uGrain: { value: GRADE.grain },
     uTime: { value: 0 },
@@ -63,7 +70,9 @@ const GradeShader = {
     uniform vec3 uWhite;
     uniform float uSat;
     uniform float uContrast;
-    uniform vec3 uLift;
+    uniform vec3 uShadowTint;
+    uniform vec3 uHighTint;
+    uniform float uShoulder;
     uniform float uVignette;
     uniform float uGrain;
     uniform float uTime;
@@ -81,13 +90,21 @@ const GradeShader = {
       vec2 q = vUv - 0.5; q.x *= uAspect;
       float r2 = dot( q, q );
       c *= 1.0 - uVignette * smoothstep( 0.18, 1.0, r2 );
+      // soft shoulder on luminance only (hue kept), so the hottest highlights roll off before ACES and a
+      // sunlit red stays red instead of washing to orange-white
+      float e = toneMappingExposure;
+      float L = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) * e;
+      float knee = uShoulder;
+      if ( L > knee ) c *= ( knee + ( L - knee ) / ( 1.0 + ( L - knee ) / knee ) ) / L;
       c = ACESFilmicToneMapping( c );
       float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
       c = max( mix( vec3( l ), c, uSat ), 0.0 );
-      c += uLift * ( 1.0 - smoothstep( 0.0, 0.3, l ) );
       c = clamp( c, 0.0, 1.0 );
       vec3 s = sRGBTransferOETF( vec4( c, 1.0 ) ).rgb;
       s = mix( s, s * s * ( 3.0 - 2.0 * s ), uContrast );
+      float d = dot( s, vec3( 0.2126, 0.7152, 0.0722 ) );
+      s += uShadowTint * ( 1.0 - smoothstep( 0.0, 0.42, d ) );
+      s += uHighTint * smoothstep( 0.55, 0.95, d );
       float t = fract( uTime * 0.618 ) * 97.0;
       float n = gHash( gl_FragCoord.xy + t ) + gHash( gl_FragCoord.xy * 1.37 + t * 1.9 ) - 1.0;
       s += n * uGrain * ( 0.6 + 0.4 * ( 1.0 - l ) );
@@ -194,6 +211,40 @@ class GodRaysPass extends Pass {
   }
 }
 
+/**
+ * Draws the scene into its own target, which may be smaller than the output: TAA resolves it up to output
+ * resolution (temporal upscaling), so the costly scene pass shades fewer pixels.
+ */
+class ScenePass extends Pass {
+  readonly target: THREE.WebGLRenderTarget;
+  scale = 1;
+
+  constructor(private readonly scene: THREE.Scene, private readonly camera: THREE.Camera) {
+    super();
+    this.needsSwap = false;
+    this.target = new THREE.WebGLRenderTarget(1, 1, {
+      type: THREE.HalfFloatType, depthBuffer: true, depthTexture: new THREE.DepthTexture(1, 1), stencilBuffer: false,
+    });
+    this.target.texture.name = 'scene';
+  }
+
+  get width() { return this.target.width; }
+  get height() { return this.target.height; }
+
+  setSize(width: number, height: number) {
+    const w = Math.max(1, Math.round(width * this.scale)), h = Math.max(1, Math.round(height * this.scale));
+    if (this.target.width !== w || this.target.height !== h) this.target.setSize(w, h);
+  }
+
+  render(renderer: THREE.WebGLRenderer) {
+    renderer.setRenderTarget(this.target);
+    renderer.clear();
+    renderer.render(this.scene, this.camera);
+  }
+
+  dispose() { this.target.dispose(); }
+}
+
 class GradeOutputPass extends Pass {
   readonly material: THREE.ShaderMaterial;
   private readonly quad: FullScreenQuad;
@@ -234,11 +285,15 @@ export class PostFX {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly composer: EffectComposer;
   private readonly renderPass: RenderPass;
+  private readonly scenePass: ScenePass;
   private readonly bloom: UnrealBloomPass;
   private readonly grade: GradeOutputPass;
   private readonly fxaa: FXAAPass;
   private readonly rays: GodRaysPass;
   readonly taa: TaaPass;
+  readonly probe: CarProbe;
+  readonly contact: ContactPass;
+  private body: THREE.Object3D | null = null;
   private readonly camera: THREE.PerspectiveCamera;
   private readonly mode: AAMode = aaMode();
   private time = 0;
@@ -250,14 +305,22 @@ export class PostFX {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     this.composer = new EffectComposer(renderer, this.makeTarget(size.x, size.y));
     this.renderPass = new RenderPass(scene, camera);
+    this.scenePass = new ScenePass(scene, camera);
+    this.renderPass.enabled = this.mode !== 'taa';
+    this.scenePass.enabled = this.mode === 'taa';
     this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), GRADE.bloomStrength, GRADE.bloomRadius, GRADE.bloomThreshold);
     this.grade = new GradeOutputPass();
     this.fxaa = new FXAAPass();
     this.rays = new GodRaysPass();
     this.taa = new TaaPass(camera);
     this.taa.enabled = this.mode === 'taa';
+    this.taa.source = this.scenePass.target;
+    this.probe = new CarProbe(renderer, scene);
+    this.contact = new ContactPass(camera, () => this.scenePass.target);
     this.fxaa.enabled = this.mode === 'fxaa';
     this.composer.addPass(this.renderPass);
+    this.composer.addPass(this.scenePass);
+    this.composer.addPass(this.contact);
     this.composer.addPass(this.taa);
     this.composer.addPass(this.rays);
     this.composer.addPass(this.bloom);
@@ -268,20 +331,25 @@ export class PostFX {
     this.setSize(css.x, css.y);
   }
 
-  /** the TAA pass reprojects from scene depth, so that path needs the depth as a texture */
+  /** under TAA the scene has its own target (ScenePass); the composer's buffers only carry the post passes */
   private makeTarget(w: number, h: number) {
     w = Math.max(1, w); h = Math.max(1, h);
     return new THREE.WebGLRenderTarget(w, h, {
       type: THREE.HalfFloatType,
       samples: this.mode === 'msaa' ? 4 : 0,
-      depthBuffer: true,
-      depthTexture: this.mode === 'taa' ? new THREE.DepthTexture(w, h) : null,
+      depthBuffer: this.mode !== 'taa',
       stencilBuffer: false,
     });
   }
 
+  /** where the scene is drawn before the post passes: compile scene programs against it (no tone mapping, linear output) */
+  get sceneTarget(): THREE.WebGLRenderTarget { return this.mode === 'taa' ? this.scenePass.target : this.composer.readBuffer; }
+
+  /** scene resolution relative to the output (TAA upscales); 1 without TAA */
+  get sceneScale() { return this.scenePass.scale; }
+
   /** the object TAA tracks with its own motion (the player's car) */
-  setMotionBody(root: THREE.Object3D | null) { this.taa.setBody(root); }
+  setMotionBody(root: THREE.Object3D | null) { this.body = root; this.taa.setBody(root); }
 
   setSize(w: number, h: number) {
     this.composer.setPixelRatio(this.renderer.getPixelRatio());
@@ -292,9 +360,9 @@ export class PostFX {
     this.time += dt;
     this.grade.material.uniforms.uTime.value = this.time;
     this.updateRays();
+    if (this.body) this.probe.update(this.renderer, probeCentre(this.body, _v));
     if (!this.taa.enabled) { this.composer.render(dt); return; }
-    const size = this.renderer.getDrawingBufferSize(_size);
-    this.taa.beginFrame(size.x, size.y);
+    this.taa.beginFrame(this.scenePass.width, this.scenePass.height);
     try { this.composer.render(dt); } finally { this.taa.endFrame(); }
   }
 
@@ -321,8 +389,15 @@ export class PostFX {
     const b = budget(s.quality);
     this.bloom.enabled = s.bloom && b.bloom;
     this.rays.enabled = s.quality === 'high';
+    this.scenePass.scale = this.mode === 'taa' ? b.sceneScale : 1;
+    // the car's live reflections follow the reflections setting (the planar puddles are the other half of it)
+    this.probe.enabled = s.quality !== 'low' && s.reflections !== 'off';
+    this.probe.every = s.reflections === 'low' ? 2 : 1;
+    // contact shadows + AO need the TAA to average their noise; contact shadows follow the shadows setting
+    this.contact.enabled = this.mode === 'taa' && s.quality !== 'low';
+    this.contact.contact = s.shadows ? 0.5 : 0;
+    this.taa.occlusion = this.contact.enabled ? this.contact.target.texture : null;
   }
 }
 
 const _v = new THREE.Vector3();
-const _size = new THREE.Vector2();

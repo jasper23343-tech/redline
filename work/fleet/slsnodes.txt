@@ -1,0 +1,4 @@
+Sketchfab_model
+root
+GLTF_SceneRootNode
+Mercedes_SLS_GT3_LodA_0

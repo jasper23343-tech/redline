@@ -1,5 +1,6 @@
 import type { TrackData } from '../world/TrackData';
 import type { CarTelemetry } from '../core/types';
+import { sectorSplits } from '../world/circuits';
 
 export interface LapState {
   lap: number; current: number; last: number | null; best: number | null; delta: number | null;
@@ -25,15 +26,11 @@ export class LapTimer {
   private offTime = 0;
   private sectorStart = 0;
 
-  constructor(private track: TrackData) {
+  /** `recordKey` names the car and circuit the best lap belongs to (car/cars.ts) */
+  constructor(private track: TrackData, recordKey: string) {
     this.L = track.length;
-    this.key = 'redline.best.v1.' + track.name;
-    const find = (re: RegExp, fb: number) => {
-      const sec = track.sections.find((x) => re.test(x.name));
-      return sec ? sec.s0 : fb;
-    };
-    const a = find(/adenauer/i, 6500), b = find(/karussell/i, 11900);
-    this.splits = a < b ? [a, b] : [6500, 11900];
+    this.key = 'redline.best.v1.' + recordKey;
+    this.splits = sectorSplits(track);
     this.state = this.blank();
     this.load();
   }
@@ -157,10 +154,10 @@ export class LapTimer {
   }
 }
 
-/** Best lap time saved for a track (seconds), or null. Used by the menu. */
-export function loadBestLap(trackName: string): number | null {
+/** Best lap time saved for a car on a track (seconds), or null. */
+export function loadBestLap(recordKey: string): number | null {
   try {
-    const raw = localStorage.getItem('redline.best.v1.' + trackName);
+    const raw = localStorage.getItem('redline.best.v1.' + recordKey);
     if (!raw) return null;
     const d = JSON.parse(raw) as { best?: number };
     return typeof d.best === 'number' ? d.best : null;

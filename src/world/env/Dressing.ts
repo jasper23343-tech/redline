@@ -43,9 +43,12 @@ export interface DressingModel {
   size: THREE.Vector3;
 }
 
-function simplified(g: THREE.BufferGeometry, tris: number, error: number, pos: Float32Array, idx: Uint32Array): THREE.BufferGeometry {
+function simplified(g: THREE.BufferGeometry, tris: number, error: number, pos: Float32Array, idx: Uint32Array, sloppy = false): THREE.BufferGeometry {
   if (idx.length / 3 <= tris) return g;
-  const [out] = MeshoptSimplifier.simplify(idx, pos, 3, Math.max(3, Math.floor(tris) * 3), error, []);
+  let [out] = MeshoptSimplifier.simplify(idx, pos, 3, Math.max(3, Math.floor(tris) * 3), error, []);
+  // a scan with many UV seams cannot collapse across them (boulder_01 stayed at 52k triangles): the far LOD may
+  // ignore topology, it is drawn small and dithered in
+  if (sloppy && out.length / 3 > tris * 2) [out] = MeshoptSimplifier.simplifySloppy(idx, pos, 3, null, Math.max(3, Math.floor(tris) * 3), error);
   const s = new THREE.BufferGeometry();
   for (const [k, a] of Object.entries(g.attributes)) s.setAttribute(k, a);
   s.setIndex(new THREE.BufferAttribute(out, 1));
@@ -78,7 +81,7 @@ export async function loadDressingModels(man: Manifest, onModel?: (done: number,
     const tris = idx.length / 3;
     if (!simplify && tris > 16000) return; // too heavy to instance unsimplified
     const l0 = simplify ? simplified(g, spec.lod0, 0.01, pos, idx) : g;
-    const l1 = simplify ? simplified(g, spec.lod1, 0.1, pos, idx) : g;
+    const l1 = simplify ? simplified(g, spec.lod1, 0.1, pos, idx, true) : g;
 
     const box = new THREE.Box3().setFromBufferAttribute(new THREE.BufferAttribute(pos, 3)).applyMatrix4(m.matrixWorld);
     const c = box.getCenter(new THREE.Vector3());
@@ -259,7 +262,8 @@ export class Dressing {
     this.groups.forEach((g, gi) => {
       for (let lod = 0; lod < 2; lod++) {
         const m = g.meshes[lod];
-        m.count = counts[gi][lod]; // stays visible at 0 so its program is compiled with the scene
+        m.count = counts[gi][lod];
+        m.visible = m.count > 0; // an empty InstancedMesh still costs a draw call per pass (warm-ups force it visible)
         if (m.count) { m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, m.count * 16); m.instanceMatrix.needsUpdate = true; }
       }
     });

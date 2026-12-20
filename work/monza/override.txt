@@ -1,0 +1,63 @@
+## xsec_override for tools/tracks.py (monza entry)
+
+Needs `'xsec': True` in the monza config too (it is off for Monza today), because `apply_overrides` only edits fields that the xsec pass has made; check that the OSM pass gives sane defaults for the spans not listed (every frac range below is listed, so all values come from here). `verge` = barrier distance e, `pave` = paved run-off width, `grav` = (e0, e1) gravel band, `wall` 0 armco, 1 concrete (beige at Monza), 2 painted (green at Monza). Kerbs are not an override field: `xsec.kerbs()` puts inside kerbs on every corner and outside kerbs from the apex to the exit, which is what Monza has. Catch-fence height and colours go in the style dict below (tell the barrier code a per-side height: 4.5 m for Main Straight R and Rettifilo R 0.5-1, else 3.0).
+
+```python
+'xsec': True,
+'xsec_override': [
+    # Main Straight: pit wall (painted green) on the right, double armco in front of the grandstands on the left
+    {'sections': ['Main Straight'], 'side': 'R', 'verge': 2.5, 'pave': 0, 'grav': (0, 0), 'wall': 2},
+    {'span': ('Main Straight', 0.0, 0.8), 'side': 'L', 'verge': 6.5, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+    {'span': ('Main Straight', 0.8, 1.0), 'side': 'L', 'verge': 8.0, 'pave': 3, 'grav': (0, 0), 'wall': 2},
+    # Variante del Rettifilo: right (L outside) then left (R outside)
+    {'span': ('Variante del Rettifilo', 0.0, 0.5), 'side': 'L', 'verge': 11.0, 'pave': 3, 'grav': (0, 0), 'wall': 2},
+    {'span': ('Variante del Rettifilo', 0.5, 1.0), 'side': 'L', 'verge': 9.0, 'pave': 7, 'grav': (0, 0), 'wall': 0},
+    {'span': ('Variante del Rettifilo', 0.0, 0.5), 'side': 'R', 'verge': 14.0, 'pave': 5, 'grav': (0, 0), 'wall': 0},
+    {'span': ('Variante del Rettifilo', 0.5, 1.0), 'side': 'R', 'verge': 17.0, 'pave': 0, 'grav': (1.5, 15.0), 'wall': 2},
+    # Curva Grande: grass + double armco, beige concrete wall on the outside of the last 28 %
+    {'sections': ['Curva Grande'], 'side': 'R', 'verge': 5.5, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+    {'span': ('Curva Grande', 0.0, 0.72), 'side': 'L', 'verge': 9.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+    {'span': ('Curva Grande', 0.72, 1.0), 'side': 'L', 'verge': 14.0, 'pave': 0, 'grav': (0, 0), 'wall': 1},
+    # Variante della Roggia: left (inside L) then right (inside R, big green apron, gravel outside L)
+    {'span': ('Variante della Roggia', 0.0, 0.5), 'side': 'L', 'verge': 8.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+    {'span': ('Variante della Roggia', 0.5, 1.0), 'side': 'L', 'verge': 14.0, 'pave': 0, 'grav': (1.5, 12.0), 'wall': 2},
+    {'span': ('Variante della Roggia', 0.0, 0.5), 'side': 'R', 'verge': 12.0, 'pave': 4, 'grav': (0, 0), 'wall': 0},
+    {'span': ('Variante della Roggia', 0.5, 1.0), 'side': 'R', 'verge': 24.0, 'pave': 12, 'grav': (0, 0), 'wall': 0},
+    # Lesmo 1: approach, right-hander (gravel outside L), exit
+    {'span': ('Lesmo 1', 0.0, 0.45), 'side': 'LR', 'verge': 8.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+    {'span': ('Lesmo 1', 0.45, 0.85), 'side': 'L', 'verge': 30.0, 'pave': 0, 'grav': (1.5, 27.0), 'wall': 2},
+    {'span': ('Lesmo 1', 0.45, 0.85), 'side': 'R', 'verge': 10.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+    {'span': ('Lesmo 1', 0.85, 1.0), 'side': 'L', 'verge': 12.0, 'pave': 0, 'grav': (1.5, 9.0), 'wall': 0},
+    {'span': ('Lesmo 1', 0.85, 1.0), 'side': 'R', 'verge': 8.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+    # Lesmo 2: straight then right-hander with the biggest gravel on the lap
+    {'span': ('Lesmo 2', 0.0, 0.55), 'side': 'LR', 'verge': 8.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+    {'span': ('Lesmo 2', 0.55, 1.0), 'side': 'L', 'verge': 33.0, 'pave': 0, 'grav': (1.5, 31.0), 'wall': 2},
+    {'span': ('Lesmo 2', 0.55, 1.0), 'side': 'R', 'verge': 9.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+    # Serraglio: armco both sides, gravel carries on briefly, green wall at the Ascari braking zone (R)
+    {'span': ('Serraglio', 0.0, 0.05), 'side': 'L', 'verge': 25.0, 'pave': 0, 'grav': (1.5, 22.0), 'wall': 2},
+    {'span': ('Serraglio', 0.05, 0.92), 'side': 'L', 'verge': 7.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+    {'span': ('Serraglio', 0.92, 1.0), 'side': 'L', 'verge': 9.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+    {'span': ('Serraglio', 0.0, 0.88), 'side': 'R', 'verge': 6.5, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+    {'span': ('Serraglio', 0.88, 1.0), 'side': 'R', 'verge': 9.0, 'pave': 0, 'grav': (0, 0), 'wall': 2},
+    # Ascari: L-R-L; big gravel outside corner 1 (R), sand + green wall outside corner 2 (L), blue run-off + wall outside corner 3 (R)
+    {'span': ('Ascari', 0.0, 0.11), 'side': 'L', 'verge': 7.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+    {'span': ('Ascari', 0.11, 0.4), 'side': 'L', 'verge': 10.0, 'pave': 0, 'grav': (1.5, 8.0), 'wall': 2},
+    {'span': ('Ascari', 0.4, 1.0), 'side': 'L', 'verge': 7.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+    {'span': ('Ascari', 0.0, 0.12), 'side': 'R', 'verge': 45.0, 'pave': 0, 'grav': (1.5, 41.0), 'wall': 0},
+    {'span': ('Ascari', 0.12, 0.4), 'side': 'R', 'verge': 8.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+    {'span': ('Ascari', 0.4, 0.6), 'side': 'R', 'verge': 10.0, 'pave': 4, 'grav': (4.0, 8.0), 'wall': 2},
+    {'span': ('Ascari', 0.6, 1.0), 'side': 'R', 'verge': 7.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+    # Back straight: armco + grass, green paint + sand on the outside of the Parabolica braking zone (L)
+    {'span': ('Rettifilo Centro', 0.0, 0.84), 'side': 'L', 'verge': 6.5, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+    {'span': ('Rettifilo Centro', 0.84, 1.0), 'side': 'L', 'verge': 15.0, 'pave': 8, 'grav': (8.0, 13.0), 'wall': 0},
+    {'span': ('Rettifilo Centro', 0.0, 0.9), 'side': 'R', 'verge': 6.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+    {'span': ('Rettifilo Centro', 0.9, 1.0), 'side': 'R', 'verge': 8.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+    # Parabolica: right-hander (L outside: green paint + wide sand + green wall), exit (blue/white low wall), pit wall (R)
+    {'span': ('Parabolica', 0.0, 0.1), 'side': 'L', 'verge': 14.0, 'pave': 8, 'grav': (8.0, 13.0), 'wall': 0},
+    {'span': ('Parabolica', 0.1, 0.62), 'side': 'L', 'verge': 38.0, 'pave': 3, 'grav': (3.0, 34.0), 'wall': 2},
+    {'span': ('Parabolica', 0.62, 0.85), 'side': 'L', 'verge': 18.0, 'pave': 3, 'grav': (3.0, 14.0), 'wall': 1},
+    {'span': ('Parabolica', 0.85, 1.0), 'side': 'L', 'verge': 7.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+    {'span': ('Parabolica', 0.0, 0.8), 'side': 'R', 'verge': 8.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+    {'span': ('Parabolica', 0.8, 1.0), 'side': 'R', 'verge': 2.5, 'pave': 0, 'grav': (0, 0), 'wall': 2},
+],
+```

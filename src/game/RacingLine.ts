@@ -8,9 +8,9 @@ const WIDTH = 0.7;
 const LIFT = 0.02;
 
 /** what the line assumes the car can do: a margin under the GT3's real limits, so green means comfortable */
-const GRIP = 12.8;        // m/s² lateral at low speed
+const GRIP = 10.9;        // m/s² lateral at low speed
 const AERO = 0.0014;      // extra lateral m/s² per (m/s)², from downforce
-const BRAKING = 11;       // m/s²
+const BRAKING = 8.8;       // m/s²
 const TOP_SPEED = 80;     // m/s
 
 /**
@@ -18,7 +18,7 @@ const TOP_SPEED = 80;     // m/s
  * sets the limit in the bends, then a backward pass pulls the limit down ahead of each bend so the car can
  * brake for it in time.
  */
-export function targetSpeeds(track: TrackData): Float32Array {
+export function targetSpeeds(track: TrackData, traction = 1): Float32Array {
   const n = track.n, step = track.step;
   const px = new Float32Array(n), pz = new Float32Array(n);
   const p = new THREE.Vector3();
@@ -39,16 +39,32 @@ export function targetSpeeds(track: TrackData): Float32Array {
   for (let i = 0; i < n; i++) {
     // grip = GRIP + AERO v², needed = k v²  ->  v² = GRIP / (k - AERO)
     const k = (curv[(i - 1 + n) % n] + curv[i] + curv[(i + 1) % n]) / 3;
-    v[i] = k > AERO + GRIP / (TOP_SPEED * TOP_SPEED) ? Math.sqrt(GRIP / (k - AERO)) : TOP_SPEED;
+    const effective = k - AERO * traction;
+    v[i] = effective > 0 ? Math.min(TOP_SPEED, Math.sqrt(GRIP * traction / effective)) : TOP_SPEED;
   }
   // twice round, so the braking zone that crosses the start line is right too
   for (let pass = 0; pass < 2; pass++) {
     for (let i = n - 1; i >= 0; i--) {
       const next = v[(i + 1) % n];
-      v[i] = Math.min(v[i], Math.sqrt(next * next + 2 * BRAKING * step));
+      const j = (i + 1) % n;
+      const ds = Math.hypot(px[j]-px[i], pz[j]-pz[i]);
+      const drop = Math.max(0, track.y[i]-track.y[j]);
+      // Leave some of the friction circle for turning while slowing down.
+      const turn = Math.min(1, curv[i]*next*next / (GRIP*traction));
+      const work = BRAKING * traction * ds * (1 - .28*turn*turn);
+      v[i] = Math.min(v[i], Math.sqrt(next*next + 2*Math.max(.35*work, work - 9.81*drop)));
     }
   }
-  return v;
+  // Keep the minimum through the driver's reaction window. Never advance
+  // the acceleration cue to before the apex, including at the lap seam.
+  const guide = new Float32Array(n);
+  for (let i=0; i<n; i++) {
+    const lead = Math.ceil((.48*v[i]+3)/step);
+    let safe = v[i];
+    for(let j=1;j<=lead;j++) safe = Math.min(safe,v[(i+j)%n]);
+    guide[i]=safe;
+  }
+  return guide;
 }
 
 const VERT = /* glsl */ `
@@ -74,7 +90,9 @@ varying float vSpeed;
 varying float vSide;
 void main() {
 	// how far over the corner's speed the car is now: 0 = fine, 1 = brake hard
-	float over = clamp( ( uCarSpeed - vSpeed ) / ( 0.14 * vSpeed + 1.5 ), 0.0, 1.0 );
+	float over = clamp( ( uCarSpeed - vSpeed * .94 ) / ( .095 * vSpeed + .7 ), 0.0, 1.0 );
+    // The profile ceiling is not a corner. Keep a flat-out straight green.
+    over *= 1.0 - smoothstep(77.,80.,vSpeed);
 	vec3 green = vec3( 0.10, 0.85, 0.32 ), amber = vec3( 1.0, 0.72, 0.08 ), red = vec3( 1.0, 0.13, 0.10 );
 	vec3 col = over < 0.5 ? mix( green, amber, over * 2.0 ) : mix( amber, red, over * 2.0 - 1.0 );
 	float edge = 1.0 - smoothstep( 0.55, 1.0, abs( vSide ) );
@@ -93,6 +111,7 @@ export class RacingLine {
   private readonly uniforms = { uCarS: { value: 0 }, uCarSpeed: { value: 0 }, uAhead: { value: AHEAD } };
   private readonly track: TrackData;
   private readonly window: number;
+  private traction = 1;
 
   constructor(track: TrackData) {
     this.track = track;
@@ -137,7 +156,15 @@ export class RacingLine {
   }
 
   /** `s` is the car's distance round the lap (m), `speed` its speed (m/s) */
-  update(s: number, speed: number) {
+  update(s: number, speed: number, grip = 1, wetness = 0, health = 1) {
+    const next = THREE.MathUtils.clamp(grip*(1-.29*wetness)*(.55+.45*health),.32,1);
+    if (this.mesh.visible && Math.abs(this.traction-next) >= .02) {
+      this.traction = next;
+      const profile = targetSpeeds(this.track,next);
+      const a = this.mesh.geometry.getAttribute('aSpeed');
+      for (let i=0;i<a.count;i++) a.setX(i,profile[(i>>1)%profile.length]);
+      a.needsUpdate = true;
+    }
     const at = this.track.wrap(s);
     this.uniforms.uCarS.value = at;
     this.uniforms.uCarSpeed.value = Math.abs(speed);

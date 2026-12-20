@@ -1,12 +1,12 @@
 import type { DriverInput } from '../core/types';
 
-export type CarAction = 'pause' | 'camera' | 'reset' | 'hud';
+export type CarAction = 'pause' | 'camera' | 'reset' | 'hud' | 'lights' | 'door';
 
 const THROTTLE = ['KeyW', 'ArrowUp'];
 const BRAKE = ['KeyS', 'ArrowDown'];
 const LEFT = ['KeyA', 'ArrowLeft'];
 const RIGHT = ['KeyD', 'ArrowRight'];
-const ACTIONS: Record<string, CarAction> = { KeyC: 'camera', KeyR: 'reset', KeyH: 'hud' };
+const ACTIONS: Record<string, CarAction> = { KeyF: 'door', KeyC: 'camera', KeyR: 'reset', KeyH: 'hud', KeyL: 'lights' };
 const PREVENT = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
 
 /** full-travel times (s) of the keyboard ramps: [press, release] (exported for the headless tests) */
@@ -129,7 +129,10 @@ export class KeyboardInput {
     this.steerOrder = this.steerOrder.filter((x) => x !== d);
   }
 
-  private readonly releaseAll = () => {
+  down(code: string) { return this.enabled && this.held.has(code); }
+
+  readonly releaseAll = () => {
+    this.out.throttle = this.out.brake = this.out.steer = 0;
     this.held.clear();
     this.steerOrder = [];
     this.upEdge = this.downEdge = false;

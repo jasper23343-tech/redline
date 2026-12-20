@@ -1,9 +1,11 @@
+import { standingWater } from '../world/water';
 import * as THREE from 'three';
 import type { TrackData, Surface } from '../world/TrackData';
 import type { DriverInput, CarTelemetry } from '../core/types';
 import type { CarSpec, Vec3 } from './config';
 import { TyreModel, type TyreForce } from './Tyre';
 import { projectTrack } from './project';
+import { TyreDamage, HIT_MIN } from './Damage';
 
 /**
  * 6-DOF rigid-body GT3 car on the analytic Nordschleife surface.
@@ -25,10 +27,15 @@ const FROM_RPM = (2 * Math.PI) / 60;
 
 export interface VehicleAssists {
   transmission: 'auto' | 'manual';
-  abs: boolean;
-  tc: boolean;
+  /** 0 = off, 1 (least) .. 5 (most intervention); 4 is the tuned default */
+  abs: number;
+  /** 0 = off, 1 (least) .. 5 (most intervention); 3 is the tuned default */
+  tc: number;
   steeringAssist: boolean;
 }
+
+export const ABS_DEFAULT = 4;
+export const TC_DEFAULT = 3;
 
 /** telemetry with extra channels the car's own audio / cockpit / camera use */
 export interface CarTelemetryEx extends CarTelemetry {
@@ -52,6 +59,8 @@ export interface CarTelemetryEx extends CarTelemetry {
 }
 
 const SURF_GRIP: Record<Surface, number> = { asphalt: 1, concrete: 0.95, kerb: 0.9, verge: 0.55 };
+/** share of a surface's grip a fully wet surface loses (slicks on wet asphalt; painted kerbs worst) */
+const WET_LOSS: Record<Surface, number> = { asphalt: 0.24, concrete: 0.32, kerb: 0.45, verge: 0.3 };
 const SURF_ROLL: Record<Surface, number> = { asphalt: 1, concrete: 1.15, kerb: 1.4, verge: 6.5 };
 
 /** small-scale height texture the visual road does not model: kerb ripple, bumpy grass */
@@ -163,7 +172,30 @@ export class Vehicle {
   rearZ = 1.5;
   private readonly hullCar: Vec3[];
 
-  assists: VehicleAssists = { transmission: 'auto', abs: true, tc: true, steeringAssist: true };
+  assists: VehicleAssists = { transmission: 'auto', abs: ABS_DEFAULT, tc: TC_DEFAULT, steeringAssist: true };
+  /** tyre compound and wear: scales every tyre's friction */
+  gripScale = 1;
+  tow = 0;
+  wallImpact = 0;
+  /** crash damage: wall and car hits damage the tyre nearest the contact (off in the bot lap tests) */
+  damageOn = true;
+  /** per-wheel tyre health in wheel order (0 FL, 1 FR, 2 RL, 3 RR): 1 sound, 0 blown (on the rim) */
+  readonly tyreHealth = new Float32Array([1, 1, 1, 1]);
+  get blownCount(): number { let n = 0; for (const h of this.tyreHealth) if (h <= 0) n++; return n; }
+  /** slow punctures and the per-wheel grip / drop / drag factors (src/car/Damage.ts) */
+  readonly damage = new TyreDamage(this.tyreHealth);
+  /** a hit at a car-space point (x right, -z forward) with closing speed v (m/s): damages the nearest tyre */
+  hitTyre(local: { x: number; z: number }, v: number): void { if (this.damageOn) this.damage.hit(this.wheels, local, v); }
+  /** sound tyres all round (pit service, car reset) */
+  repair(): void { this.damage.repair(); }
+  /** extra factor on the rear tyres' grip (drift setup: < 1 lets the rear step out) */
+  rearGrip = 1;
+  /** factor on the speed-tapered steering lock (drift setup: > 1 allows the angle a slide needs) */
+  lockScale = 1;
+  /** how wet the track is (0..1), from the weather */
+  wetness = 0;
+  /** pit limiter speed for where the car is (Infinity outside the pit lane) */
+  pitCap = Infinity;
 
   // drivetrain
   engineW = 0;
@@ -222,7 +254,7 @@ export class Vehicle {
       speed: 0, rpm: 0, maxRpm: spec.engine.limiter, shiftRpm: spec.engine.shiftRpm, gear: 1, gearCount: spec.gearbox.ratios.length,
       throttle: 0, brake: 0, steer: 0, absActive: false, tcActive: false, gLat: 0, gLong: 0,
       wheelSlip: [0, 0, 0, 0], wheelSurface: ['asphalt', 'asphalt', 'asphalt', 'asphalt'],
-      s: 0, t: 0, position: new THREE.Vector3(), heading: 0, onTrack: true, impact: 0,
+      s: 0, t: 0, position: new THREE.Vector3(), heading: 0, onTrack: true, pitLimiter: false, impact: 0,
       limiter: false, shiftSeq: 0, shiftCut: false, load: 0, wheelLoad: [0, 0, 0, 0], wheelSpeed: [0, 0, 0, 0], wheelOmega: [0, 0, 0, 0],
       roadRough: 0, kerb: 0, verge: 0, steerAngle: 0, wheelSteer: 0, yawRate: 0, accel: new THREE.Vector3(), airborne: 0,
       brakeHeat: [0, 0, 0, 0], impactSeq: 0,
@@ -238,7 +270,36 @@ export class Vehicle {
 
   // ------------------------------------------------------------------ reset
 
+  /** Pit assist follows the circuit surface and hands a rolling car back to the driver. */
+  guidePit(s: number, t: number, speed: number, dt: number) {
+    const fr = this.track.frameAt(s);
+    this.prev.pos.copy(this.pos);
+    this.prev.quat.copy(this.quat);
+    const lateral = (t - this.telemetry.t) / Math.max(.01, dt);
+    const forward = fr.tan.clone().multiplyScalar(Math.max(speed, 1)).addScaledVector(fr.right, clamp(lateral,-4,4)).normalize();
+    const right = _right.crossVectors(forward,fr.up).normalize();
+    this.quat.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right,fr.up,forward.clone().negate()));
+    this.pos.copy(fr.pos).addScaledVector(fr.right,t);
+    this.pos.y = this.track.surfaceHeight(s,t);
+    this.pos.add(_a.copy(this.cg).applyQuaternion(this.quat));
+    this.vel.copy(forward).multiplyScalar(speed);
+    this.angVel.set(0,0,0);
+    this.gear = Math.max(1,Math.round(speed/15));
+    this.shifting = this.reverseByBrake = this.stopArmed = false;
+    this.clutchLocked = false; this.clutch = this.brk = this.thr = 0;
+    this.wallImpact = this.frameImpact = this.steerAngle = 0;
+    this.pitCap = this.track.pitSpeedCap(s,t);
+    for (const w of this.wheels) {
+      w.omega = speed/w.radius; w.spin += w.omega*dt;
+      w.ux = w.uy = w.dDot = 0; w.hint = -1; w.surface = 'asphalt';
+    }
+    this.updateTelemetry(dt);
+    this.telemetry.s = s; this.telemetry.t = t;
+  }
+
   reset(s: number) {
+    this.tow = 0;
+    this.repair();
     const tr = this.track;
     s = tr.wrap(s);
     const fr = tr.frameAt(s);
@@ -279,8 +340,9 @@ export class Vehicle {
   step(dt: number, input: DriverInput) {
     if (input.shiftUp) this.requestShift(1);
     if (input.shiftDown) this.requestShift(-1);
-    this.frameImpact = 0;
+    this.wallImpact = this.frameImpact = 0;
     this.sfSum.set(0, 0, 0); this.sfCount = 0; this.roughAcc = 0;
+    this.damage.step(Math.min(dt, 0.1));
     this.acc += Math.min(dt, 0.1);
     let n = 0;
     while (this.acc >= H && n < 60) {
@@ -380,6 +442,12 @@ export class Vehicle {
     // reverse is for getting out of a gravel trap, not a 60 km/h drag race: cut drive above ~25 km/h
     if (this.gear === -1 && vFwd < -7) thr = 0;
     if (this.assists.transmission === 'auto' && inp.throttle < 0.02 && inp.brake < 0.02 && Math.abs(vFwd) < 0.8) brk = 1;
+    // pit limiter: holds the lane speed, and brakes the car down to it on the way in
+    if (this.pitCap < Infinity) {
+      const over = vFwd - this.pitCap;
+      if (over > -1.5) thr = Math.min(thr, clamp(-over / 1.5, 0, 1));
+      if (over > 1) brk = Math.max(brk, clamp(over / 6, 0, 0.8));
+    }
     this.thr = thr; this.brk = brk;
 
     const st = this.spec.steering;
@@ -450,7 +518,7 @@ export class Vehicle {
   /** road-wheel angle a full steering input asks for at forward speed V (m/s) */
   lockAt(V: number): number {
     const lock = this.spec.steering.lock;
-    return Math.min(lock, Math.max(lock / (1 + V / 7), this.limitLock(V)));
+    return Math.min(lock, Math.max(lock * this.lockScale / (1 + V / 7), this.limitLock(V)));
   }
 
   /** steering input (-1..1) that asks for road-wheel angle `angle` at the current speed: inverse of the input map */
@@ -512,12 +580,21 @@ export class Vehicle {
       w.hint = pr.i; w.s = pr.s; w.t = pr.t;
       const s = pr.s, t = pr.t;
       w.surface = tr.surfaceAt(s, t);
-      w.grip = SURF_GRIP[w.surface];
+      w.grip = SURF_GRIP[w.surface] * this.gripScale * (w.front ? 1 : this.rearGrip) * (1 - this.wetness * WET_LOSS[w.surface]);
+      // A tyre has less time to clear water as speed rises. Apply per wheel
+      // so straddling a pool also affects the car's balance.
+      if (this.wetness > .7 && w.surface === 'asphalt' && Math.abs(vFwd) > 15) {
+        const edge = Math.min(1, Math.abs(t) / Math.max(.5, tr.halfWidth(s)));
+        const water = standingWater(w.hard.x, w.hard.z, edge, this.wetness);
+        const speed = Math.min(1, (Math.abs(vFwd) - 15) / 44);
+        w.grip *= 1 - .17 * speed * speed * water * this.wetness;
+      }
+      w.grip *= this.damage.grip[w.index]; // a deflated tyre / bare rim (1 while sound)
       const h0 = this.groundNormal(s, t, w.n) + surfaceTexture(w.surface, s, t);
       const dist = (w.hard.y - h0) * w.n.y;
       const cosA = w.n.dot(_up);
       w.cosA = cosA;
-      const d = cosA > 0.25 ? (w.radius - dist) / cosA : -1;
+      const d = cosA > 0.25 ? (w.radius - this.damage.lift(w.index, w.spin) - dist) / cosA : -1;
       _r.subVectors(w.hard, this.pos);
       _v.crossVectors(this.angVel, _r).add(this.vel);
       if (d < -sp.droop || cosA <= 0.25) {
@@ -648,24 +725,26 @@ export class Vehicle {
     // stability brake on the outside front: a rear sliding out to the left rotates the car right, so the
     // left front (0) is braked to pull the nose back
     const escWheel = this.esc > 0 ? (this.slideDir > 0 ? 0 : 1) : -1;
+    // each ABS step away from the default moves the slip-ratio window by 12 %
+    const absWin = 1 + 0.12 * (ABS_DEFAULT - this.assists.abs);
     for (const w of W) {
       const share = w.front ? bt.bias / 2 : (1 - bt.bias) / 2;
       const demand = this.brk * bt.torque * share + (w.index === escWheel ? this.esc * ASSIST.escTorque : 0);
-      if (this.assists.abs && demand > 0.05 * bt.torque * share && Math.abs(w.vx) > 2.5 && w.load > 0) {
+      if (this.assists.abs > 0 && demand > 0.05 * bt.torque * share && Math.abs(w.vx) > 2.5 && w.load > 0) {
         const slip = (-(w.omega * w.radius - w.vx) * Math.sign(w.vx)) / Math.abs(w.vx);
         // cornering ABS: the slip-ratio target shrinks as the tyre's lateral slip uses up the friction
         // circle, so the car keeps steering under trail braking; the rear axle runs a little tighter
         const sy = Math.abs(w.uy) / w.tyre.uyPeak;
         const k = Math.sqrt(Math.max(0.12, 1.1 - sy * sy)) / 1.05 * (w.front ? 1 : 0.85);
-        if (slip > 0.13 * k) w.absFactor -= H * 30;
-        else if (slip < 0.08 * k) w.absFactor += H * 9;
+        if (slip > 0.13 * k * absWin) w.absFactor -= H * 30;
+        else if (slip < 0.08 * k * absWin) w.absFactor += H * 9;
         w.absFactor = clamp(w.absFactor, 0.04, 1);
       } else {
         w.absFactor = Math.min(1, w.absFactor + H * 9);
       }
       if (w.absFactor < 0.97 && this.brk > 0.05) absAny = true;
       w.brakeTorque = demand * w.absFactor;
-      w.cap = w.brakeTorque + sp.tyre.rollingRes * SURF_ROLL[w.surface] * w.load * w.radius;
+      w.cap = w.brakeTorque + sp.tyre.rollingRes * SURF_ROLL[w.surface] * w.load * w.radius * this.damage.drag(w.index, w.omega * w.radius);
       w.lam = 0;
       w.heat += (Math.abs(w.omega) * w.brakeTorque * 1.2e-6 - w.heat * 0.18) * H;
     }
@@ -709,11 +788,13 @@ export class Vehicle {
     if (this.gear === 0) this.engineW = Math.max(this.engineW, eng.idle * 0.85 * FROM_RPM);
 
     // traction control
-    if (this.assists.tc && this.thr > 0.05) {
+    if (this.assists.tc > 0 && this.thr > 0.05) {
+      // each TC step away from the default moves every threshold by 15 %
+      const win = 1 + 0.15 * (TC_DEFAULT - this.assists.tc);
       // slip ratio limit plus a friction-circle limit: drive slip is only allowed while the rear tyre
       // still has grip left after the cornering force (power oversteer on corner exit); and no drive
       // at all to an axle already sliding past its peak slip angle
-      let over = (this.rearSlide - 1) / 0.25;
+      let over = (this.rearSlide - win) / 0.25;
       const dir = Math.sign(G || 1);
       for (let i = 2; i < 4; i++) {
         const w = W[i];
@@ -721,7 +802,7 @@ export class Vehicle {
         const sl = ((w.omega * w.radius - w.vx) * dir) / Math.max(Math.abs(w.vx), 3);
         const sx = (w.ux * dir) / w.tyre.uxPeak, sy = w.uy / w.tyre.uyPeak;
         const rho = Math.hypot(sx, sy);
-        const o = Math.max((sl - 0.11) / 0.04, sx > 0.15 ? (rho - 1.0) / 0.12 : 0);
+        const o = Math.max((sl - 0.11 * win) / 0.04, sx > 0.15 ? (rho - win) / 0.12 : 0);
         if (o > over) over = o;
       }
       if (over > 0) this.tcFactor -= H * (10 + 25 * Math.min(1, over));
@@ -767,7 +848,7 @@ export class Vehicle {
     // ---------------- aero
     const ae = sp.aero;
     const vmag = this.vel.length();
-    if (vmag > 0.01) _F.addScaledVector(this.vel, -0.5 * ae.rho * ae.cda * vmag);
+    if (vmag > 0.01) _F.addScaledVector(this.vel, -0.5 * ae.rho * ae.cda * vmag * (1 - 0.24 * this.tow));
     const vx = Math.max(0, vFwd);
     const down = 0.5 * ae.rho * ae.cla * vx * vx;
     if (down > 0) {
@@ -869,16 +950,28 @@ export class Vehicle {
     const tr = this.track;
     const pc = projectTrack(tr, this.pos.x, this.pos.z, this.hint, _proj);
     this.hint = pc.i;
-    if (Math.abs(pc.t) < tr.barrierOffset(pc.s) - 3.2) return;
+    // pit wall: two-sided, the car stays on whichever side of it its centre is
+    const P = tr.pit, wallMid = P ? (P.wall[0] + P.wall[1]) / 2 : 0;
+    const eC = P && Math.sign(pc.t) === P.side ? Math.abs(pc.t) - tr.halfWidth(pc.s) : -1e3;
+    const nearWall = !!P && tr.pitWallAt(pc.s) && Math.abs(eC - wallMid) < 3.5;
+    if (!nearWall && Math.abs(pc.t) < tr.barrierOffset(pc.s, pc.t) - 3.2) return;
     for (const hl of this.hullLocal) {
       _cr.copy(hl).applyQuaternion(this.quat);
       _cp.copy(_cr).add(this.pos);
       const p = projectTrack(tr, _cp.x, _cp.z, this.hint, _proj);
-      const pen = Math.abs(p.t) - tr.barrierOffset(p.s);
+      const side = p.t < 0 ? -1 : 1;
+      let pen = Math.abs(p.t) - tr.barrierOffset(p.s, side), dir = -side; // back toward the track
+      if (pen <= 0 && nearWall && side === P!.side && tr.pitWallAt(p.s)) {
+        const e = Math.abs(p.t) - tr.halfWidth(p.s);
+        if (eC < wallMid) pen = e - P!.wall[0];
+        else { pen = P!.wall[1] - e; dir = side; }
+      }
       if (pen <= 0) continue;
-      tr.rightAt(p.s, _cn).multiplyScalar(-Math.sign(p.t)); // back toward the track
+      tr.rightAt(p.s, _cn).multiplyScalar(dir);
       const v = this.contact(_cr, _cn, 0.2, 0.35, 0.3);
+      this.wallImpact = Math.max(this.wallImpact, v);
       if (v > this.frameImpact) this.frameImpact = v;
+      if (v > HIT_MIN) this.hitTyre({ x: hl.x + this.cg.x, z: hl.z + this.cg.z }, v);
       this.pos.addScaledVector(_cn, pen * 0.6);
     }
   }
@@ -951,6 +1044,8 @@ export class Vehicle {
     T.position.copy(this.pos);
     T.heading = Math.atan2(_fwd.z, _fwd.x);
     T.onTrack = verge < 2;
+    this.pitCap = this.track.pitSpeedCap(p.s, p.t);
+    T.pitLimiter = this.pitCap < Infinity;
     T.impact = this.frameImpact;
     if (this.frameImpact > 1.5) this.impactSeq++;
     T.impactSeq = this.impactSeq;

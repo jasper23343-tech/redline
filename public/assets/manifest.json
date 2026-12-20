@@ -96,6 +96,71 @@
    "diff": "assets/ph/dirt/dirt_diff_1k.webp",
    "nor_gl": "assets/ph/dirt/dirt_nor_gl_1k.webp",
    "arm": "assets/ph/dirt/dirt_arm_1k.webp"
+  },
+  "painted_plaster_wall": {
+   "diff": "assets/ph/painted_plaster_wall/painted_plaster_wall_diff_1k.webp",
+   "nor_gl": "assets/ph/painted_plaster_wall/painted_plaster_wall_nor_gl_1k.webp",
+   "arm": "assets/ph/painted_plaster_wall/painted_plaster_wall_arm_1k.webp"
+  },
+  "beige_wall_001": {
+   "diff": "assets/ph/beige_wall_001/beige_wall_001_diff_1k.webp",
+   "nor_gl": "assets/ph/beige_wall_001/beige_wall_001_nor_gl_1k.webp",
+   "arm": "assets/ph/beige_wall_001/beige_wall_001_arm_1k.webp"
+  },
+  "red_brick_03": {
+   "diff": "assets/ph/red_brick_03/red_brick_03_diff_1k.webp",
+   "nor_gl": "assets/ph/red_brick_03/red_brick_03_nor_gl_1k.webp",
+   "arm": "assets/ph/red_brick_03/red_brick_03_arm_1k.webp"
+  },
+  "brick_wall_001": {
+   "diff": "assets/ph/brick_wall_001/brick_wall_001_diff_1k.webp",
+   "nor_gl": "assets/ph/brick_wall_001/brick_wall_001_nor_gl_1k.webp",
+   "arm": "assets/ph/brick_wall_001/brick_wall_001_arm_1k.webp"
+  },
+  "stone_wall": {
+   "diff": "assets/ph/stone_wall/stone_wall_diff_1k.webp",
+   "nor_gl": "assets/ph/stone_wall/stone_wall_nor_gl_1k.webp",
+   "arm": "assets/ph/stone_wall/stone_wall_arm_1k.webp"
+  },
+  "castle_brick_07": {
+   "diff": "assets/ph/castle_brick_07/castle_brick_07_diff_1k.webp",
+   "nor_gl": "assets/ph/castle_brick_07/castle_brick_07_nor_gl_1k.webp",
+   "arm": "assets/ph/castle_brick_07/castle_brick_07_arm_1k.webp"
+  },
+  "clay_roof_tiles_02": {
+   "diff": "assets/ph/clay_roof_tiles_02/clay_roof_tiles_02_diff_1k.webp",
+   "nor_gl": "assets/ph/clay_roof_tiles_02/clay_roof_tiles_02_nor_gl_1k.webp",
+   "arm": "assets/ph/clay_roof_tiles_02/clay_roof_tiles_02_arm_1k.webp"
+  },
+  "roof_slates_03": {
+   "diff": "assets/ph/roof_slates_03/roof_slates_03_diff_1k.webp",
+   "nor_gl": "assets/ph/roof_slates_03/roof_slates_03_nor_gl_1k.webp",
+   "arm": "assets/ph/roof_slates_03/roof_slates_03_arm_1k.webp"
+  },
+  "corrugated_iron_02": {
+   "diff": "assets/ph/corrugated_iron_02/corrugated_iron_02_diff_1k.webp",
+   "nor_gl": "assets/ph/corrugated_iron_02/corrugated_iron_02_nor_gl_1k.webp",
+   "arm": "assets/ph/corrugated_iron_02/corrugated_iron_02_arm_1k.webp"
+  },
+  "blue_metal_plate": {
+   "diff": "assets/ph/blue_metal_plate/blue_metal_plate_diff_1k.webp",
+   "nor_gl": "assets/ph/blue_metal_plate/blue_metal_plate_nor_gl_1k.webp",
+   "arm": "assets/ph/blue_metal_plate/blue_metal_plate_arm_1k.webp"
+  },
+  "weathered_planks": {
+   "diff": "assets/ph/weathered_planks/weathered_planks_diff_1k.webp",
+   "nor_gl": "assets/ph/weathered_planks/weathered_planks_nor_gl_1k.webp",
+   "arm": "assets/ph/weathered_planks/weathered_planks_arm_1k.webp"
+  },
+  "wood_planks_grey": {
+   "diff": "assets/ph/wood_planks_grey/wood_planks_grey_diff_1k.webp",
+   "nor_gl": "assets/ph/wood_planks_grey/wood_planks_grey_nor_gl_1k.webp",
+   "arm": "assets/ph/wood_planks_grey/wood_planks_grey_arm_1k.webp"
+  },
+  "concrete_wall_006": {
+   "diff": "assets/ph/concrete_wall_006/concrete_wall_006_diff_1k.webp",
+   "nor_gl": "assets/ph/concrete_wall_006/concrete_wall_006_nor_gl_1k.webp",
+   "arm": "assets/ph/concrete_wall_006/concrete_wall_006_arm_1k.webp"
   }
  },
  "models": {

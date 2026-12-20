@@ -1,0 +1,79 @@
+{
+ "wheels": {
+  "fl": {
+   "pos": [
+    -0.8324,
+    0.3537,
+    -1.3343
+   ],
+   "tyreRadius": 0.3437,
+   "tyreWidth": 0.3545
+  },
+  "fr": {
+   "pos": [
+    0.8318,
+    0.3537,
+    -1.3347
+   ],
+   "tyreRadius": 0.3437,
+   "tyreWidth": 0.3545
+  },
+  "rl": {
+   "pos": [
+    -0.8189,
+    0.3537,
+    1.3347
+   ],
+   "tyreRadius": 0.3537,
+   "tyreWidth": 0.3638
+  },
+  "rr": {
+   "pos": [
+    0.8195,
+    0.3537,
+    1.3343
+   ],
+   "tyreRadius": 0.3536,
+   "tyreWidth": 0.3638
+  }
+ },
+ "length": 4.716,
+ "width": 2.099,
+ "height": 1.174,
+ "noseZ": -2.481,
+ "tailZ": 2.235,
+ "wheelbase": 2.669,
+ "paintMaterial": "paint",
+ "glassMaterial": "glass",
+ "interiorNodes": [
+  "interior"
+ ],
+ "triangles": 102773,
+ "glassTop": 1.026,
+ "eye": [
+  -0.36,
+  0.866,
+  -0.517
+ ],
+ "bonnetEye": [
+  0.0,
+  0.808,
+  -1.331
+ ],
+ "license": {
+  "title": "2019 McLaren 720S GT3",
+  "author": "Ddiaz Design",
+  "authorUrl": "https://sketchfab.com/ddiaz-design",
+  "license": "CC BY 4.0",
+  "source": "https://sketchfab.com/3d-models/2019-mclaren-720s-gt3-d5600ac3eed54b808ad3c154ca2c8f69"
+ },
+ "notes": [],
+ "paintBBox": [
+  -1.047,
+  -2.235,
+  0.073,
+  1.047,
+  2.481,
+  1.174
+ ]
+}

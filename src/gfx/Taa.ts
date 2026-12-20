@@ -12,12 +12,16 @@ import { Pass, FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
  *     something was uncovered or moved on its own (wheels, foliage sway, transparent surfaces)
  * History is kept in a compressed range so the sun disc and hot speculars cannot dominate the blend. The output
  * pass sharpens it and expands it back to scene-linear HDR for bloom and the grade.
+ *
+ * Upscaling: the scene may be rendered smaller than the output (`source`). History lives at output resolution.
+ * Each output pixel takes this frame's nearest scene sample, weighted by how close that sample's centre (after
+ * jitter) lands to the pixel, so over the jitter sequence every output pixel gathers its own sub-pixel detail.
  */
 
 const SEQUENCE = 8;
 const BODY_FLOOR = 0.05; // metres of tyre left to the world path, so the road under the car is not tagged as car
 const BODY_MARGIN = 0.02;
-const SHARPEN = 0.5;
+const SHARPEN = 0.29;
 
 const VERT = /* glsl */ `
 varying vec2 vUv;
@@ -33,20 +37,25 @@ const RESOLVE_FRAG = /* glsl */ `
 uniform sampler2D tColor;
 uniform sampler2D tDepth;
 uniform sampler2D tHistory;
+uniform sampler2D tOcc;
+uniform float uOccOn;
 uniform mat4 uWorldFlow;
 uniform mat4 uBodyFlow;
 uniform mat4 uToBody;
 uniform vec3 uBodyMin;
 uniform vec3 uBodyMax;
 uniform vec2 uTexel;
+uniform vec2 uSrcTexel;
 uniform vec2 uJitter;
-uniform float uHistory;
+uniform float uHistory, uShutter;
 varying vec2 vUv;
 ${RANGE}
 
-// a NaN or infinity from any scene shader would otherwise live in the history forever
+// a NaN or infinity from any scene shader would otherwise live in the history forever.
+// Contact shadows + AO (Contact.ts, half res, noisy by design) multiply in here, so the history averages them.
 vec3 scene(vec2 uv) {
   vec3 c = texture2D(tColor, uv).rgb;
+  if (uOccOn > 0.5) c *= texture2D(tOcc, uv).r;
   return c.r + c.g + c.b < 1.0e6 ? compress(max(c, 0.0)) : vec3(0.0);
 }
 
@@ -74,25 +83,30 @@ vec3 history(vec2 uv) {
 }
 
 void main() {
-  vec3 now = scene(vUv);
+  // this frame's scene sample nearest to the pixel: content that sits at vUv without jitter shows at vUv + jitter
+  vec2 cell = floor((vUv + uJitter) / uSrcTexel);
+  vec2 src = (cell + 0.5) * uSrcTexel;
+  vec2 off = (vUv - (src - uJitter)) / uSrcTexel;   // pixel centre to sample centre, in scene pixels
+  float near = exp(-2.0 * dot(off, off));
+  vec3 now = scene(src);
   vec3 m1 = now, m2 = now * now;
   for (int y = -1; y <= 1; y++) {
     for (int x = -1; x <= 1; x++) {
       if (x == 0 && y == 0) continue;
-      vec3 s = scene(vUv + vec2(float(x), float(y)) * uTexel);
+      vec3 s = scene(src + vec2(float(x), float(y)) * uSrcTexel);
       m1 += s; m2 += s * s;
     }
   }
 
   // take the motion of the nearest surface in a cross, so an edge moves with the object in front
-  vec2 at = vUv;
-  float z = texture2D(tDepth, vUv).x;
+  vec2 at = src;
+  float z = texture2D(tDepth, src).x;
   vec2 cross4[4];
-  cross4[0] = vec2(uTexel.x, 0.0); cross4[1] = vec2(-uTexel.x, 0.0);
-  cross4[2] = vec2(0.0, uTexel.y); cross4[3] = vec2(0.0, -uTexel.y);
+  cross4[0] = vec2(uSrcTexel.x, 0.0); cross4[1] = vec2(-uSrcTexel.x, 0.0);
+  cross4[2] = vec2(0.0, uSrcTexel.y); cross4[3] = vec2(0.0, -uSrcTexel.y);
   for (int i = 0; i < 4; i++) {
-    float d = texture2D(tDepth, vUv + cross4[i]).x;
-    if (d < z) { z = d; at = vUv + cross4[i]; }
+    float d = texture2D(tDepth, src + cross4[i]).x;
+    if (d < z) { z = d; at = src + cross4[i]; }
   }
 
   vec2 steady = at - uJitter; // where that surface sits without this frame's jitter
@@ -102,6 +116,8 @@ void main() {
   bool body = z < 1.0 && all(greaterThan(lp, uBodyMin)) && all(lessThan(lp, uBodyMax));
   vec4 prev = (body ? uBodyFlow : uWorldFlow) * clip;
   vec2 was = vUv - (steady - (prev.xy / prev.w * 0.5 + 0.5));
+  // without history, a smooth (bilinear, de-jittered) sample beats the blocky nearest one
+  vec3 smoothNow = scene(vUv + uJitter);
 
   float keep = uHistory;
   if (prev.w <= 0.0 || was.x < 0.0 || was.x > 1.0 || was.y < 0.0 || was.y > 1.0) keep = 0.0;
@@ -118,7 +134,29 @@ void main() {
   float agree = 1.0 - abs(a - b) / max(a, max(b, 0.05));
   keep *= mix(0.86, 1.0, agree * agree);
 
-  gl_FragColor = vec4(mix(now, old, keep), 1.0);
+  // 1.37 = 1 / mean weight over a scene pixel, so a native-resolution frame blends as before on average
+  float fresh = keep > 0.0 ? (1.0 - keep) * min(1.0, near * 1.37) : 1.0;
+  vec3 resolved = mix(old, keep > 0.0 ? now : smoothNow, fresh);
+  // Reproject opaque scenery only. Cap exposure in pixels, reject nearer silhouettes.
+  if (!body && keep > 0.0 && uShutter > 0.0 && z < 1.0) {
+    vec2 flow = (was - vUv) * uShutter;
+    float pixels = length(flow / uTexel);
+    if (pixels > 1.25) {
+      flow *= min(1.0, 13.0 / pixels);
+      vec3 accum = resolved * 2.0;
+      float weight = 2.0;
+      for (int j = -2; j <= 2; ++j) {
+        if (j == 0) continue;
+        vec2 tap = src + flow * (float(j) * 0.25);
+        float tz = texture2D(tDepth, tap).x;
+        float w = 1.0 - smoothstep(0.08,0.45,abs(tz-z)/max(0.00001,1.0-z));
+        accum += scene(tap)*w;
+        weight += w;
+      }
+      resolved = mix(resolved, accum/weight, smoothstep(1.25,4.0,pixels));
+    }
+  }
+  gl_FragColor = vec4(resolved, 1.0);
 }`;
 
 const OUTPUT_FRAG = /* glsl */ `
@@ -152,6 +190,11 @@ const JITTER = Array.from({ length: SEQUENCE }, (_, i) => [halton(i + 1, 2) - 0.
 export class TaaPass extends Pass {
   /** highest share of history in the blend; 0 turns the pass into a plain copy */
   strength = 0.94;
+  shutter = 0;
+  /** where the scene was drawn (may be smaller than the output); null = the composer's read buffer */
+  source: THREE.WebGLRenderTarget | null = null;
+  /** an occlusion factor (red) multiplied into the scene as it is gathered; null = none */
+  occlusion: THREE.Texture | null = null;
 
   private readonly resolve: THREE.ShaderMaterial;
   private readonly output: THREE.ShaderMaterial;
@@ -178,11 +221,12 @@ export class TaaPass extends Pass {
     this.resolve = new THREE.ShaderMaterial({
       ...common, name: 'redline-taa-resolve', fragmentShader: RESOLVE_FRAG,
       uniforms: {
-        tColor: { value: null }, tDepth: { value: null }, tHistory: { value: null },
+        tColor: { value: null }, tDepth: { value: null }, tHistory: { value: null }, tOcc: { value: null }, uOccOn: { value: 0 },
         uWorldFlow: { value: new THREE.Matrix4() }, uBodyFlow: { value: new THREE.Matrix4() },
         uToBody: { value: this.toBody },
         uBodyMin: { value: new THREE.Vector3(1, 1, 1) }, uBodyMax: { value: new THREE.Vector3(-1, -1, -1) },
-        uTexel: { value: new THREE.Vector2(1, 1) }, uJitter: { value: new THREE.Vector2() }, uHistory: { value: 0 },
+        uTexel: { value: new THREE.Vector2(1, 1) }, uSrcTexel: { value: new THREE.Vector2(1, 1) },
+        uJitter: { value: new THREE.Vector2() }, uHistory: { value: 0 }, uShutter: { value: 0 },
       },
     });
     this.output = new THREE.ShaderMaterial({
@@ -224,10 +268,12 @@ export class TaaPass extends Pass {
   }
 
   /**
-   * Call before the scene renders. Works out how the view and the body moved since the last frame, then
-   * shifts the projection by this frame's sub-pixel offset. `endFrame` restores the steady projection.
+   * Call before the scene renders, with the size the scene is drawn at. Works out how the view and the body moved
+   * since the last frame, then shifts the projection by this frame's sub-pixel offset. `endFrame` restores the
+   * steady projection.
    */
   beginFrame(width: number, height: number) {
+    (this.resolve.uniforms.uSrcTexel.value as THREE.Vector2).set(1 / width, 1 / height);
     const cam = this.camera, u = this.resolve.uniforms;
     cam.updateWorldMatrix(true, false);
     this.steadyProjection.copy(cam.projectionMatrix);
@@ -269,9 +315,13 @@ export class TaaPass extends Pass {
   render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget) {
     const before = this.targets[this.latest], after = this.targets[1 - this.latest];
     const u = this.resolve.uniforms;
-    u.tColor.value = readBuffer.texture;
-    u.tDepth.value = readBuffer.depthTexture;
+    const src = this.source ?? readBuffer;
+    u.tColor.value = src.texture;
+    u.tDepth.value = src.depthTexture;
     u.tHistory.value = before.texture;
+    u.tOcc.value = this.occlusion;
+    u.uOccOn.value = this.occlusion ? 1 : 0;
+    u.uShutter.value = this.shutter;
     u.uHistory.value = this.valid ? this.strength : 0;
     this.quad.material = this.resolve;
     renderer.setRenderTarget(after);

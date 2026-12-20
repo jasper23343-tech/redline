@@ -1,3 +1,4 @@
+import { fleet } from './fleet';
 import * as THREE from 'three';
 
 /**
@@ -12,6 +13,7 @@ import * as THREE from 'three';
  */
 
 export interface Livery {
+  layout?: number;
   name: string;
   /** colours, sRGB hex */
   colors: {
@@ -40,7 +42,7 @@ export interface Livery {
   /** base layer metalness under the clearcoat */
   metalness: number;
   race: { number: string; board: number; ink: number; font: string };
-  /** fictional wordmarks */
+  /** wordmarks */
   text: { bonnet: string; door: string; sill: string; quarter: string; fender: string; rear: string; banner: string; bannerSub: string; classTag: string };
 }
 
@@ -76,6 +78,39 @@ export const LIVERIES: Record<string, Livery> = {
     },
   },
 };
+
+/** a team livery on the redline layout: colours, number and wordmarks differ (all names fictional); game/Teams.ts uses it too */
+export function team(name: string, colors: Livery['colors'], number: string, words: { brand: string; door: string; quarter: string },
+  o: Partial<Pick<Livery, 'sweep' | 'roof' | 'metalness' | 'lowerLine'>> = {}): Livery {
+  const base = LIVERIES_BASE;
+  return {
+    ...base, ...o, name, colors,
+    race: { ...base.race, number },
+    text: {
+      bonnet: words.brand, door: words.door, sill: words.brand + ' RACING', quarter: words.quarter, fender: words.brand,
+      rear: words.brand, banner: words.brand, bannerSub: 'RACING', classTag: 'PRO',
+    },
+  };
+}
+const LIVERIES_BASE = LIVERIES.redline;
+
+// one per car in cars.ts (the redline car keeps 'redline')
+Object.assign(LIVERIES, {
+  kestrel: team('Kestrel Works', { base: 0xd8dce0, primary: 0x14171c, band: 0xe0301e, accent: 0xe0301e, pin: 0xd8dce0, lower: 0x14171c },
+    '91', { brand: 'KESTREL', door: 'HALCYON OIL', quarter: 'MERIDIAN' }, { metalness: 0.55 }),
+  granite: team('Granite Motorsport', { base: 0x2b2f33, primary: 0x00a19b, band: 0xe8e8e4, accent: 0x00a19b, pin: 0xe8e8e4, lower: 0x111315 },
+    '4', { brand: 'GRANITE', door: 'VANTA LUBRICANTS', quarter: 'NORDWERK' }, { metalness: 0.5, roof: false }),
+  taurox: team('Taurox Squadra', { base: 0x9ac61b, primary: 0x101214, band: 0xf2f2ee, accent: 0xf2c500, pin: 0x101214, lower: 0x101214 },
+    '63', { brand: 'TAUROX', door: 'MERIDIAN FUELS', quarter: 'KESTREL' }, { metalness: 0.3 }),
+  vortex: team('Vortex Racing', { base: 0xff7a00, primary: 0x1a2a4a, band: 0xf2f2ee, accent: 0x34c0ff, pin: 0x1a2a4a, lower: 0x1a2a4a },
+    '59', { brand: 'VORTEX', door: 'HALCYON', quarter: 'VANTA' }, { metalness: 0.2 }),
+  sidewinder: team('Sidewinder Racing', { base: 0xf2c500, primary: 0x15171b, band: 0xf2f2ee, accent: 0xc90a14, pin: 0x15171b, lower: 0x15171b },
+    '3', { brand: 'SIDEWINDER', door: 'MERIDIAN FUELS', quarter: 'NORDWERK' }, { metalness: 0.25 }),
+  nordwerk: team('Nordwerk Team', { base: 0x1f4fa8, primary: 0xf2f2ee, band: 0x0e0f12, accent: 0xd6232f, pin: 0x5bb2ea, lower: 0x0e0f12 },
+    '98', { brand: 'NORDWERK', door: 'VANTA LUBRICANTS', quarter: 'KESTREL' }, { metalness: 0.45 }),
+  fiamma: team('Fiamma Corse', { base: 0xc8102e, primary: 0x15171b, band: 0xf2c500, accent: 0xf2f2ee, pin: 0x15171b, lower: 0x15171b },
+    '51', { brand: 'FIAMMA', door: 'HALCYON OIL', quarter: 'MERIDIAN' }, { metalness: 0.3 }),
+} satisfies Record<string, Livery>);
 
 export const DEFAULT_LIVERY = 'redline';
 
@@ -173,6 +208,101 @@ function paintAtlas(g: CanvasRenderingContext2D, l: Livery) {
     gg.lineWidth = 1.2; gg.strokeStyle = ink; gg.stroke();
     fitText(gg, l.race.number, l.race.font, size, w * 0.86, ink);
   };
+
+  if (l.layout && l.layout>=5) {
+    const bathurst=l.layout===5, classic=l.layout===6, grasser=l.layout===7, rookie=l.layout===8;
+    const white='#fff',dark='#101217',yellow='#ffd628';
+    const panel=(ctx:CanvasRenderingContext2D,w:number,h:number,bg:string,label:string,fg:string)=>{
+      ctx.fillStyle=bg;ctx.fillRect(-w/2,-h/2,w,h);
+      fitText(ctx,label,WORD,h*.88,w*.91,fg);
+    };
+    const plate=(ctx:CanvasRenderingContext2D)=>{
+      panel(ctx,36,29,rookie?yellow:white,l.race.number,dark);
+      ctx.translate(0,-19);
+      panel(ctx,36,9,bathurst||rookie?dark:white,bathurst?'Meguiar’s':rookie?'SUPER GT':'BLANCPAIN',bathurst?yellow:rookie?'#ff2534':dark);
+      ctx.translate(0,38);
+      panel(ctx,36,9,rookie?white:dark,rookie?'PONOS':'PRO',rookie?'#ff5812':white);
+    };
+    for(const side of ['left','right'] as Region[]) {
+      decal(g,side,classic?-.51:grasser?-.33:-.43,grasser?.536:.615,0,plate);
+      if(bathurst||classic) {
+        decal(g,side,classic?.63:-.11,classic?.48:.315,0,gg=>{
+          fitText(gg,'Mobil',WORD,14,49,white);
+          gg.translate(32,0);panel(gg,13,13,white,'1',dark);
+        });
+        decal(g,side,1.81,.56,0,gg=>panel(gg,25,7,yellow,'PIRELLI','#e00'));
+        if(bathurst) decal(g,side,.92,.91,0,gg=>{
+          gg.fillStyle=white;gg.beginPath();gg.arc(0,0,7,0,Math.PI*2);gg.fill();
+          fitText(gg,'6',WORD,11,10,'#21731b');
+        });
+      } else if(grasser) {
+        decal(g,side,.166,.56,0,gg=>{
+          fitText(gg,'ORANGE1',WORD,12,54,dark);
+          gg.translate(0,10);fitText(gg,'ELECTRIC MOTORS',WORD,4,48,dark);
+        });
+        decal(g,side,1.63,.74,0,gg=>fitText(gg,'brose',WORD,11,41,white));
+        decal(g,side,-1.91,.4,0,gg=>fitText(gg,'brose',WORD,9,32,white));
+        decal(g,side,-1.93,.55,0,gg=>panel(gg,24,6,yellow,'PIRELLI','#d11'));
+        decal(g,side,.16,.27,0,gg=>fitText(gg,'GRASSER RACING TEAM',WORD_IT,7,91,white));
+      } else {
+        decal(g,side,.195,.623,0,gg=>{
+          gg.translate(-12,0);fitText(gg,'ENEOS',WORD,15,53,white);
+          gg.translate(40,-2);fitText(gg,'X',WORD_IT,26,22,white);
+          gg.translate(0,16);fitText(gg,'PRIME',WORD_IT,8,24,white);
+        });
+        decal(g,side,-1.89,.39,0,gg=>{
+          fitText(gg,'BRIDGESTONE',WORD_IT,6,34,dark);
+          gg.translate(0,7);fitText(gg,'AISIN',WORD_IT,6,26,white);
+        });
+      }
+    }
+    if(grasser||rookie){
+      decal(g,'top',-1.58,0,-Math.PI/2,gg=>fitText(gg,l.text.bonnet,WORD,grasser?11:19,79,grasser?dark:white));
+      decal(g,'top',-1.41,.62,Math.PI/2,plate);
+    }
+    if(grasser) decal(g,'top',.05,0,Math.PI/2,gg=>{
+      gg.fillStyle=white;gg.beginPath();gg.arc(0,0,30,0,Math.PI*2);gg.fill();
+      fitText(gg,'O1',WORD_IT,42,47,'#f60');
+    });
+    decal(g,'rear',0,.57,0,gg=>fitText(gg,rookie?'ENEOS':l.text.sill,WORD_IT,8,58,white));
+    return;
+  }
+  if (l.layout) {
+    const ford=l.layout===1, grello=l.layout===2, wrt=l.layout===3, audi=l.layout===4;
+    const white='#fff', dark='#09101c', red='#ed1532';
+    for (const side of ['right','left'] as Region[]) {
+      decal(g,side,-.43,.61,0,numberBoard(38,42,27));
+      decal(g,side,-.43,.77,0,gg=>fitText(gg,grello?'ADAC':'GT WORLD',WORD,5,31,dark));
+      decal(g,side,-.43,.45,0,gg=>fitText(gg,grello?'24h':'ROWE',WORD,5,25,red));
+      decal(g,side,.23,.56,0,gg=>{
+        fitText(gg,l.text.door,ford||grello?WORD:WORD_IT,grello?26:15,81,grello?dark:white);
+        if (ford||audi) {
+          gg.translate(0,11);
+          fitText(gg,ford?'Allianz Trade':'R A C I N G',WORD,6,66,white);
+        }
+      });
+      decal(g,side,-.10,.25,0,gg=>{
+        if(audi){gg.fillStyle=red;gg.fillRect(-22,-5,44,10);}
+        fitText(gg,l.text.sill,WORD_IT,8,99,grello?dark:white);
+      });
+      decal(g,side,-1.92,.41,0,gg=>{
+        gg.fillStyle='#ffd520';gg.fillRect(-13,-3.5,26,7);
+        fitText(gg,l.text.fender,WORD_IT,6,24,'#d01324');
+      });
+      decal(g,side,1.54,.82,0,gg=>fitText(gg,l.text.quarter,WORD_IT,7,44,grello?dark:white));
+    }
+    decal(g,'top',-1.72,0,Math.PI/2,gg=>fitText(gg,l.text.bonnet,WORD,18,84,grello||wrt?dark:audi?red:white));
+    if(grello) decal(g,'top',-1.28,0,Math.PI/2,gg=>{
+      gg.fillStyle='#ffcd00';gg.beginPath();gg.arc(0,-6,10,0,Math.PI*2);gg.fill();
+      gg.translate(0,5);fitText(gg,'Red Bull',WORD,13,60,white);fitText(gg,'Red Bull',WORD,12,58,red);
+    });
+    if(audi) decal(g,'top',.14,0,Math.PI/2,gg=>{
+      gg.strokeStyle=white;gg.lineWidth=1.4;
+      for(let i=0;i<4;i++){gg.beginPath();gg.arc((i-1.5)*13,0,9,0,2*Math.PI);gg.stroke();}
+    });
+    decal(g,'rear',0,.61,0,gg=>fitText(gg,l.text.rear,WORD_IT,8,78,grello?dark:white));
+    return;
+  }
 
   for (const side of ['right', 'left'] as Region[]) {
     // door number board, class tag and a wordmark under it
@@ -280,7 +410,7 @@ export function liveryUniforms(l: Livery, atlas: LiveryAtlas | null): LiveryUnif
     lvBase: col(c.base), lvPrimary: col(c.primary), lvBand: col(c.band), lvAccent: col(c.accent), lvPin: col(c.pin), lvLower: col(c.lower),
     lvSweep: { value: new THREE.Vector4(l.sweep.slope, l.sweep.offset, l.sweep.band, l.sweep.pin) },
     lvZones: { value: new THREE.Vector4(l.lowerLine, l.roof ? 1 : 0, l.mirrorCaps ? 1 : 0, l.sweep.dots ? 1 : 0) },
-    lvTail: { value: new THREE.Vector4(l.tail?.line ?? 0, l.tail?.slope ?? 0, l.tail ? 1 : 0, 0) },
+    lvTail: { value: new THREE.Vector4(l.tail?.line ?? 0, l.tail?.slope ?? 0, l.tail ? 1 : 0, l.layout ?? 0) },
     lvAtlas: { value: atlas?.texture ?? null },
     lvUseAtlas: { value: atlas ? 1 : 0 },
   };
@@ -295,6 +425,99 @@ varying vec3 vLvPos; varying vec3 vLvNrm;
 float lvStep(float e, float x) { float w = max(fwidth(x), 1e-4) * 0.75; return smoothstep(e - w, e + w, x); }
 vec3 lvField(vec3 p, vec3 n) {
   float ax = abs(p.x);
+  // lvTail.w travels with the rest of the palette when a car is repainted.
+  float layoutId = lvTail.w;
+  if (layoutId > 0.5) {
+    vec3 paint = lvBase;
+    if (layoutId < 1.5) {
+      // HRT: deep blue flanks, short slanted white bars wrapping around the bumpers.
+      float u = p.z - p.y * .65;
+      paint = mix(paint,lvPrimary, .63 * (1.0-lvStep(.38,p.y)));
+      float dashes = lvStep(.68,fract(u * 12.0));
+      float row = 1.0-lvStep(.045,abs(p.y-.70-.10*p.z));
+      float ends = max(lvStep(.88,u),1.0-lvStep(-1.55,u));
+      paint = mix(paint,lvBand,row*ends*dashes);
+      paint = mix(paint,lvPrimary,lvStep(1.28,p.z)*lvStep(.42,ax-.4*(p.z-1.28)));
+    } else if (layoutId < 2.5) {
+      // Manthey: scalloped green arrows on fluorescent yellow with dark bonnet inset.
+      float v = p.z - 1.75*abs(p.y-.49) - 1.25*max(.0,.83-ax);
+      float stripe = 1.0-lvStep(.068,abs(fract(v*2.15)-.5));
+      paint = mix(paint,lvPrimary,max(stripe*lvStep(.60,ax),lvStep(.90,v)));
+      paint = mix(paint,lvPrimary,1.0-lvStep(.043,abs(ax-.48+.32*abs(p.z+1.2))));
+      float hood = max(abs(p.z+1.21)-.39, ax-.40-.21*(p.z+1.21));
+      paint = mix(paint,vec3(.008,.023,.055),1.0-lvStep(0.,hood));
+    } else if (layoutId < 3.5) {
+      // Spa: WRT tricolour over the front arches, red haunch and stepped blue flanks.
+      float u = p.z - .83*p.y;
+      float arch = ax + .64*(p.z+1.64);
+      if (u < -1.33) {
+        paint = mix(paint,lvPrimary,lvStep(.58,arch));
+        paint = mix(paint,vec3(.006,.04,.56),lvStep(.93,arch));
+        paint = mix(paint,vec3(.01,.43,1.),lvStep(1.16,arch));
+      }
+      paint = mix(paint,lvPrimary,lvStep(-.19,u)*lvStep(.66,p.y));
+      float line = abs(p.y-.51-.08*p.z);
+      paint = mix(paint,vec3(.008,.033,.31),lvStep(-.7,u)*(1.0-lvStep(.14,line)));
+      paint = mix(paint,lvLower,1.0-lvStep(.31+.08*p.z,p.y));
+    } else if (layoutId < 4.5) {
+      // Saintéloc: carbon centre, blue shoulders and tapering black rear quarter.
+      paint = mix(paint,lvPrimary,1.0-lvStep(.45+.12*(p.z+1.3),ax));
+      paint = mix(paint,lvPrimary,lvStep(1.14,p.y));
+      paint = mix(paint,lvPrimary,lvStep(.47,p.z-.92*p.y));
+      paint = mix(paint,lvPrimary,1.0-lvStep(.16+.17*p.z,p.y));
+      paint = mix(paint,lvBand,1.0-lvStep(.024,abs(p.y-.31-.064*p.z)));
+    } else if (layoutId < 5.5) {
+      // Bathurst: green nose and shoulder dissolve into the dark carbon doors.
+      float side = lvStep(-.89,p.z+.37*p.y)*lvStep(.63,ax);
+      float edge = p.y-.65-.085*p.z;
+      vec2 cell = vec2(p.z+p.y,p.z-p.y)*14.0;
+      float noise = fract(sin(dot(floor(cell),vec2(7.1,19.3)))*947.3);
+      float tile = max(abs(fract(cell.x)-.5),abs(fract(cell.y)-.5));
+      float fade = mix(lvStep(0.,edge),lvStep(.0,edge+.43*(noise-.5)),1.-lvStep(.44,tile));
+      paint = mix(lvBase,lvPrimary,side*(1.-fade));
+      paint = mix(paint,lvPrimary,1.-lvStep(.23,ax));
+      paint = mix(paint,lvBand,1.-lvStep(.017,abs(p.z+.37*p.y+.89)));
+      paint = mix(paint,lvPrimary,lvStep(1.14,p.y));
+    } else if (layoutId < 6.5) {
+      // 2016: green waist stripe splitting into a pair of wedges over white.
+      vec3 lime=vec3(.31,.64,.028);
+      float diag = p.z - 1.58*p.y;
+      float stripe = abs(p.y-.845-.022*p.z);
+      paint = mix(paint,lime,lvStep(-.94,p.z)*(1.-lvStep(.07,stripe)));
+      paint = mix(paint,lvPrimary,lvStep(-.94,p.z)*(1.-lvStep(.044,stripe)));
+      paint = mix(paint,lime,lvStep(-.64,diag)*(1.-lvStep(1.56,diag)));
+      paint = mix(paint,lvPrimary,lvStep(-.37,diag)*(1.-lvStep(1.39,diag)));
+      paint = mix(paint,lvBase,lvStep(1.67,p.z));
+      paint = mix(paint,lvPrimary,1.-lvStep(.19,ax));
+    } else if (layoutId < 7.5) {
+      // Grasser: orange roof, narrowing nose panel and black scissor around the intake.
+      float hood = max(ax - .68 - .33*(p.z+1.28),p.z+.87);
+      float rear = p.z + .87*p.y;
+      paint=mix(paint,lvLower,1.-lvStep(.026,hood));
+      paint=mix(paint,lvPrimary,1.-lvStep(0.,hood));
+      paint=mix(paint,lvLower,lvStep(-1.25,p.z)*(1.-lvStep(.58,ax))*(1.-lvStep(1.74,p.z)));
+      paint=mix(paint,lvPrimary,lvStep(1.10,p.y));
+      paint=mix(paint,lvLower,lvStep(.93,rear)*(1.-lvStep(1.62,rear))*lvStep(.65,ax));
+      paint=mix(paint,lvPrimary,lvStep(.94,rear)*(1.-lvStep(1.55,rear))*lvStep(.67,p.y));
+      paint=mix(paint,lvLower,1.-lvStep(.28,p.y));
+    } else {
+      // Rookie Racing: ENEOS orange, gold arc, red hood and broken rear speed stripes.
+      float curve = .41 + .34*pow(abs(p.z-.13),1.65);
+      float arc = abs(p.y-curve);
+      float flank = lvStep(.64,ax);
+      float bars = fract(11.*(p.y+.2*p.z));
+      float rake = p.z-.68*p.y;
+      paint=mix(paint,vec3(.72,.008,.018), (1.-lvStep(-.82,p.z))*(1.-lvStep(.62,ax)));
+      paint=mix(paint,lvPrimary,flank*(1.-lvStep(curve-.06,p.y))*lvStep(.28,p.z));
+      paint=mix(paint,vec3(.68,.36,.04),flank*(1.-lvStep(.028,arc)));
+      paint=mix(paint,vec3(.75,.012,.016),flank*(1.-lvStep(.022,abs(p.y-curve+.06))));
+      paint=mix(paint,lvPrimary,lvStep(.91,rake));
+      float streak = lvStep(.25,bars)*(1.-lvStep(.73,bars))*lvStep(.17,rake)*lvStep(.7,ax);
+      paint=mix(paint,mix(lvBase,lvBand,step(.72,fract(3.7*rake))),streak);
+      paint=mix(paint,lvPrimary,lvStep(1.015,p.y));
+    }
+    return mix(lvLower,paint,lvStep(.19,p.y));
+  }
   float s = p.z + lvSweep.x * (p.y - 1.0) + lvSweep.y;
   float pin = lvSweep.w, band = lvSweep.z;
   vec3 c = lvPrimary;
@@ -397,3 +620,8 @@ export const BANNER_FRAG_COLOR = /* glsl */ `
   diffuseColor.a = mix(diffuseColor.a, 1.0, a);
 }
 `;
+
+for (const f of fleet) {
+  LIVERIES[f.id] = team(f.name, {base:f.paint,primary:f.primary,band:f.accent,accent:f.accent,pin:0xf7f7f4,lower:0x101216},
+    f.number, {brand:f.name.split(' ')[0].toUpperCase(), door:'APEX CIRCUIT', quarter:'RACEWORKS'});
+}

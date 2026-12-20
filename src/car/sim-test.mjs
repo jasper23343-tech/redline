@@ -1,14 +1,21 @@
 // Headless vehicle test on the real Nordschleife data. From the repo root:
-//   npx rolldown src/car/sim-test.mjs -o <tmp>/sim.mjs -p node && node <tmp>/sim.mjs [all|rest|launch|brake|lap|keys]
+//   npx rolldown src/car/sim-test.mjs -o <tmp>/sim.mjs -p node && node <tmp>/sim.mjs [all|rest|launch|brake|lap|keys|crash]
+// DAMAGE=1 turns crash damage on (src/car/Damage.ts); off by default so the bot numbers stay comparable.
 // Drives the physics with a simple line-following controller and prints acceleration, braking, lateral g,
 // stability and standstill numbers. No browser, no rendering.
 import fs from 'node:fs';
+import * as THREE from 'three';
 import { TrackData } from '../world/TrackData.ts';
 import { Vehicle } from './Vehicle.ts';
-import { GT3_SPEC, FERRARI_PLACEHOLDER } from './config.ts';
+import { CARS, carById } from './cars.ts';
+// CAR=<id> (src/car/cars.ts) drives another car
+const CAR = carById(process.env.CAR || 'redline') ?? CARS[0];
+const SPEC = CAR.spec;
 import { RAMP } from './Input.ts';
+import { speedProfile, lineCurvature, makeBot as makeBotShared } from './Bot.ts';
 
-const track = new TrackData(JSON.parse(fs.readFileSync('public/data/nordschleife/track.json', 'utf8')));
+// TRACK=spa (a folder under public/data) drives another circuit
+const track = new TrackData(JSON.parse(fs.readFileSync(`public/data/${process.env.TRACK || 'nordschleife'}/track.json`, 'utf8')));
 const which = process.argv[2] || 'all';
 const DT = 1 / 60;
 const KMH = 3.6;
@@ -16,95 +23,21 @@ const G = 9.81;
 const START_S = track.length - 60;
 
 const mk = (opts = {}) => {
-  const v = new Vehicle(GT3_SPEC, track, FERRARI_PLACEHOLDER.hull);
-  Object.assign(v.assists, { transmission: 'auto', abs: true, tc: true, steeringAssist: true }, opts);
+  const v = new Vehicle(SPEC, track, CAR.model.hull);
+  Object.assign(v.assists, { transmission: 'auto', abs: 4, tc: 3, steeringAssist: true }, opts);
+  v.damageOn = process.env.DAMAGE === '1';
   return v;
 };
 const inp = (o = {}) => ({ throttle: 0, brake: 0, steer: 0, shiftUp: false, shiftDown: false, lookBack: false, lookLeft: false, lookRight: false, ...o });
 const bad = (v) => !Number.isFinite(v.pos.x + v.pos.y + v.pos.z + v.vel.x + v.vel.y + v.vel.z + v.angVel.x + v.angVel.y + v.angVel.z + v.engineW);
 const f = (x, n = 2) => x.toFixed(n);
 
-// ---------------------------------------------------------------- speed profile for the driver bot
-function buildProfile(mu, latScale) {
-  const n = track.n, st = track.step;
-  const k = 0.5 * GT3_SPEC.aero.rho * GT3_SPEC.aero.cla / GT3_SPEC.mass;
-  const vmax = new Float64Array(n), cs = new Float64Array(n);
-  for (let i = 0; i < n; i++) {
-    let c = 0;
-    for (let j = -5; j <= 5; j++) c += Math.abs(track.curv[(i + j + n) % n]);
-    c = (c / 11) * latScale;
-    cs[i] = c;
-    vmax[i] = c > mu * k ? Math.min(92, Math.sqrt((mu * G) / (c - mu * k))) : 92;
-  }
-  // braking (backward) passes, friction circle: braking uses what cornering leaves
-  const aBrake = (v, c) => {
-    const a = mu * (G + k * v * v), al = c * v * v;
-    return 0.85 * Math.sqrt(Math.max(0.15 * a * a, a * a - al * al));
-  };
-  for (let pass = 0; pass < 2; pass++)
-    for (let i = n - 1; i >= 0; i--) {
-      const nx = vmax[(i + 1) % n];
-      const lim = Math.sqrt(nx * nx + 2 * aBrake(nx, cs[(i + 1) % n]) * st);
-      if (lim < vmax[i]) vmax[i] = lim;
-    }
-  return vmax;
-}
-
-function makeBot(v, profile, opts = {}) {
-  const lineK = opts.lineK ?? 1;
-  const R = v.pos.clone();
-  let pwmT = 0, steerKey = 0, latch = 0;
-  return (keyboard) => {
-    const tl = v.telemetry;
-    const spd = Math.max(0, tl.speed);
-    // Stanley controller on the racing line: heading error at a short preview + cross-track error
-    const sp = tl.s + 3 + 0.18 * spd;
-    track.rightAt(sp, R);
-    const tx = R.z, tz = -R.x;                                  // path tangent
-    const fx = Math.cos(tl.heading), fz = Math.sin(tl.heading); // car forward
-    const rx = -fz, rz = fx;                                    // car right
-    const psi = Math.atan2(tx * rx + tz * rz, tx * fx + tz * fz);
-    const e = track.racingLine(tl.s) * lineK - tl.t;
-    const delta = psi + Math.atan((1.4 * e) / (spd + 3));
-    // invert the car's speed-sensitive steering map (road-wheel angle -> key/stick value)
-    const lockV = GT3_SPEC.steering.lock / (1 + spd / 7);
-    let steer = v.steerInputFor ? v.steerInputFor(delta) : Math.sign(delta) * Math.min(1, Math.abs(delta) / lockV) ** (1 / 1.5);
-    const i = Math.floor(track.wrap(tl.s + spd * 0.3) / track.step) % track.n;
-    const vt = profile[i] * (tl.onTrack ? 1 : 0.6);
-    let throttle = 0, brake = 0;
-    if (spd > vt + 0.8) brake = Math.min(1, (spd - vt) / 3);
-    else throttle = Math.max(0, Math.min(1, (vt - spd) / 1.5 + 0.25));
-    // running out of road: lift (the bot's version of a driver reading the exit)
-    const hw = track.halfWidth(tl.s);
-    const vLat = (v.vel.x * R.x + v.vel.z * R.z) / Math.hypot(R.x, R.z); // drift toward the right edge (m/s)
-    const tAhead = tl.t + vLat * 0.6;
-    const margin = hw - Math.abs(tAhead);
-    if (margin < 1.2 && Math.sign(vLat) === Math.sign(tl.t)) throttle *= Math.max(0, margin / 1.2);
-    if (keyboard) {
-      // binary keys tapped like a human: pedals on for a fraction of a ~0.15 s period (pulse-width
-      // modulation); steering held while Input's ramped value is short of what the line needs and
-      // released once it is past it, each decision held for at least 3 frames (50 ms)
-      pwmT = (pwmT + DT) % 0.15;
-      const ph = pwmT / 0.15;
-      const key = (x) => (x > 0.85 || ph < x ? 1 : 0);
-      if (opts.kb && opts.steerTrack !== false) {
-        if (latch > 0) latch--;
-        else {
-          const cur = opts.kb.steer, want = Math.abs(steer), sg = Math.sign(steer);
-          let k = steerKey;
-          if (want < 0.04) k = 0;
-          else if ((cur !== 0 && Math.sign(cur) !== sg) || want > 0.97 || Math.abs(cur) < want - 0.03) k = sg;
-          else if (Math.abs(cur) > want + 0.03) k = 0;
-          if (k !== steerKey) { steerKey = k; latch = 2; }
-        }
-        steer = steerKey;
-      } else steer = Math.sign(steer) * key(Math.abs(steer));
-      throttle = key(throttle);
-      brake = key(brake);
-    }
-    return inp({ throttle, brake, steer });
-  };
-}
+// ---------------------------------------------------------------- the driver bot (car/Bot.ts)
+const buildProfile = (mu, latScale, curv = track.curv) => speedProfile(track, SPEC, mu, latScale, curv);
+// LINEPROFILE=1: curvature of the racing line itself, not the centreline's
+const lineCurv = () => lineCurvature(track);
+// LINEPROFILE also steers by the line's own heading
+const makeBot = (v, profile, opts = {}) => makeBotShared(v, profile, { ...opts, lineProfile: !!process.env.LINEPROFILE, dt: DT });
 
 // keyboard smoothing, the same ramps and rules as KeyboardInput.poll (target steer is -1, 0 or +1)
 function ramp(state, target, dt) {
@@ -221,10 +154,11 @@ function lapTest(opts = {}, label = 'lap', keyboard = false, mu = +(process.env.
   console.log(`\n== ${label}`);
   const v = mk(opts);
   v.reset(START_S);
-  const profile = buildProfile(mu, 0.82);
+  const profile = process.env.LINEPROFILE ? buildProfile(mu, +(process.env.LINESCALE || 1), lineCurv()) : buildProfile(mu, 0.82);
   const kb = { throttle: 0, brake: 0, steer: 0 };
   const bot = makeBot(v, profile, { kb, steerTrack: !process.env.PWMSTEER });
   let t = 0, lastS = v.telemetry.s, laps = 0, tLap0 = 0;
+  let dmgSeq = 0, dmgHits = 0;
   const airBy = {};
   let latMidAt = '', stuckT = 0, resets = 0;
   let latF = 0, latMid = 0, latHi = 0, cleanT = 0;
@@ -247,6 +181,11 @@ function lapTest(opts = {}, label = 'lap', keyboard = false, mu = +(process.env.
     stepCost += performance.now() - c0; steps++;
     t += DT;
     const tl = v.telemetry;
+    if (v.damage.last.seq !== dmgSeq) {
+      dmgSeq = v.damage.last.seq; dmgHits++;
+      const d = v.damage.last;
+      console.log(`  tyre damage t=${f(t, 1)} ${track.sectionAt(tl.s)} s=${f(tl.s, 0)}: ${WHEEL[d.wheel]} hit ${f(d.v, 1)} m/s -> health ${f(d.health)}`);
+    }
     if (process.env.NANW && t > +process.env.NANW) console.log(`  N ${f(t, 3)} pos=${v.pos.toArray().map((x) => f(x, 2))} vel=${v.vel.toArray().map((x) => f(x, 2))} w=${v.angVel.toArray().map((x) => f(x, 2))} q=${v.quat.toArray().map((x) => f(x, 3))} om=${v.wheels.map((w) => f(w.omega, 1))} d=${v.wheels.map((w) => f(w.d, 3))} ld=${v.wheels.map((w) => f(w.load, 0))} ux=${v.wheels.map((w) => f(w.ux, 3))} uy=${v.wheels.map((w) => f(w.uy, 3))} eng=${f(v.engineW, 1)} s=${f(tl.s, 1)} t=${f(tl.t, 2)} imp=${f(tl.impact, 1)}`);
     if (tl.speed < 2 && t > 5) stuckT += DT; else stuckT = 0;
     if (stuckT > 4) { v.reset(tl.s); resets++; stuckT = 0; }
@@ -320,13 +259,110 @@ function lapTest(opts = {}, label = 'lap', keyboard = false, mu = +(process.env.
   console.log(`max lat ${f(maxLat)} g, max braking ${f(maxBrake)} g, top ${f(vtop, 1)} km/h, impacts ${impacts}, off-track ${offs}x / ${f(offT, 1)} s, 2+ wheels airborne ${f(airT, 2)} s`);
   console.log(`max body slip ${f(maxBeta * 57.3, 1)} deg, frames >34deg ${spins}, max wheel slip ${f(maxSlip)}, yaw-rate RMS >240 km/h ${f(Math.sqrt(yawHi / Math.max(1, yawHiN)), 4)} rad/s`);
   console.log(`physics cost ${f((stepCost / steps), 3)} ms per 60 Hz frame (8 substeps)`);
+  if (v.damageOn) console.log(`tyre damage events ${dmgHits}, health at the end ${health(v)}`);
   if (which === 'lap' || which === 'keys') console.log('sectors: ' + secTimes.join(', '));
+}
+
+// ---------------------------------------------------------------- crash damage (src/car/Damage.ts)
+const WHEEL = ['FL', 'FR', 'RL', 'RR'];
+const health = (v) => Array.from(v.tyreHealth, (h, i) => `${WHEEL[i]} ${f(h)}`).join(' ');
+
+/** the car at `kmh` on the longest straight, `s` metres in, yawed `deg` (+ = nose left) about the track's up */
+function launchAt(v, s, kmh, deg) {
+  v.reset(s);
+  const fr = track.frameAt(s);
+  v.quat.premultiply(new THREE.Quaternion().setFromAxisAngle(fr.up, (deg * Math.PI) / 180));
+  const sp = kmh / KMH;
+  v.vel.set(0, 0, -1).applyQuaternion(v.quat).multiplyScalar(sp);
+  for (const w of v.wheels) w.omega = sp / w.radius;
+  v.gear = Math.max(1, Math.min(SPEC.gearbox.ratios.length, Math.round(sp / 15)));
+  v.prev.pos.copy(v.pos); v.prev.quat.copy(v.quat);
+}
+
+/** angled into the barrier on `side` (-1 left, +1 right) at kmh, coasting, no steering: what the tyres took */
+function crashOnce(kmh, deg, side, label) {
+  const v = mk();
+  v.damageOn = true;
+  const hits = [];
+  const hit0 = v.hitTyre.bind(v);
+  v.hitTyre = (p, sp) => { hits.push({ x: p.x, z: p.z, v: sp }); hit0(p, sp); };
+  const st = findStraight();
+  launchAt(v, track.wrap(st.s + 120), kmh, -side * deg);
+  let t = 0, tHit = -1, maxImp = 0;
+  for (let k = 0; k < 60 * 12; k++) {
+    v.step(DT, inp());
+    t += DT;
+    maxImp = Math.max(maxImp, v.telemetry.impact);
+    if (tHit < 0 && v.telemetry.impact > 1) tHit = t;
+    if (tHit >= 0 && t > tHit + 2.5) break;
+    if (bad(v)) { console.log('NaN'); break; }
+  }
+  const worst = hits.reduce((a, h) => (h.v > a.v ? h : a), { v: 0, x: 0, z: 0 });
+  const dmg = Array.from(v.tyreHealth, (h, i) => (h < 1 ? `${WHEEL[i]} ${f(h)}${v.damage.leak[i] > 0 ? ` (leaking ${f(v.damage.leak[i] * 60, 2)}/min)` : ''}` : '')).filter(Boolean);
+  console.log(`${label.padEnd(24)} impact ${f(maxImp, 1)} m/s normal (${hits.length} hull contacts > 6 m/s, worst at x=${f(worst.x)} z=${f(worst.z)}): ${dmg.length ? dmg.join(', ') : 'no tyre damage'}`);
+  return v;
+}
+
+/** with the tyres in `healthOf`'s state (frozen): pull at 100 km/h hands off, and what a bot lap segment still reaches */
+function behaviour(healthOf, label) {
+  const st = findStraight();
+  // hands off at a held speed (throttle holds it): how far the car pulls in 3 s
+  const pull = (kmh) => {
+    const v = mk();
+    v.damageOn = false;
+    launchAt(v, track.wrap(st.s + 50), kmh, 0);
+    v.tyreHealth.set(healthOf ? healthOf.tyreHealth : [1, 1, 1, 1]); v.damage.sync();
+    const p0 = v.pos.clone(), r0 = new THREE.Vector3(1, 0, 0).applyQuaternion(v.quat), f0 = new THREE.Vector3(0, 0, -1).applyQuaternion(v.quat);
+    for (let k = 0; k < 60 * 3; k++) v.step(DT, inp({ throttle: Math.max(0, Math.min(1, (kmh / KMH - v.telemetry.speed) / 3)) }));
+    const side = v.pos.clone().sub(p0).dot(r0);
+    const fw = new THREE.Vector3(0, 0, -1).applyQuaternion(v.quat);
+    const yaw = Math.atan2(fw.dot(r0), fw.dot(f0)) * 57.3;
+    return `${f(Math.abs(side), 2)} m ${side < 0 ? 'L' : 'R'} / ${f(Math.abs(yaw), 1)} deg`;
+  };
+  // the bot from the straight's start for 70 s on a profile for 85% of its usual grip
+  const w = mk();
+  w.damageOn = false;
+  w.reset(st.s);
+  w.tyreHealth.set(healthOf ? healthOf.tyreHealth : [1, 1, 1, 1]); w.damage.sync();
+  const bot = makeBot(w, buildProfile(1.42 * 0.85, 0.82));
+  let t = 0, vtop = 0, latF = 0, latMax = 0, imps = 0, dist = 0, lastS = w.telemetry.s;
+  for (let k = 0; k < 60 * 70; k++) {
+    w.step(DT, bot()); t += DT;
+    const tl = w.telemetry;
+    vtop = Math.max(vtop, tl.speed * KMH);
+    latF += (tl.gLat - latF) * Math.min(1, DT / 0.5);
+    if (tl.onTrack) latMax = Math.max(latMax, Math.abs(latF));
+    if (tl.impact > 1) imps++;
+    let ds = tl.s - lastS; if (ds < -track.length / 2) ds += track.length; dist += ds; lastS = tl.s;
+    if (bad(w)) { console.log('NaN'); break; }
+  }
+  console.log(`${label.padEnd(12)} hands off 3 s: 100 km/h ${pull(100)}, 160 km/h ${pull(160)}; bot 70 s: ${f(dist, 0)} m, top ${f(vtop, 0)} km/h, max lat ${f(latMax)} g (0.5 s avg), impacts ${imps}`);
+}
+
+function crashTests() {
+  console.log(`\n== crash damage (${CAR.id}, ${process.env.TRACK || 'nordschleife'}): coasting into a barrier, no steering`);
+  const runs = [];
+  for (const [side, name] of [[-1, 'left'], [1, 'right']]) {
+    for (const kmh of [60, 100, 150]) runs.push([crashOnce(kmh, 30, side, `${name} 30deg ${kmh} km/h`), `${name} ${kmh}`]);
+    crashOnce(150, 6, side, `${name} scrape 6deg 150`);
+    crashOnce(150, 12, side, `${name} scrape 12deg 150`);
+  }
+  for (const kmh of [60, 100]) runs.push([crashOnce(kmh, 85, -1, `nose 85deg ${kmh} km/h`), `nose ${kmh}`]);
+  // the slow puncture of the 60 km/h left hit, deflating on its own
+  const slow = mk(); slow.tyreHealth.set(runs[0][0].tyreHealth); slow.damage.leak.set(runs[0][0].damage.leak); slow.damage.sync();
+  let line = '  slow puncture after left 60:', el = 0;
+  for (const at of [0, 30, 60, 120, 180]) { for (; el < at; el += 0.5) slow.damage.step(0.5); line += ` ${at}s FL ${f(slow.tyreHealth[0])}`; }
+  console.log(line);
+  console.log('\n-- after the crash (tyre state frozen)');
+  behaviour(null, 'sound tyres');
+  for (const [v, label] of runs) if (v.tyreHealth.some((h) => h < 1)) behaviour(v, label);
 }
 
 const t0 = Date.now();
 if (which === 'all' || which === 'rest') restTests();
-if (which === 'all' || which === 'launch') { launchTest(); launchTest({ tc: false }, 'launch, TC off'); }
-if (which === 'all' || which === 'brake') { brakeTest(); brakeTest({ abs: false }, 'braking 200-0, ABS off'); }
+if (which === 'all' || which === 'launch') { launchTest(); launchTest({ tc: 0 }, 'launch, TC off'); }
+if (which === 'all' || which === 'brake') { brakeTest(); brakeTest({ abs: 0 }, 'braking 200-0, ABS off'); }
 if (which === 'all' || which === 'lap') lapTest();
 if (which === 'all' || which === 'keys') lapTest({}, 'lap, binary keys + ramps', true);
+if (which === 'crash') crashTests();
 console.log(`\n(${((Date.now() - t0) / 1000).toFixed(1)} s)`);

@@ -57,6 +57,20 @@ export interface ModelConfig {
   livery?: string;
   /** windscreen banner strip along the glass top edge (car space); omit for none */
   banner?: { top: number; curve: number; height: number; halfWidth: number; z0: number; z1: number };
+  /**
+   * The model has its own roof and cabin (the GT3 models in public/models/cars.json). Its cockpitHide
+   * nodes show outside the cockpit view only and the procedural cockpit shows inside it only, the
+   * road-car cabin trim pass is skipped, and the paint's back faces render as dark trim from inside.
+   * Meshes are matched by mesh name as well as material name (paint, glass, headlight, taillight,
+   * wheel_xx_tyre, brake_disc_xx, caliper_xx); the rest keep the model's own colours.
+   */
+  ownCabin?: boolean;
+  /** livery fit to this body: x scale, z scale, z centre (car point -> the livery's reference body) */
+  liveryFit?: [number, number, number];
+  /** models without a taillight mesh: glass behind this z is the tail-lamp lens */
+  tailLens?: number;
+  /** headlight-mesh parts further back than this z are not lamps (badges, cabin LEDs) */
+  headZ?: number;
 }
 
 export const FERRARI_PLACEHOLDER: ModelConfig = {

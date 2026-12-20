@@ -225,9 +225,13 @@ farm = mix( farm, cGrass * 1.05, margin * 0.8 );
 vec3 floorC = cForest * ( 0.75 + 0.5 * nD.r ) * mix( vec3( 1.0 ), vec3( 1.18, 1.0, 0.82 ), nC.a );
 floorC = mix( floorC, cCanopy * ( 0.7 + 0.6 * nC.r ), smoothstep( uTreeDist * 0.7, uTreeDist, camDist ) * 0.85 );
 
-// villages / car parks: paving with gardens; forest tracks
-vec3 pave = mix( cAsphalt, vec3( 0.2, 0.19, 0.17 ), smoothstep( 0.3, 0.7, nD.a ) ) * ( 0.85 + 0.3 * nE.r );
-vec3 village = mix( pave, meadow * 1.08, smoothstep( 0.42, 0.6, nC.a ) * 0.75 );
+// car parks, commercial and industrial yards: paving with a few verges (residential land and farmyards are
+// 'yards' in the landcover and stay grass); forest tracks
+float pGreen = smoothstep( 0.5, 0.62, nC.a ) * 0.6;
+// asphalt or gravel by area (210 m noise, so a car park is one or the other rather than 5 m blotches); the
+// gravel tone stays near the gravel photo's own mean so the near-field detail does not brighten it
+vec3 pave = mix( cAsphalt, vec3( 0.105, 0.088, 0.07 ), smoothstep( 0.45, 0.55, nB.g ) ) * ( 0.9 + 0.12 * nD.a ) * ( 0.92 + 0.16 * nE.r );
+vec3 village = mix( pave, meadow * 1.08, pGreen );
 vec3 trackC = mix( cDirt, cGrassDry, 0.25 ) * ( 0.8 + 0.3 * nD.r );
 
 // steep ground
@@ -291,7 +295,7 @@ const PHOTO_SHADE = /* glsl */ `
 		float pLitter = smoothstep( 0.42, 0.62, nB.r );
 		pChain( pw, forestW * ( 1.0 - pLitter ), 3 );
 		pChain( pw, forestW * pLitter, 4 );
-		pChain( pw, pavedW * ( 1.0 - smoothstep( 0.42, 0.6, nC.a ) * 0.75 ), 8 );
+		pChain( pw, pavedW * ( 1.0 - pGreen ), 8 );
 		pChain( pw, trackW * ( 1.0 - forestW * 0.4 ), 5 );
 		float pMoss = smoothstep( 0.35, 0.65, nC.r + forestW * 0.3 );
 		pChain( pw, rockW * ( 1.0 - pMoss ), 6 );

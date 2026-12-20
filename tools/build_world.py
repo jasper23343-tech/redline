@@ -1,11 +1,11 @@
-# Builds the Nordschleife world data for the game from OSM + terrain tiles.
-# Outputs to public/data/nordschleife/:
+# Builds a circuit's world data for the game from OSM + terrain tiles. Usage: python tools/build_world.py [track id]
+# (config in tools/tracks.py). Outputs to the track's out dir, e.g. public/data/nordschleife/:
 #   track.json      centerline samples (2 m) with width, bank, profile flags, sections, bridges
 #   terrain.bin     Float32 heightmap (carved to fit the road), see terrain.json for the grid
 #   terrain.json    grid metadata
-#   landcover.png   RGBA 4 m/px: R forest, G farmland/meadow-ness, B paved, A distance-to-track/2 m
+#   landcover.png   RGBA 4 m/px: R forest, G farmland/meadow-ness, B paved (1) / yards (0.75) / water (0.5), A distance-to-track/2 m
 #   trees.bin       Float32 x,z,scale,kind per tree
-#   buildings.json  footprints in local meters with heights
+#   buildings.json  classified footprints (tools/buildings.py)
 import json, math, os, sys
 import numpy as np
 from scipy.interpolate import splprep, splev
@@ -15,12 +15,14 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(__file__))
 from dem import sample as dem_sample
+from tracks import config
+C = config()
 
-OUT = 'public/data/nordschleife'
+OUT = os.environ.get('OUT', C['out'])   # OUT=<dir> builds elsewhere (e.g. to diff a rebuild)
 os.makedirs(OUT, exist_ok=True)
-rng = np.random.default_rng(1927)
+rng = np.random.default_rng(C['seed'])
 
-LAT0, LON0 = 50.3590, 6.9630
+LAT0, LON0 = C['lat0'], C['lon0']
 R_EARTH = 6378137.0
 def to_local(lat, lon):
     lat = np.asarray(lat, float); lon = np.asarray(lon, float)
@@ -32,10 +34,11 @@ def to_latlon(x, z):
     lat = LAT0 - np.degrees(np.asarray(z) / R_EARTH)
     return lat, lon
 
-osm = json.load(open('data/raw/osm.json', encoding='utf-8'))
+osm = json.load(open(f"{C['raw']}/osm.json", encoding='utf-8'))
 NODES = osm['nodes']
 WAYS = {w['id']: w for w in osm['ways']}
-loop = json.load(open('data/raw/loop.json', encoding='utf-8'))
+loop = json.load(open(f"{C['raw']}/loop.json", encoding='utf-8'))
+LOOP_NODES = {p['id'] for p in loop}
 
 # ---------------------------------------------------------------- centerline
 lx, lz = to_local([p['lat'] for p in loop], [p['lon'] for p in loop])
@@ -75,7 +78,17 @@ width = np.array([loop[i]['width'] for i in raw_i], float)
 def circ_smooth(a, sigma):
     return gaussian_filter1d(a, sigma, mode='wrap')
 width = circ_smooth(width, 12)            # 24 m blend between tagged widths
-width = np.clip(width, 7.0, 12.5)
+width = np.clip(width, *C['width_clip'])
+
+# centreline offset and width from the orthophoto, where the circuit has one (tools/ortho.py, ortho_fit.py)
+if C.get('ortho') and os.path.exists(f"{C['raw']}/ortho/index.json"):
+    import ortho_fit
+    cx, cz, width, STEP, remap = ortho_fit.fit(C, cx, cz, width, STEP)
+    ri = np.round(remap).astype(int) % NS
+    names = [names[i] for i in ri]
+    raw_i = raw_i[ri]
+    s = np.arange(NS) * STEP
+    LENGTH = STEP * NS
 
 # tangent / normal / curvature (2D)
 tx = np.gradient(np.concatenate([cx[-3:], cx, cx[:3]]))[3:-3]
@@ -124,15 +137,19 @@ for w in osm['ways']:
 over = []
 for w in osm['ways']:
     t = w['tags']
-    if t.get('highway') == 'raceway' or t.get('bridge') not in ('yes', 'viaduct'): continue
+    if t.get('bridge') not in ('yes', 'viaduct'): continue
+    # raceway bridges are the circuit's own, unless the config says another raceway (an old oval) crosses over
+    if t.get('highway') == 'raceway' and (not C.get('over_raceway') or set(w['nodes']) & LOOP_NODES): continue
     if not (t.get('highway') or t.get('railway')): continue
     for sv, ang in crossings(w):
-        wd = float(t.get('width', {'primary': 9, 'secondary': 8, 'tertiary': 7, 'footway': 3, 'path': 3, 'service': 5}.get(t.get('highway'), 6)))
+        wd = float(t.get('width', {'primary': 9, 'secondary': 8, 'tertiary': 7, 'footway': 3, 'path': 3, 'service': 5, 'raceway': 16}.get(t.get('highway'), 6)))
         over.append({'s': float(sv), 'angle': ang, 'width': wd, 'kind': t.get('highway') or 'rail', 'name': t.get('name') or t.get('ref') or ''})
 over.sort(key=lambda b: b['s'])
 dedup = []
 for b in over:
-    if dedup and abs(dedup[-1]['s'] - b['s']) < 12: continue
+    if dedup and abs(dedup[-1]['s'] - b['s']) < 12:
+        if b['kind'] == 'raceway': dedup[-1] = b   # an oval deck carrying a path: the deck is the bridge
+        continue
     dedup.append(b)
 over = dedup
 # man_made=bridge outlines also exist for the bridges that cross OVER the track: drop those
@@ -148,14 +165,14 @@ h_raw = dem_sample(lat, lon)
 # DEM is ~25 m effective; sample a small lateral cross to reduce single-pixel tree bias, then smooth
 hl = dem_sample(*to_latlon(cx + rx * 6, cz + rz * 6)); hr = dem_sample(*to_latlon(cx - rx * 6, cz - rz * 6))
 h0 = np.minimum(h_raw, (hl + hr) * 0.5 + 1.0)
-h = circ_smooth(h0, 14)            # sigma 28 m
+h = circ_smooth(h0, C.get('h_sigma', 14))   # sigma 28 m by default; flat circuits smooth more (DEM canopy noise)
 # bridges carry the road over low ground: hold the height across them
 for _ in range(2):
     h = np.where(bridge, circ_smooth(h, 30), h)
 h = circ_smooth(h, 4)
 # limit grades to the real circuit's range (+17 % / -11 % quoted; allow a little more) with
 # an iterative projection that keeps the profile shape and closes the loop
-UP, DN = 0.175, 0.135
+UP, DN = C['grade']
 for it in range(3000):
     dh = np.roll(h, -1) - h
     lim = np.clip(dh, -DN * STEP, UP * STEP)
@@ -173,19 +190,14 @@ turn_right = curv > 0  # with z south, increasing atan2(z,x) heading rotates fro
 ksm = circ_smooth(curv, 6)
 bank = np.clip(np.abs(ksm) * 120, 0, 3.5) * np.sign(ksm)   # degrees; + means right side lower (banked into right turn)
 names_arr = np.array([n or '' for n in names])
-# Karussell: banked concrete bowl on the inside of the long left-hander
-kar = names_arr == 'Karussell'
+# Karussell-style bowls: banked concrete dish on the inside, by section name -> (sigma, gain, offset, scale)
 bowl = np.zeros(NS)
-if kar.any():
-    idx = np.where(kar)[0]
-    core = np.zeros(NS); core[idx] = 1
-    core = circ_smooth(core, 10)
-    bowl = np.clip(core * 1.4 - 0.2, 0, 1)
-minik = names_arr == 'Mini-Karussell'
-if minik.any():
-    core = np.zeros(NS); core[np.where(minik)[0]] = 1
-    core = circ_smooth(core, 8)
-    bowl = np.maximum(bowl, np.clip(core * 1.2 - 0.3, 0, 1) * 0.5)
+for bname, (sg, gain, off, sc) in C['bowls'].items():
+    m = names_arr == bname
+    if not m.any(): continue
+    core = np.zeros(NS); core[np.where(m)[0]] = 1
+    core = circ_smooth(core, sg)
+    bowl = np.maximum(bowl, np.clip(core * gain - off, 0, 1) * sc)
 bowl = bowl * np.sign(ksm)   # + means the dished concrete is on the right-hand side (inside of a right turn)
 
 # kerbs where corners are tight: inside of corner (apex) and a little on exits
@@ -193,9 +205,16 @@ absk = np.abs(ksm)
 kerb_in = (absk > 1 / 260).astype(float)
 kerb_in = (circ_smooth(kerb_in, 3) > 0.35)
 # verge (distance from road edge to armco). Wider in fast sections, narrower in villages/forest
-verge = 2.2 + 3.0 * rng.random(NS)
+verge = C['verge'][0] + C['verge'][1] * rng.random(NS)
 verge = circ_smooth(verge, 40) * 1.0 + np.clip(absk * 400, 0, 2.5)
 verge = circ_smooth(verge, 6)
+# per-side cross-section from OSM walls / gravel traps / grass (tools/xsec.py), where the config asks for it
+XS = None
+if C.get('xsec'):
+    import xsec
+    XS = xsec.build(C, osm, NODES, to_local, cx, cz, rx, rz, width, curv, STEP, verge, names)
+    verge = np.maximum(XS['vergeL'], XS['vergeR'])
+    kerb_in = (XS['kerbL'] | XS['kerbR']).astype(bool)
 
 # ---------------------------------------------------------------- sections and bridges
 sections = []
@@ -218,13 +237,17 @@ for sec in sections:
 sections = merged
 
 # start/finish on the T13 straight: middle of the "T13" way
-t13 = [x for x in sections if x['name'] == 'T13']
-start_s = (t13[0]['s0'] + t13[0]['s1']) * 0.5 if t13 else 0.0
+if 'node' in C['start']:      # or at an OSM node (a circuit relation's start/finish member)
+    start_s = float(ctree.query(to_local(*NODES[C['start']['node']]))[1]) * STEP
+else:
+    st = [x for x in sections if x['name'] == C['start']['section']]
+    start_s = st[0]['s0'] + ((st[0]['s1'] - st[0]['s0']) % LENGTH) * C['start']['frac'] if st else 0.0
 # rotate arrays so s=0 is the start line
 shift = int(round(start_s / STEP))
 def roll(a): return np.roll(a, -shift, axis=0)
 cx, cz, h, width, bank, bowl, verge, curv = map(roll, (cx, cz, h, width, bank, bowl, verge, curv))
-kerb_in = roll(kerb_in); bridge = roll(bridge); names = list(roll(np.array(names, dtype=object)))
+kerb_in = roll(kerb_in); bridge = roll(bridge)
+if XS: XS = {k_: roll(v_) for k_, v_ in XS.items()}; names = list(roll(np.array(names, dtype=object)))
 rx, rz, tx, tz = map(roll, (rx, rz, tx, tz))
 for sec in sections:
     sec['s0'] = (sec['s0'] - shift * STEP) % LENGTH; sec['s1'] = (sec['s1'] - shift * STEP) % LENGTH
@@ -265,7 +288,7 @@ def road_height(i, t):
     u = np.maximum(0, np.minimum(np.abs(t), hw_ + 1.5) - hw_ * 0.15)
     y = y - np.where(on, np.abs(bw) * 0.24 * u, 0)
     return y
-edge = hw + verge[ni]
+edge = hw + (np.where(lat_t < 0, XS['vergeL'][ni], XS['vergeR'][ni]) if XS else verge[ni])
 yr = road_height(ni, np.clip(lat_t, -edge, edge))
 # outside the barrier the ground continues from the verge level, then blends into the DEM
 dout = np.maximum(0, np.abs(lat_t) - edge)
@@ -286,6 +309,7 @@ LC = 4.0
 lw = int(math.ceil((x1 - x0) / LC)); lh = int(math.ceil((z1 - z0) / LC))
 def to_px(pts): return [((p[0] - x0) / LC, (p[1] - z0) / LC) for p in pts]
 img_forest = Image.new('L', (lw, lh), 0); img_farm = Image.new('L', (lw, lh), 0); img_paved = Image.new('L', (lw, lh), 0)
+img_yard = Image.new('L', (lw, lh), 0); dY = ImageDraw.Draw(img_yard)
 img_scrub = Image.new('L', (lw, lh), 0); img_water = Image.new('L', (lw, lh), 0)
 dF, dA, dP, dS, dW = (ImageDraw.Draw(i) for i in (img_forest, img_farm, img_paved, img_scrub, img_water))
 def way_pts(w):
@@ -300,12 +324,15 @@ def cls(t):
     if lu in ('meadow', 'grass', 'orchard') or na in ('grassland',): return 'meadow'
     if na in ('scrub', 'heath'): return 'scrub'
     if na == 'water' or lu in ('reservoir', 'basin'): return 'water'
-    if t.get('amenity') == 'parking' or lu in ('residential', 'commercial', 'industrial', 'retail', 'farmyard', 'construction'): return 'paved'
+    # residential land and farmyards are mostly gardens and lawn around the houses: 'yard', not hard paving
+    if lu in ('residential', 'farmyard'): return 'yard'
+    if t.get('amenity') == 'parking' and t.get('surface') in ('grass', 'grass_paver', 'ground', 'dirt'): return 'yard'   # field parking
+    if t.get('amenity') == 'parking' or lu in ('commercial', 'industrial', 'retail', 'construction'): return 'paved'
     return None
 def fill(kind, poly, val=255):
     if len(poly) < 3: return
     p = to_px(poly)
-    {'forest': dF, 'farm': dA, 'meadow': dA, 'scrub': dS, 'water': dW, 'paved': dP}[kind].polygon(p, fill=val if kind != 'meadow' else 90)
+    {'forest': dF, 'farm': dA, 'meadow': dA, 'scrub': dS, 'water': dW, 'paved': dP, 'yard': dY}[kind].polygon(p, fill=val if kind != 'meadow' else 90)
 # relations (multipolygons): join member ways into rings
 def rings_from(members):
     segs = []
@@ -329,7 +356,7 @@ def rings_from(members):
                     pool.pop(k); changed = True; break
             out[role].append([(float(a), float(b)) for a, b in (to_local(*NODES[n]) for n in ring)])
     return out
-order = ['meadow', 'farm', 'forest', 'scrub', 'water', 'paved']
+order = ['meadow', 'farm', 'forest', 'scrub', 'water', 'yard', 'paved']
 polys = {k: [] for k in order}; holes = {k: [] for k in order}
 for w in osm['ways']:
     c = cls(w['tags'])
@@ -344,7 +371,7 @@ for k in order:
     for p in polys[k]: fill(k, p)
     for p in holes[k]:
         if len(p) > 2:
-            {'forest': dF, 'farm': dA, 'meadow': dA, 'scrub': dS, 'water': dW, 'paved': dP}[k].polygon(to_px(p), fill=0)
+            {'forest': dF, 'farm': dA, 'meadow': dA, 'scrub': dS, 'water': dW, 'paved': dP, 'yard': dY}[k].polygon(to_px(p), fill=0)
 # roads and tracks painted as paved lines
 road_w = {'motorway': 12, 'primary': 8, 'primary_link': 6, 'secondary': 7, 'secondary_link': 6, 'tertiary': 6.5, 'unclassified': 5, 'residential': 5.5, 'living_street': 5,
           'service': 4, 'track': 3, 'raceway': 10}
@@ -360,7 +387,9 @@ for w in osm['ways']:
                 road_lines.append({'w': wd, 'p': [[round(a, 1), round(b, 1)] for a, b in p]})
 A_forest = np.asarray(img_forest, float) / 255
 A_farm = np.asarray(img_farm, float) / 255
-A_paved = np.asarray(img_paved, float) / 255
+A_hard = np.asarray(img_paved, float) / 255
+A_yard = np.asarray(img_yard, float) / 255
+A_paved = np.maximum(A_hard, A_yard)   # trees and bushes keep out of both
 A_scrub = np.asarray(img_scrub, float) / 255
 A_water = np.asarray(img_water, float) / 255
 # buildings: also mark as paved-ish ground and clear forest
@@ -386,16 +415,19 @@ LXX, LZZ = np.meshgrid(LX, LZ)
 dl, li = ctree.query(np.c_[LXX.ravel(), LZZ.ravel()])
 dl = dl.reshape(lh, lw)
 lat_l = ((LXX.ravel() - cx[li]) * rx[li] + (LZZ.ravel() - cz[li]) * rz[li]).reshape(lh, lw)
-edge_l = (width[li] * 0.5 + verge[li]).reshape(lh, lw)
+edge_l = (width[li] * 0.5 + (np.where(lat_l.ravel() < 0, XS['vergeL'][li], XS['vergeR'][li]) if XS else verge[li])).reshape(lh, lw)
 dedge = np.abs(lat_l) - edge_l
 # around the track the forest is cut back behind the barrier
 A_forest = np.where(dedge < 4, 0, A_forest)
 A_scrub = np.where(dedge < 2, 0, A_scrub)
 A_paved = np.where(dedge < 3, 0, A_paved)    # the track itself is a mesh
+A_hard = np.where(dedge < 3, 0, A_hard)
+A_yard = np.where((dedge < 3) | (A_hard > 0.5), 0, A_yard)
 rgba = np.zeros((lh, lw, 4), np.uint8)
-rgba[..., 0] = np.clip(A_forest * 255, 0, 255)
+rgba[..., 0] = np.clip(np.where(A_yard > 0.5, 0, A_forest) * 255, 0, 255)   # no far canopy over gardens
 rgba[..., 1] = np.clip(np.maximum(A_farm * 255, A_scrub * 140), 0, 255)
-rgba[..., 2] = np.clip(np.maximum(A_paved, A_water * 0.5) * 255, 0, 255)
+# B: 1 hard paving / roads, 0.75 yards (garden ground: below the shader's paving and track bands), 0.5 water
+rgba[..., 2] = np.clip(np.maximum.reduce([A_hard, A_yard * 0.75, A_water * 0.5]) * 255, 0, 255)
 rgba[..., 3] = np.clip(np.maximum(dedge, 0) / 2.0, 0, 255).astype(np.uint8)
 Image.fromarray(rgba, 'RGBA').save(f'{OUT}/landcover.png', optimize=True)
 json.dump({'x0': x0, 'z0': z0, 'cell': LC, 'w': lw, 'h': lh}, open(f'{OUT}/landcover.json', 'w'))
@@ -429,7 +461,7 @@ is_solo = (fo < 0.5) & (fa < 0.5) & (pv < 0.2) & (wa < 0.2) & (r < 0.012)
 is_bush = (~is_tree) & (((sc > 0.5) & (r < 0.5)) | ((fo > 0.5) & (de < 14) & (r < 0.95)))
 kind = np.full(TX.size, -1)
 kind[is_bush] = 2
-kind[is_tree | is_solo] = np.where(patch[is_tree | is_solo] > 0.47, 0, 1)   # 0 spruce, 1 beech
+kind[is_tree | is_solo] = np.where(patch[is_tree | is_solo] > C.get('spruce', 0.47), 0, 1)   # 0 spruce, 1 beech
 keep = kind >= 0
 TX, TZ, kind = TX[keep], TZ[keep], kind[keep]
 scale = np.where(kind == 2, 0.6 + rng.random(TX.size) * 0.8, 0.75 + rng.random(TX.size) * 0.5)
@@ -437,8 +469,8 @@ trees = np.c_[TX, TZ, scale, kind].astype('<f4')
 trees.tofile(f'{OUT}/trees.bin')
 print('trees', len(trees), 'spruce', int((kind == 0).sum()), 'beech', int((kind == 1).sum()), 'bush', int((kind == 2).sum()))
 
-json.dump(bld_out, open(f'{OUT}/buildings.json', 'w'), separators=(',', ':'))
-print('buildings', len(bld_out))
+# buildings.json comes from tools/buildings.py once track.json is written (bld_out above only keeps the rng
+# draws, and so trees.bin, the same as before that split)
 # other roads near the track, drawn as draped ribbons at runtime
 near_roads = []
 for rd in road_lines:
@@ -455,8 +487,45 @@ line = -np.tanh(ks * 70) * (width * 0.5 - 1.4)
 lead = np.roll(line, -25); lag = np.roll(line, 25)
 line = np.clip(line - 0.35 * (lead + lag) * (np.sign(line) != np.sign(lead + lag)), -width * 0.5 + 1.2, width * 0.5 - 1.2)
 line = circ_smooth(line, 10)
+# pit lane (if the config names its OSM way): where it runs beside the circuit, on which side, how far out.
+# s is relative to the start line (negative = before it), t is the lateral offset (+ right of travel).
+pit = None
+if C.get('pit_way'):
+    wp = np.array([to_local(*NODES[n]) for n in WAYS[C['pit_way']]['nodes']])
+    dense = []
+    for a_, b_ in zip(wp[:-1], wp[1:]):
+        k_ = max(1, int(np.hypot(*(b_ - a_)) / 1.0))
+        dense += [a_ + (b_ - a_) * (q / k_) for q in range(k_)]
+    dense = np.array(dense)
+    _, pi_ = ctree.query(dense)
+    ps = pi_ * STEP; ps = np.where(ps > LENGTH / 2, ps - LENGTH, ps)
+    pt = (dense[:, 0] - cx[pi_]) * rx[pi_] + (dense[:, 1] - cz[pi_]) * rz[pi_]
+    edge = np.abs(pt) - width[pi_] * 0.5
+    side = int(np.sign(np.median(pt)))
+    beside = (edge < 45) & (np.sign(pt) == side)
+    prof = [[round(float(a_), 1), round(float(b_), 1)] for a_, b_ in zip(ps[beside][::10], edge[beside][::10])]
+    print('pit side', side, 'raw s/edge', prof)
+    # game spec (TrackData.PitLane): the apron widens from where the lane leaves the circuit edge, runs at full width
+    # along the stretch where the real lane is parallel, and closes again before the next corner's braking zone
+    bs, be = ps[beside], edge[beside]
+    i_in = int(np.argmax(be > 0.0))
+    lo_, hi_ = C.get('pit_band', (6.5, 10.5))
+    par = np.where((be > lo_) & (be < hi_))[0]
+    runs = np.split(par, np.where(np.diff(par) > 1)[0] + 1)
+    par = max(runs, key=len)                     # the long parallel stretch, not the crossings on the way in/out
+    s0 = float(bs[i_in]) - 10
+    s1 = s0 + 80
+    s2 = float(bs[par[-1]])
+    s3 = s2 + 45
+    lane = float(np.median(be[par]))
+    W_ = round(lane + 5.5, 1)
+    G_ = 7.5; g0 = s1 + 2; ng = int((s2 - 2 - g0) // G_)
+    box = g0 + (ng // 2 + 0.5) * G_
+    pit = {'side': side, 's0': round(s0, 1), 's1': round(s1, 1), 's2': round(s2, 1), 's3': round(s3, 1), 'width': W_,
+           'wall': [0.7, 1.25], 'box': round(box, 2), 'limit': round(60 / 3.6, 3)}
+    print('pit', pit, 'lane centre', round(lane, 1), 'm past the edge')
 track = {
-    'name': 'Nürburgring Nordschleife', 'length': LENGTH, 'step': STEP, 'n': NS,
+    'name': C['name'], 'length': LENGTH, 'step': STEP, 'n': NS,
     'origin': {'lat': LAT0, 'lon': LON0},
     'x': np.round(cx, 3).tolist(), 'z': np.round(cz, 3).tolist(), 'y': np.round(h, 3).tolist(),
     'width': np.round(width, 2).tolist(), 'bank': np.round(bank, 2).tolist(), 'bowl': np.round(bowl, 3).tolist(),
@@ -464,6 +533,14 @@ track = {
     'bridge': bridge.astype(int).tolist(), 'line': np.round(line, 2).tolist(),
     'sections': sections, 'overBridges': over, 'trackBridges': track_bridges,
 }
+if pit: track['pit'] = pit
+if XS:   # per-side cross-section (TrackData reads these when present)
+    for f_ in ('verge', 'pave', 'grav0', 'grav1'):
+        for t_ in 'LR': track[f_ + t_] = np.round(XS[f_ + t_], 2).tolist()
+    for f_ in ('kerb', 'wall'):
+        for t_ in 'LR': track[f_ + t_] = XS[f_ + t_].astype(int).tolist()
 json.dump(track, open(f'{OUT}/track.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+from buildings import build as build_buildings
+build_buildings(C, OUT)
 print('sections', len(sections), 'start at', sections[0]['name'] if sections else None)
 for f in os.listdir(OUT): print(f, os.path.getsize(f'{OUT}/{f}') // 1024, 'KB')

@@ -12,7 +12,9 @@ def load_mosaic(folder='data/raw/dem'):
         h = a[..., 0] * 256 + a[..., 1] + a[..., 2] / 256 - 32768
         H[(y - ys[0]) * 256:(y - ys[0] + 1) * 256, (x - xs[0]) * 256:(x - xs[0] + 1) * 256] = h
     return H, xs[0], ys[0]
-H, X0, Y0 = load_mosaic()
+import sys; sys.path.insert(0, os.path.dirname(__file__))
+from tracks import config as _config
+H, X0, Y0 = load_mosaic(os.path.join(_config()['raw'], 'dem'))
 def pix(lat, lon):
     n = 2 ** Z; x = (lon + 180) / 360 * n; r = math.radians(lat)
     y = (1 - math.log(math.tan(r) + 1 / math.cos(r)) / math.pi) / 2 * n

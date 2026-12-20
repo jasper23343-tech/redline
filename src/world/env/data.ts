@@ -2,7 +2,11 @@ import { decodePNG } from './png';
 
 export interface TerrainMeta { x0: number; z0: number; cell: number; nx: number; nz: number; hmin: number; hmax: number }
 export interface LandcoverMeta { x0: number; z0: number; cell: number; w: number; h: number }
-export interface BuildingRec { p: [number, number][]; h: number; k: string | null; r: string | null }
+/** a footprint from tools/buildings.py: class k, eave height h, roof shape r, wall / roof material w / rm, tints c / rc, grandstand facing f */
+export interface BuildingRec {
+  p: [number, number][]; h: number; k: string | null; r: string | null;
+  w?: number; rm?: number; c?: number; rc?: number; f?: [number, number];
+}
 export interface RoadRec { w: number; p: [number, number][] }
 
 /** Terrain heightfield. `h` is the ground (what heightAt returns); `hd` is the drawn surface incl. far canopy. */

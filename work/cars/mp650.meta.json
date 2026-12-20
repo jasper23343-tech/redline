@@ -1,0 +1,79 @@
+{
+ "wheels": {
+  "fl": {
+   "pos": [
+    -0.8541,
+    0.3302,
+    -1.3418
+   ],
+   "tyreRadius": 0.3479,
+   "tyreWidth": 0.3292
+  },
+  "fr": {
+   "pos": [
+    0.853,
+    0.3302,
+    -1.3424
+   ],
+   "tyreRadius": 0.3479,
+   "tyreWidth": 0.3292
+  },
+  "rl": {
+   "pos": [
+    -0.8422,
+    0.3302,
+    1.3424
+   ],
+   "tyreRadius": 0.3523,
+   "tyreWidth": 0.3551
+  },
+  "rr": {
+   "pos": [
+    0.8433,
+    0.3302,
+    1.3418
+   ],
+   "tyreRadius": 0.3523,
+   "tyreWidth": 0.3551
+  }
+ },
+ "length": 4.645,
+ "width": 2.087,
+ "height": 1.552,
+ "noseZ": -2.503,
+ "tailZ": 2.142,
+ "wheelbase": 2.684,
+ "paintMaterial": "paint",
+ "glassMaterial": "glass",
+ "interiorNodes": [
+  "interior"
+ ],
+ "triangles": 100845,
+ "glassTop": 1.073,
+ "eye": [
+  -0.36,
+  0.913,
+  -0.345
+ ],
+ "bonnetEye": [
+  0.0,
+  0.754,
+  -1.353
+ ],
+ "license": {
+  "title": "2015 McLaren 650S GT3",
+  "author": "Dave Love SketchFab",
+  "authorUrl": "https://sketchfab.com/Tyler_Dave",
+  "license": "CC Attribution",
+  "source": "https://sketchfab.com/3d-models/e3e3452c86d74f6aa74a1ba60cfdf19b"
+ },
+ "notes": [],
+ "paintBBox": [
+  -1.027,
+  -2.142,
+  0.026,
+  1.026,
+  2.405,
+  1.135
+ ]
+}

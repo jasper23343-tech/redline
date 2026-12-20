@@ -9,6 +9,7 @@ import {
 } from './cockpit/geom';
 import { brushedTextures, webbingTextures, panelFaceTexture, PANEL, PANEL_BUTTONS } from './cockpit/textures';
 import { buildWheel, buildColumn, LED_COUNT } from './cockpit/wheel';
+import { DriverArms } from './cockpit/arms';
 
 /**
  * Procedural GT3 interior that replaces the road car's, modelled on current GT3 cabins
@@ -53,11 +54,35 @@ export interface CockpitMaterials {
 
 const FONT = '"Barlow Semi Condensed", "Arial Narrow", sans-serif';
 
+/** the driver's eye the cockpit's fixed parts were modelled around (the placeholder body's) */
+const REF_EYE: V3 = [-0.36, 1.035, 0.07];
+
+/** a model config with its eye and cabin landmarks moved by d (car space) */
+function shiftCabin(cfg: ModelConfig, d: V3): ModelConfig {
+  if (!d[0] && !d[1] && !d[2]) return cfg;
+  const p = (v: V3): V3 => [v[0] + d[0], v[1] + d[1], v[2] + d[2]];
+  const zy = (v: [number, number]): [number, number] => [v[0] + d[2], v[1] + d[1]];
+  const c = cfg.cabin;
+  return {
+    ...cfg,
+    eye: p(cfg.eye),
+    bonnetEye: p(cfg.bonnetEye),
+    cabin: {
+      ...c,
+      screenBase: zy(c.screenBase), screenTop: zy(c.screenTop),
+      halfWidth: c.halfWidth, roofY: c.roofY + d[1], rearZ: c.rearZ + d[2], floorY: c.floorY + d[1],
+      pillar: c.pillar?.map(p),
+      header: c.header && { top: c.header.top + d[1], curve: c.header.curve, z: c.header.z + d[2] },
+    },
+  };
+}
+
 export class Cockpit {
   readonly group = new THREE.Group();
   /** rotating steering wheel (column axis = local z) */
   readonly wheel = new THREE.Group();
   private readonly wheelSpin = new THREE.Group();
+  private readonly arms: DriverArms;
   private readonly leds: THREE.InstancedMesh;
   private readonly ledColors: THREE.Color[] = [];
   private readonly wheelLcd = new Lcd(256, 136);
@@ -65,13 +90,19 @@ export class Cockpit {
   private lcdT = 0;
   private dashT = 0;
   private flash = 0;
+  private panelFace: THREE.MeshStandardMaterial | null = null;
   units: 'kmh' | 'mph' = 'kmh';
   /** materials whose look depends on the camera (glass gets lighter from inside) */
   readonly glass: THREE.MeshPhysicalMaterial;
   readonly sideGlass: THREE.MeshPhysicalMaterial;
 
-  constructor(cfg: ModelConfig, mats: CockpitMaterials, shadows = true) {
+  constructor(carCfg: ModelConfig, mats: CockpitMaterials, shadows = true) {
     this.group.name = 'gt3-cockpit';
+    // A model with its own cabin: the cockpit is built around the reference driver (REF_EYE) and moved to
+    // this car's eye, so the seat, wheel, dash and cage keep their reach; the cabin landmarks are this car's.
+    const off: V3 = carCfg.ownCabin ? [carCfg.eye[0] - REF_EYE[0], carCfg.eye[1] - REF_EYE[1], carCfg.eye[2] - REF_EYE[2]] : [0, 0, 0];
+    const cfg = shiftCabin(carCfg, [-off[0], -off[1], -off[2]]);
+    this.group.position.set(off[0], off[1], off[2]);
     const c = cfg.cabin;
     const hw = c.halfWidth - 0.065;      // inner wall
     const floorY = c.floorY + 0.02;
@@ -115,6 +146,7 @@ export class Cockpit {
       color: 0xffffff, map: face ?? undefined, roughness: 0.45, metalness: 0.3, emissive: 0xffffff, emissiveMap: face ?? undefined, emissiveIntensity: 0.06,
     });
 
+    this.panelFace = panelFace;
     const B = new Batch();
 
     if (c.hardtop) this.hardTop(B);
@@ -146,6 +178,8 @@ export class Cockpit {
     this.wheel.name = 'gt3-wheel';
     this.group.add(this.wheel);
     this.wheel.add(this.wheelSpin);
+    this.arms = new DriverArms(this.wheel, eye);
+    this.wheel.add(this.arms.group);
     buildColumn(this.wheel, carbon, steel, 0.17, shadows);
     const parts = buildWheel(this.wheelSpin, { gloss: carbonGloss, carbon, alu, steel, rubber, plastic, caps }, this.wheelLcd.texture, shadows);
 
@@ -321,7 +355,10 @@ export class Cockpit {
     // the lower leg drops outboard, behind the dash end and the kick panel
     const base: V3 = [-(hw - 0.04), 0.8, -0.79];
     const leg: V3[] = [[base[0], floorY + 0.01, base[2] - 0.02], [base[0], 0.6, base[2] - 0.01], base, ...legUpper.slice(1)];
-    const h = cfg.cabin.header ?? { top: 1.197, curve: 0.16, z: -0.289 };
+    // the GT3 bodies' glass stops lower above the eye (their eye sits 0.12 m under it, the reference's
+    // 0.16 m): the header bar stays where it is relative to the driver, just under the glass's top edge
+    const h0 = cfg.cabin.header ?? { top: 1.197, curve: 0.16, z: -0.289 };
+    const h = cfg.ownCabin ? { ...h0, top: h0.top + 0.042 } : h0;
     const yT = (x: number) => h.top - h.curve * x * x;
     const hdr: V3 = [top[0] + 0.05, yT(top[0] + 0.05) - 0.05, h.z + 0.035];
     const legFull: V3[] = [...leg, hdr];
@@ -550,7 +587,14 @@ export class Cockpit {
   }
 
   /** glass is lighter from the inside so the windscreen does not grey out the view or flare */
+  /** night: backlit switch legends (0..1) */
+  setNight(n: number) {
+    if (this.panelFace) this.panelFace.emissiveIntensity = 0.06 + 0.9 * n;
+  }
+
   setInterior(inside: boolean) {
+    this.arms.group.visible = inside;
+    if (inside) this.arms.pose(this.wheelSpin.quaternion);
     setGlassInterior(inside);
   }
 

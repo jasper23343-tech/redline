@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { TrackModel } from './model';
 import { hash01, rng } from './util';
+import { circuitOf } from '../circuits';
 
 /** samples per grass cell (~80 m of track); cells are generated lazily near the focus point */
 const CELL_SAMPLES = 40;
@@ -107,12 +108,13 @@ export class GrassField {
     const attr: number[] = [];
     const c = new THREE.Vector3(), R = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
     const p = new THREE.Vector3(), yAxis = new THREE.Vector3(0, 1, 0);
-    const emit = (s: number, side: number, e: number, tall: number) => {
+    const mown = !!circuitOf(T.name).mown;
+    const emit = (s: number, side: number, e: number, tall: number, lawn = false) => {
       const hw = T.halfWidth(s);
       const t = side * (hw + e);
       T.centerAt(s, c); T.rightAt(s, R);
       p.set(c.x + R.x * t, M.groundHeight(s, t) - 0.03, c.z + R.z * t);
-      const flower = r() < 0.1;
+      const flower = r() < (lawn ? 0.015 : 0.1);
       const type = flower ? 4 + Math.floor(r() * 4) : (r() < 0.82 ? Math.floor(r() * 3) : 3);
       const h = (flower ? 0.34 + r() * 0.26 : 0.26 + r() * 0.3) * tall;
       const w = (flower ? 0.45 : 0.5 + r() * 0.35) * (0.8 + 0.4 * tall);
@@ -125,20 +127,24 @@ export class GrassField {
     for (let k = cell.i0; k < cell.i1; k++) {
       if (M.isBridgeK(k) || M.isBridgeK(k + 1)) continue;
       const s0 = M.sAt(k);
-      const eB = T.verge[k];
       for (const side of [-1, 1]) {
+        if (T.pit?.side === side && T.pitU(s0) >= 0) continue;
+        const eB = T.vergeAtK(k, side);
         const e0 = M.ringE[M.ringIndex(k, side, 0)];
-        const a0 = Math.max(e0 + 0.8 + M.wear(k, side) * 2.0, M.hasKerbK(k) ? 1.35 : 0.8);
+        const a0 = Math.max(e0 + 0.8 + M.wear(k, side) * 2.0, M.hasKerbK(k, side) ? 1.35 : 0.8);
         const a1 = eB - 0.12;
-        const zones: [number, number, number][] = [[a0, a1, DENSITY_VERGE], [eB + 0.25, eB + 5.2, DENSITY_BEYOND]];
-        for (const [z0, z1, dens] of zones) {
+        // only on grass: paved run-off and gravel traps are cut out of the verge zone
+        const zones: [number, number, number, boolean][] = M.grassSpans(k, side, a0, a1).map(([z0, z1]) => [z0, z1, DENSITY_VERGE, mown]);
+        zones.push([eB + 0.25, eB + 5.2, DENSITY_BEYOND, false]);
+        for (const [z0, z1, dens, lawn] of zones) {
           if (z1 <= z0) continue;
-          const want = (z1 - z0) * M.step * dens;
+          const want = (z1 - z0) * M.step * dens * (lawn ? 0.55 : 1);
           const count = Math.floor(want) + (r() < want - Math.floor(want) ? 1 : 0);
           for (let i = 0; i < count; i++) {
             const e = z0 + (z1 - z0) * r();
             const nearArmco = 1 - Math.min(1, Math.abs(e - eB) / 0.6);
-            emit(s0 + r() * M.step, side, e, 1 + nearArmco * 0.6);
+            // mown verge: short even turf, a little longer only where the mower cannot reach (at the armco)
+            emit(s0 + r() * M.step, side, e, lawn ? 0.3 + nearArmco * 0.6 : 1 + nearArmco * 0.6, lawn);
           }
         }
       }

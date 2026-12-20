@@ -3,7 +3,8 @@ import { hazeUniforms, installAtmosphere } from './Atmosphere';
 import { type HdriInfo, sampleHdri } from './Hdri';
 import { SkyDome } from './Sky';
 import { SkyModel, sunDirection } from './SkyModel';
-import { gfxState } from './state';
+import { gfxState, lightState } from './state';
+import { WEATHER, type WeatherLook } from './Weather';
 
 /** Look constants (scene-referred, linear). */
 const LOOK = {
@@ -16,13 +17,24 @@ const LOOK = {
   fogRefHeight: 430,
   fogFalloff: 1 / 750,
   exposure: 1.05,
+  nightExposure: 2.8,        // the eye's night adaptation cap
+  moonIntensity: 0.3,
+  nightSky: [0.0042, 0.0068, 0.0135] as const, // moonlit sky radiance at full night
   exposureAdapt: 0.45,       // 0 = fixed exposure, 1 = full auto exposure across the day
   cloudCover: 0.34,
   hdriHours: [14.5, 20.2],   // the photographed evening sky is used inside this window, else the analytic one
   hdriGain: 1.0,             // photographed sky radiance relative to the analytic sky's mean
+  lowSunKey: 0.4,            // extra key light when the sun is low: the sky fill stays, so key:fill rises toward 3-4x
+  groundWarmth: 0.7,         // how much the sunlit meadow bounce takes the sun's colour (shade stays sky-blue)
 };
 
+/** key light gain for a sun this high (y = sin of the elevation): golden hour gets the contrast of a low sun */
+function keyBoost(y: number) {
+  return 1 + LOOK.lowSunKey * (1 - THREE.MathUtils.smoothstep(y, 0.2, 0.55));
+}
+
 const DEG = Math.PI / 180;
+const _flashGlow = new THREE.Vector3();
 
 export class SunLighting {
   readonly sun: THREE.DirectionalLight;
@@ -31,6 +43,12 @@ export class SunLighting {
   readonly fog: THREE.FogExp2;
   /** world unit vector toward the sun (shared with materials that need it) */
   readonly sunDirW = new THREE.Vector3(0, 1, 0);
+  /** where the key light (and its shadows) comes from: the sun, or the moon once the sun is down */
+  readonly keyDirW = new THREE.Vector3(0, 1, 0);
+  /** 0 by day .. 1 at full night (sun 11 degrees down) */
+  night = 0;
+  /** how dark it is for the eye, 0 .. 1: switches the track lamps on (dusk, night, the darkest storms) */
+  darkness = 0;
   /** sun color * intensity (linear), shared with the foliage translucency */
   readonly sunLight = new THREE.Vector3(1, 1, 1);
   private readonly model = new SkyModel();
@@ -41,6 +59,7 @@ export class SunLighting {
   private refIrradiance = 1;
   private hdri: HdriInfo | null = null;
   private readonly scene: THREE.Scene;
+  private weather: WeatherLook = WEATHER.clear;
   private readonly renderer: THREE.WebGLRenderer;
 
   constructor(scene: THREE.Scene, renderer: THREE.WebGLRenderer, noise: THREE.Texture) {
@@ -75,7 +94,7 @@ export class SunLighting {
     scene.add(this.sky.mesh);
     scene.environmentIntensity = LOOK.envIntensity;
 
-    // reference irradiance (default golden hour) for the auto exposure
+    // reference irradiance for the auto exposure (17:30, a little brighter than the golden-hour default)
     this.refIrradiance = this.irradianceAt(17.5);
   }
 
@@ -87,21 +106,29 @@ export class SunLighting {
     if (!Number.isNaN(hour)) this.setTime(hour);
   }
 
+  /** sky, sun, haze and fog for a weather; takes effect at the next setTime (which then always redraws) */
+  setWeather(w: WeatherLook) {
+    if (w === this.weather) return;
+    this.weather = w;
+    this.fog.density = LOOK.fogDensity * w.fog;
+    this.hour = NaN;
+  }
+
   /** sun + sky irradiance on flat ground (luminance) for a time of day; drives the exposure */
-  private irradianceAt(hour: number): number {
+  private irradianceAt(hour: number, w: WeatherLook = WEATHER.clear): number {
     const m = new SkyModel();
     const d = sunDirection(hour);
     m.setSun(d);
     const fex = m.extinction(d, new THREE.Vector3());
-    const sunLum = LOOK.sunIntensity * (0.2126 * fex.x + 0.7152 * fex.y + 0.0722 * fex.z) * Math.max(0, d.y);
+    const sunLum = LOOK.sunIntensity * keyBoost(d.y) * (0.2126 * fex.x + 0.7152 * fex.y + 0.0722 * fex.z) * Math.max(0, d.y);
     const z = m.radiance(new THREE.Vector3(0, 1, 0), new THREE.Vector3());
     const hz = m.radiance(new THREE.Vector3(1, 0.06, 0).normalize(), new THREE.Vector3());
-    const skyLum = Math.PI * (0.5 * lum(z) + 0.5 * lum(hz));
-    return Math.max(1e-3, sunLum + skyLum);
+    const skyLum = Math.PI * (0.5 * lum(z) + 0.5 * lum(hz)) * (1 - w.overcast + w.overcast * w.deck);
+    return Math.max(1e-3, sunLum * w.sun + skyLum);
   }
 
   setTime(hour: number) {
-    hour = THREE.MathUtils.clamp(hour, 4, 21);
+    hour = THREE.MathUtils.clamp(hour, 4, 23.5);
     if (hour === this.hour) return;
     this.hour = hour;
     const m = this.model;
@@ -112,24 +139,56 @@ export class SunLighting {
     const fex = m.extinction(this.sunDirW, new THREE.Vector3());
     const peak = Math.max(fex.x, fex.y, fex.z, 1e-4);
     const horizonFade = THREE.MathUtils.smoothstep(this.sunDirW.y, -0.02, 0.05);
-    const intensity = LOOK.sunIntensity * peak * horizonFade;
+    const w = this.weather;
+    const intensity = LOOK.sunIntensity * keyBoost(this.sunDirW.y) * peak * horizonFade * w.sun;
     const sunColor = new THREE.Color(fex.x / peak, fex.y / peak, fex.z / peak);
     this.sun.color.copy(sunColor);
     this.sun.intensity = intensity;
     this.sunLight.set(sunColor.r * intensity, sunColor.g * intensity, sunColor.b * intensity);
+    // after sunset the key light turns into a cold moon, high in the south-east, dimmed by cloud
+    const w0 = this.weather;
+    this.night = 1 - THREE.MathUtils.smoothstep(this.sunDirW.y, -0.19, -0.03);
+    this.keyDirW.copy(this.sunDirW);
+    if (this.sunDirW.y < -0.025) {
+      this.keyDirW.set(0.42, 0.66, 0.62).normalize();
+      this.sun.color.setRGB(0.58, 0.68, 1.0);
+      this.sun.intensity = LOOK.moonIntensity * this.night * (1 - 0.88 * w0.overcast);
+    }
+    const ns = LOOK.nightSky, nf = this.night;
+    const nightSky = new THREE.Vector3(ns[0] * nf, ns[1] * nf, ns[2] * nf);
+    this.sky.uniforms.uNightSky.value.copy(nightSky);
+    this.sky.uniforms.uStars.value = nf * (1 - w0.overcast);
+    this.sky.uniforms.uMoonDir.value.set(0.42, 0.66, 0.62).normalize();
 
     // sky radiance source: the photographed sky (rotated so its sun sits at the light's azimuth,
     // scaled to the analytic sky's mean so exposure stays continuous) or the analytic model
     const h = this.hdri;
-    const useHdri = !!h && hour >= LOOK.hdriHours[0] && hour <= LOOK.hdriHours[1];
+    // the photographed sky is a clear one: under heavier cloud the analytic sky and the cloud layer take over
+    const useHdri = !!h && w.cloud < 0.5 && hour >= LOOK.hdriHours[0] && hour <= LOOK.hdriHours[1];
     let rot = 0, scale = 1;
     if (useHdri && h) {
       rot = h.sunAzimuth - Math.atan2(this.sunDirW.z, this.sunDirW.x);
       scale = LOOK.hdriGain * meanSkyLum(m) / h.meanLum;
     }
-    const rad = (d: THREE.Vector3) => (useHdri && h ? sampleHdri(h, d, rot, d).multiplyScalar(scale) : m.radiance(d, d));
+    // overcast: a flat grey deck, as bright as the clear sky it hides times the weather's deck factor,
+    // a little brighter overhead; mixed into every sky sample so haze, fill light and IBL follow it
+    const clearZ = m.radiance(new THREE.Vector3(0, 1, 0), new THREE.Vector3());
+    const clearH = m.radiance(new THREE.Vector3(1, 0.06, 0).normalize(), new THREE.Vector3());
+    const deckLum = (0.55 * lum(clearZ) + 0.45 * lum(clearH)) * w.deck * (0.6 + 0.4 * horizonFade);
+    const deck = new THREE.Vector3(0.93, 0.96, 1).multiplyScalar(deckLum / lum(new THREE.Vector3(0.93, 0.96, 1)));
+    const clearRad = (d: THREE.Vector3) => {
+      const up = Math.max(0, d.y);
+      const c = useHdri && h ? sampleHdri(h, d, rot, d).multiplyScalar(scale) : m.radiance(d, d);
+      return c.addScaledVector(nightSky, 0.55 + 0.45 * up);
+    };
+    const rad = (d: THREE.Vector3) => {
+      const up = Math.max(0, d.y);
+      const c = clearRad(d);
+      return w.overcast > 0 ? c.lerp(deck.clone().multiplyScalar(0.85 + 0.3 * up), w.overcast) : c;
+    };
     this.sky.setHdri(useHdri && h ? h.texture : null, rot, scale);
-    this.sky.setCloudCover(useHdri ? 0 : LOOK.cloudCover);
+    this.sky.setCloudCover(useHdri ? 0 : w.cloud);
+    this.sky.setOvercast(w.overcast, deck);
 
     // horizon haze from the sky, 2 degrees up, away / side / toward the sun
     const sh = new THREE.Vector2(this.sunDirW.x, this.sunDirW.z);
@@ -161,7 +220,9 @@ export class SunLighting {
     const sl = Math.max(lum(skyAvg), 1e-4);
     this.hemi.color.setRGB(skyAvg.x / sl, skyAvg.y / sl, skyAvg.z / sl);
     const groundIrr = intensity * Math.max(0, this.sunDirW.y) + Math.PI * sl;
-    const ground = new THREE.Color(0.11, 0.15, 0.05).multiplyScalar(groundIrr / Math.PI);
+    // sunlit meadow bounce: warm where the low sun lights the grass, so shade reads cool against it
+    const ground = new THREE.Color(0.11, 0.15, 0.05).lerp(new THREE.Color(0.11, 0.15, 0.05).multiply(sunColor).multiplyScalar(1.25), LOOK.groundWarmth)
+      .multiplyScalar(groundIrr / Math.PI);
     const gl = Math.max(0.2126 * ground.r + 0.7152 * ground.g + 0.0722 * ground.b, 1e-4);
     this.hemi.groundColor.setRGB(ground.r / gl * 0.6, ground.g / gl * 0.6, ground.b / gl * 0.6);
     this.hemi.intensity = LOOK.hemiIntensity * Math.min(sl, 1.5);
@@ -169,15 +230,36 @@ export class SunLighting {
     this.sky.setSun(m, sunColor, intensity, hazeSide, zenith, ground);
 
     // exposure follows the light partially, so dusk still reads darker
-    const irr = this.irradianceAt(hour);
+    // the sky part of the irradiance scales with the deck, the sun part with the weather's sun
+    const irr = this.irradianceAt(hour, w);
     gfxState.exposure = LOOK.exposure * Math.pow(this.refIrradiance / irr, LOOK.exposureAdapt);
-    gfxState.exposure = THREE.MathUtils.clamp(gfxState.exposure, 0.7, 1.6);
+    // under a cloud deck the eye adapts further than in clear dusk light
+    gfxState.exposure = THREE.MathUtils.clamp(gfxState.exposure, 0.7, THREE.MathUtils.lerp(1.6 * (1 + 0.35 * w.overcast), LOOK.nightExposure, this.night));
+    gfxState.exposure *= w.gloom;
+    this.darkness = THREE.MathUtils.smoothstep(Math.log2(this.refIrradiance / (irr * w.gloom)), 2.5, 6.0);
+    lightState.lamps = this.darkness;
+    this.flashBase.hemi = this.hemi.intensity;
+    this.flashBase.exposure = gfxState.exposure;
+    this.flashBase.deck.copy(deck);
+    this.flashBase.overcast = w.overcast;
 
     // image-based lighting from this sky
     const rt = this.sky.capture(this.pmrem);
     this.scene.environment = rt.texture;
     this.envRT?.dispose();
     this.envRT = rt;
+  }
+
+  private readonly flashBase = { hemi: 0, exposure: 1, deck: new THREE.Vector3(), overcast: 0 };
+  private readonly flashDeck = new THREE.Vector3();
+  /** lightning: brighten the fill, the cloud deck and the exposure by f (0..1) without rebuilding the sky */
+  setFlash(f: number) {
+    const b = this.flashBase;
+    f *= 0.3 + 0.7 * this.darkness; // a flash by day is a flicker, at night it lights the whole valley
+    this.hemi.intensity = b.hemi * (1 + 4 * f);
+    gfxState.exposure = b.exposure * (1 + 0.3 * f);
+    // the cloud deck lights up from inside, even when it was black
+    this.sky.setOvercast(b.overcast, this.flashDeck.copy(b.deck).multiplyScalar(1 + 6 * f).add(_flashGlow.set(0.2, 0.22, 0.3).multiplyScalar(f)));
   }
 
   setShadows(enabled: boolean, mapSize: number, range: number) {
@@ -205,7 +287,7 @@ export class SunLighting {
     if (_fwd.lengthSq() < 1e-6) _fwd.set(0, 0, -1);
     _fwd.normalize();
     _center.copy(focus).addScaledVector(_fwd, r * 0.45);
-    _z.copy(this.sunDirW);
+    _z.copy(this.keyDirW);
     if (_z.y > 0.999) _z.set(0.01, 1, 0).normalize();
     _x.crossVectors(_up, _z).normalize();
     _y.crossVectors(_z, _x);

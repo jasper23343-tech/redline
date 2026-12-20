@@ -1,0 +1,79 @@
+{
+ "wheels": {
+  "fl": {
+   "pos": [
+    -0.8538,
+    0.3571,
+    -1.4535
+   ],
+   "tyreRadius": 0.3416,
+   "tyreWidth": 0.3463
+  },
+  "fr": {
+   "pos": [
+    0.8538,
+    0.3571,
+    -1.4535
+   ],
+   "tyreRadius": 0.3416,
+   "tyreWidth": 0.3463
+  },
+  "rl": {
+   "pos": [
+    -0.8416,
+    0.3571,
+    1.4535
+   ],
+   "tyreRadius": 0.3571,
+   "tyreWidth": 0.3677
+  },
+  "rr": {
+   "pos": [
+    0.8417,
+    0.3571,
+    1.4535
+   ],
+   "tyreRadius": 0.3571,
+   "tyreWidth": 0.3677
+  }
+ },
+ "length": 5.014,
+ "width": 2.087,
+ "height": 1.392,
+ "noseZ": -2.393,
+ "tailZ": 2.621,
+ "wheelbase": 2.907,
+ "paintMaterial": "paint",
+ "glassMaterial": "glass",
+ "interiorNodes": [
+  "interior"
+ ],
+ "triangles": 109210,
+ "glassTop": 1.196,
+ "eye": [
+  -0.36,
+  1.036,
+  -0.1
+ ],
+ "bonnetEye": [
+  0.0,
+  0.947,
+  -1.243
+ ],
+ "license": {
+  "title": "2022 BMW M4 GT3",
+  "author": "Ddiaz Design",
+  "authorUrl": "https://sketchfab.com/ddiaz-design",
+  "license": "CC BY-NC-SA 4.0",
+  "source": "https://sketchfab.com/3d-models/2022-bmw-m4-gt3-61695f14da8d4821beda6f0e376c2f73"
+ },
+ "notes": [],
+ "paintBBox": [
+  -1.043,
+  -2.617,
+  0.081,
+  1.043,
+  2.318,
+  1.392
+ ]
+}

@@ -1,0 +1,9 @@
+exec(open('work/ai/config.py',encoding='utf-8-sig').read().split("edit('ui/front.ts'")[0])
+edit('car/Vehicle.ts',('  tow = 0;', '  tow = 0;\n  wallImpact = 0;'),('this.frameImpact = this.steerAngle = 0;', 'this.wallImpact = this.frameImpact = this.steerAngle = 0;'),('    this.frameImpact = 0;\n    this.sfSum.set(0, 0','    this.wallImpact = this.frameImpact = 0;\n    this.sfSum.set(0, 0'),('      if (v > this.frameImpact) this.frameImpact = v;', '      this.wallImpact = Math.max(this.wallImpact, v);\n      if (v > this.frameImpact) this.frameImpact = v;'))
+edit('game/RaceDirector.ts',('Math.max(impact, t.impact)', 'Math.max(impact, car.wallImpact ?? t.impact)'),('this.wear > 0.01','this.wear > 0.01 || (this.due && remaining < track.length * 1.2)'),('if (this.hold >= 0.45 && !this.service && this.wear > 0.01 || (this.due && remaining < track.length * 1.2))','if (this.hold >= 0.45 && !this.service && (this.wear > 0.01 || this.due))'))
+edit('car/Bot.ts',('    if (ctl && ctl.vmax < vt)',"""    // Leave more margin for worn rubber, especially before a braking zone.
+    if (ctl && v.gripScale < 1) vt *= Math.sqrt(v.gripScale);
+    if (ctl && ctl.vmax < vt)"""))
+edit('game/Race.ts',('this.contact[i] > 4 || t.impact > 4 || !t.onTrack || (v.clock > 6 && t.speed < 3)', 'this.contact[i] > 4 || r.vehicle.wallImpact > 4 || !t.onTrack || (v.clock > 6 && t.speed < 3 && !t.pitLimiter)'),('    this.phaseT = 0;\n    this.results', '    this.splits.clear();\n    this.phaseT = 0;\n    this.results'))
+edit('game/Racecraft.ts',('const worn = this.crew.wear > .57 && remaining-entry > 1800;', 'const worn = this.crew.wear > .55 && remaining-entry > 1800 && this.crew.wear + (remaining-entry)/44000 > .85;'))
+edit('game/Radio.ts',("const key = v.finished ? 'finish' : race.classifiedIn && d.due ? 'missed'", "const key = v.finished ? 'finish' : race.classifiedIn ? (d.due ? 'missed' : '')"))

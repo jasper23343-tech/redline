@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { KERB_HEIGHT, KERB_WIDTH, type TrackData } from '../TrackData';
 import { sOffsetFor } from './util';
+import { paintDrawn } from './paintmap';
 
 /** samples per chunk (~400 m): the unit of frustum / distance culling for everything trackside */
 export const CHUNK_SAMPLES = 200;
@@ -10,6 +11,7 @@ export const RINGS = 11;
 /** how much each ring is pulled onto the terrain (ring 9 sits exactly on it, ring 10 is a buried skirt) */
 const RING_BLEND = [0, 0, 0, 0, 0, 0, 0.18, 0.52, 0.84, 1, 1];
 const VERGE_DROP = 0.04; // mirrors TrackData (grass falls away 4 % beyond the edge)
+const PAVE_DROP = 0.015; // mirrors TrackData (paved run-off falls 1.5 %)
 
 export interface Chunk {
   index: number;
@@ -43,6 +45,8 @@ export class TrackModel {
   readonly ringX: Float32Array;
   readonly ringZ: Float32Array;
   readonly chunks: Chunk[] = [];
+  /** draw TrackData wall type 2 as red / yellow painted concrete (circuits.ts paintedWalls); off: as armco */
+  paintedWalls = false;
   readonly slowCorners: SlowCorner[] = [];
 
   constructor(readonly track: TrackData, readonly terrain: ((x: number, z: number) => number) | null) {
@@ -172,7 +176,14 @@ export class TrackModel {
   /** sample s (k may be n at the lap seam) */
   sAt(k: number) { return k >= this.n ? this.length : k * this.step; }
   isBridgeK(k: number) { return this.track.bridge[((k % this.n) + this.n) % this.n] === 1; }
-  hasKerbK(k: number) { return this.track.kerb[((k % this.n) + this.n) % this.n] === 1; }
+  /** kerb at sample k on one side (side 0: either side) */
+  hasKerbK(k: number, side = 0) { return this.track.kerbAtK(k, side); }
+  /** barrier type to draw at sample k on one side: 0 armco, 1 concrete wall, 2 painted wall (see paintedWalls) */
+  wallType(k: number, side: number): number {
+    const w = this.track.wallTypeAtK(k, side);
+    return w === 2 && !this.paintedWalls ? 0 : w;
+  }
+  isWall(k: number, side: number) { return this.wallType(k, side) !== 0; }
   /** concrete bowl on this side at sample k */
   concreteK(k: number, side: number) {
     const c = this.concrete[((k % this.n) + this.n) % this.n];
@@ -188,20 +199,70 @@ export class TrackModel {
     const outside = Math.sign(c) === -side ? 1 : 0.25;
     return Math.min(1, Math.max(0, (Math.abs(c) - 0.008) * 45)) * outside;
   }
+  /**
+   * The grass parts of [z0, z1] (e beyond the edge) at sample k on one side: paved run-off and the gravel trap
+   * cut out with a margin (checked at both ends of the sample step, so jittered placements stay clear).
+   */
+  grassSpans(k: number, side: number, z0: number, z1: number, margin = 0.3): [number, number][] {
+    const T = this.track;
+    if (T.paint) return this.paintGrassSpans(k, side, z0, z1, margin);
+    const pave = Math.max(T.paveAtK(k, side), T.paveAtK(k + 1, side));
+    const ga = T.gravelAtK(k, side, _g0), gb = T.gravelAtK(k + 1, side, _g1);
+    if (pave > 0) z0 = Math.max(z0, pave + margin);
+    const spans: [number, number][] = [];
+    const g0 = Math.min(ga[1] > ga[0] ? ga[0] : Infinity, gb[1] > gb[0] ? gb[0] : Infinity);
+    const g1 = Math.max(ga[1] > ga[0] ? ga[1] : -Infinity, gb[1] > gb[0] ? gb[1] : -Infinity);
+    if (g1 > g0) {
+      if (g0 - margin > z0) spans.push([z0, Math.min(z1, g0 - margin)]);
+      if (g1 + margin < z1) spans.push([Math.max(z0, g1 + margin), z1]);
+    } else spans.push([z0, z1]);
+    return spans.filter(([a, b]) => b > a);
+  }
+  /** grassSpans from the paint map: grass wherever no texel of the step [k, k + 1] draws run-off / paint / gravel */
+  private paintGrassSpans(k: number, side: number, z0: number, z1: number, margin: number): [number, number][] {
+    const T = this.track, P = T.paint!, M = P.meta;
+    const sA = this.sAt(k), sB = sA + this.step;
+    const c0 = Math.floor(T.wrap(sA) / M.ds), c1 = c0 + Math.ceil((sB - sA) / M.ds);
+    const hw = Math.min(T.halfWidth(sA), T.halfWidth(sB)), hw2 = Math.max(T.halfWidth(sA), T.halfWidth(sB));
+    const spans: [number, number][] = [];
+    let open = -1, lastFree = 0;
+    const de = M.de;
+    for (let e = z0; e <= z1 + 1e-6; e += de) {
+      let blocked = false;
+      // rows covering e at both ends' half widths
+      const rA = Math.round((side * (hw + e) + M.E) / de), rB = Math.round((side * (hw2 + e) + M.E) / de);
+      for (let c = c0; c <= c1 && !blocked; c++) {
+        for (let r = Math.min(rA, rB); r <= Math.max(rA, rB); r++) {
+          const i = P.index(c, r);
+          if (i >= 0 && paintDrawn(P.data[i])) { blocked = true; break; }
+        }
+      }
+      if (!blocked) { if (open < 0) open = e; lastFree = e; }
+      else if (open >= 0) { spans.push([open, lastFree]); open = -1; }
+    }
+    if (open >= 0) spans.push([open, Math.min(z1, lastFree + de)]);
+    // shrink by the margin (the texel half-width is already outside), except at the ends of the asked range
+    return spans
+      .map(([a, b]): [number, number] => [a > z0 + 1e-6 ? a + margin : a, b < z1 - de ? b - margin : z1])
+      .filter(([a, b]) => b > a);
+  }
   /** barrier lateral offset ignoring the bridge override (the verge-side barrier line) */
-  vergeBarrier(s: number) { return this.track.halfWidth(s) + this.track.vergeWidth(s); }
+  vergeBarrier(s: number, side = 0) { return this.track.halfWidth(s) + this.track.vergeWidth(s, side); }
 
   /** lateral ring layout (e = meters beyond the asphalt edge) */
   ringOffsets(k: number, side: number, out: Float32Array) {
     const T = this.track;
-    const eB = T.verge[k % this.n];
-    const e0 = this.concreteK(k, side) ? 1.5 : 0;
+    const eB = T.vergeAtK(k, side);
+    const e0 = Math.max(this.concreteK(k, side) ? 1.5 : 0, T.apronAtK(k, side));
     const e2 = Math.max(e0 + 0.7, KERB_WIDTH + 0.02);
     const eBf = eB - 0.35;
     out[0] = e0;                 // asphalt / concrete edge
     out[1] = e0 + 0.3;           // worn dirt strip (under a kerb when there is one)
     out[2] = e2;                 // just past the kerb
     out[3] = (e2 + eBf) * 0.5;   // mid verge
+    // paved run-off: surfaceHeight breaks from 1.5 % to 4 % at e = pave, so a ring sits exactly on the break
+    const pave = T.paveAtK(k, side);
+    if (pave > e2 + 0.05 && pave < eBf - 0.05 && T.apronAtK(k, side) <= 0) out[3] = pave;
     out[4] = eBf;                // in front of the armco
     out[5] = eB + 0.3;           // behind the armco posts
     out[6] = eB + 1.6;           // blending onto the terrain ...
@@ -217,8 +278,8 @@ export class TrackModel {
     const hw = T.halfWidth(s);
     let y = T.surfaceHeight(s, side * (hw + e));
     // under a kerb the grass continues at verge level (the kerb mesh sits on top)
-    if (e > 0 && e < KERB_WIDTH && T.kerb[k] === 1 && !this.concreteK(k, side)) {
-      y -= KERB_HEIGHT * Math.min(1, e / 0.15 + 0.4) + VERGE_DROP * e + 0.012;
+    if (e > 0 && e < KERB_WIDTH && T.kerbAtK(k, side) && !this.concreteK(k, side)) {
+      y -= KERB_HEIGHT * Math.min(1, e / 0.15 + 0.4) + (T.paveAtK(k, side) > 0 ? PAVE_DROP : VERGE_DROP) * e + 0.012;
     }
     const w = RING_BLEND[j];
     if (this.terrain && j >= 5) {
@@ -251,14 +312,15 @@ export class TrackModel {
     if (ya === null || yb === null) {
       if (e > 0 && this.terrain) {
         const p = T.worldPoint(s, t, _p);
-        if (e > T.vergeWidth(s) + 6) return this.terrain(p.x, p.z);
+        if (e > T.vergeWidth(s, side) + 6) return this.terrain(p.x, p.z);
       }
       return T.surfaceHeight(s, t);
     }
     return ya + (yb - ya) * f;
   }
 
-  private ringLookup(k: number, side: number, e: number): number | null {
+  /** verge-mesh height at sample k (no lap seam wrap needed), e beyond the edge; null outside rings 0..RINGS-2 */
+  ringLookup(k: number, side: number, e: number): number | null {
     const base = this.ringIndex(k, side, 0);
     const E = this.ringE, Y = this.ringY;
     if (e < E[base]) return null;
@@ -274,6 +336,7 @@ export class TrackModel {
 }
 
 const _p = new THREE.Vector3();
+const _g0: [number, number] = [0, 0], _g1: [number, number] = [0, 0];
 
 function smooth01(x: number) { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }
 export function wrapDiff(d: number, L: number) { d = ((d % L) + L) % L; return d > L / 2 ? d - L : d; }

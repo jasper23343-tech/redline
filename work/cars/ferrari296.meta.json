@@ -1,0 +1,79 @@
+{
+ "wheels": {
+  "fl": {
+   "pos": [
+    -0.8481,
+    0.351,
+    -1.3302
+   ],
+   "tyreRadius": 0.3391,
+   "tyreWidth": 0.3648
+  },
+  "fr": {
+   "pos": [
+    0.8479,
+    0.3516,
+    -1.3302
+   ],
+   "tyreRadius": 0.3388,
+   "tyreWidth": 0.365
+  },
+  "rl": {
+   "pos": [
+    -0.8448,
+    0.3514,
+    1.3302
+   ],
+   "tyreRadius": 0.3512,
+   "tyreWidth": 0.3696
+  },
+  "rr": {
+   "pos": [
+    0.845,
+    0.3508,
+    1.3302
+   ],
+   "tyreRadius": 0.3508,
+   "tyreWidth": 0.3694
+  }
+ },
+ "length": 4.741,
+ "width": 2.37,
+ "height": 1.178,
+ "noseZ": -2.483,
+ "tailZ": 2.258,
+ "wheelbase": 2.66,
+ "paintMaterial": "paint",
+ "glassMaterial": "glass",
+ "interiorNodes": [
+  "interior"
+ ],
+ "triangles": 108856,
+ "glassTop": 1.075,
+ "eye": [
+  -0.36,
+  0.915,
+  -0.444
+ ],
+ "bonnetEye": [
+  0.0,
+  0.804,
+  -1.333
+ ],
+ "license": {
+  "title": "Ferrari 296 GT3",
+  "author": "vecarz (heynic)",
+  "authorUrl": "https://sketchfab.com/heynic",
+  "license": "CC BY-NC 4.0",
+  "source": "https://sketchfab.com/3d-models/ferrari-296-gt3-wwwvecarzcom-a463226115184535928ec75660c6571f"
+ },
+ "notes": [],
+ "paintBBox": [
+  -1.185,
+  -2.258,
+  0.07,
+  1.185,
+  2.483,
+  1.178
+ ]
+}

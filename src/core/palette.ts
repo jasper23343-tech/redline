@@ -12,3 +12,9 @@ export const PALETTE = {
   canopy: 0x2c3b1f,       // far forest canopy
   rock: 0x7a7468,
 };
+
+/** linear tints on the impostor trees per species, set per circuit (world/circuits.ts) before the forest is built */
+export const FOREST: { fir: [number, number, number]; broad: [number, number, number] } = {
+  fir: [1, 1, 1],
+  broad: [1, 1, 1],
+};
