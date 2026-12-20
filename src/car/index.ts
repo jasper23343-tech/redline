@@ -29,7 +29,7 @@ const _proj: Projection = { s: 0, t: 0, i: -1 };
 const _fwd = new THREE.Vector3();
 const _right = new THREE.Vector3();
 /** headlight beam intensity at full (scene units, like the floodlights') */
-const HEAD_CANDELA = 4800;
+const HEAD_CANDELA = 1850;
 
 /**
  * The player's car: 480 Hz vehicle physics, the exterior model, the procedural GT3 cockpit,
@@ -41,6 +41,7 @@ export class PlayerCar {
   /** replaced, with the model, cockpit and camera rig, when another car is swapped in (swap) */
   vehicle: Vehicle;
   private model: CarModel;
+  get exterior(){return this.model;}
   private cockpit: Cockpit | null = null;
   private rig: CameraRig;
   private cfg: ModelConfig;
@@ -169,7 +170,7 @@ export class PlayerCar {
   /** headlight beams at the model's lamps and the dash glow, in the light rig */
   private addLights() {
     for (const p of this.model.headPos) {
-      const s = new THREE.SpotLight(0xfff2e2, 0, 170, 0.36, 0.6, 2);
+      const s = new THREE.SpotLight(0xfff2e2, 0, 170, 0.35, 0.78, 2);
       s.name = 'headlight';
       s.castShadow = false;
       const z = Math.min(p[2], this.model.noseZ - 0.12);

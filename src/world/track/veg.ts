@@ -6,6 +6,7 @@ import type { TrackModel } from './model';
 import type { PhotoAsset } from './photo';
 import type { SharedUniforms } from './materials';
 import { rng } from './util';
+import { circuitOf } from '../circuits';
 
 /**
  * Verge dressing from photo-scanned Poly Haven plants and rocks (meshopt GLBs), drawn only within the grass
@@ -360,7 +361,7 @@ export class VegetationField {
     const D = this.distance;
     if (!this.kinds.length) return;
     if (D <= 0) {
-      if (this.dirty) { for (const k of this.kinds) { k.near.count = 0; if (k.far) k.far.count = 0; } this.dirty = false; }
+      if (this.dirty) { for (const k of this.kinds) { k.near.count = 0; k.near.visible = false; if (k.far) { k.far.count = 0; k.far.visible = false; } } this.dirty = false; }
       return;
     }
     // placements for cells in range (one new cell per frame), dropped when far away
@@ -410,11 +411,13 @@ export class VegetationField {
         }
       }
       k.near.count = nn;
+      k.near.visible = nn > 0; // an empty InstancedMesh still costs a draw call per pass
       k.near.instanceMatrix.clearUpdateRanges();
       k.near.instanceMatrix.addUpdateRange(0, nn * 16);
       k.near.instanceMatrix.needsUpdate = true;
       if (k.far) {
         k.far.count = nf;
+        k.far.visible = nf > 0;
         k.far.instanceMatrix.clearUpdateRanges();
         k.far.instanceMatrix.addUpdateRange(0, nf * 16);
         k.far.instanceMatrix.needsUpdate = true;
@@ -424,6 +427,7 @@ export class VegetationField {
 
   private place(cell: Cell) {
     const M = this.model, T = M.track;
+    const mown = !!circuitOf(T.name).mown;
     const r = rng(cell.index * 4271 + 991);
     const c = new THREE.Vector3(), R = new THREE.Vector3(), p = new THREE.Vector3(), sc = new THREE.Vector3();
     const q = new THREE.Quaternion(), yAxis = new THREE.Vector3(0, 1, 0), mat = new THREE.Matrix4();
@@ -444,12 +448,15 @@ export class VegetationField {
         for (const side of [-1, 1]) {
           const eB = T.vergeAtK(k, side);
           const e0 = M.ringE[M.ringIndex(k, side, 0)];
-          const verge: [number, number] = [Math.max(e0 + 1.0 + M.wear(k, side) * 2.0, M.hasKerbK(k) ? 1.5 : 1.0), eB - 0.35];
+          // verge plants only on grass: paved run-off and gravel traps are cut out
+          const verge = M.grassSpans(k, side, Math.max(e0 + 1.0 + M.wear(k, side) * 2.0, M.hasKerbK(k, side) ? 1.5 : 1.0), eB - 0.35, 1.0);
           const outer: [number, number] = [eB + 0.7, eB + 5.4];
-          const zones = def.zone === 'verge' ? [verge] : def.zone === 'outer' ? [outer] : [verge, outer];
-          for (const [z0, z1] of zones) {
+          // a mown GP verge (circuits.ts mown) has no flowers and only the odd clump of longer grass
+          const vz = mown ? (def.zone === 'verge' ? [] : verge.map(([a, b]) => [a, b, 0.12] as [number, number, number])) : verge.map(([a, b]) => [a, b, 1] as [number, number, number]);
+          const zones: [number, number, number][] = def.zone === 'verge' ? vz : def.zone === 'outer' ? [[outer[0], outer[1], 1]] : [...vz, [outer[0], outer[1], 1]];
+          for (const [z0, z1, dens] of zones) {
             if (z1 - z0 < 0.3) continue;
-            const want = (def.per100 / 100) * M.step;
+            const want = (def.per100 / 100) * M.step * dens;
             const n = Math.floor(want) + (r() < want - Math.floor(want) ? 1 : 0);
             for (let i = 0; i < n; i++) {
               const s = M.sAt(k) + r() * M.step, e = z0 + (z1 - z0) * r(), rank = r();

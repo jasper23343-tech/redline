@@ -1,3 +1,4 @@
+import { fleet } from './fleet';
 /**
  * The cars the player can pick. Every one is a GT3 car with a made-up name; the comment on each entry says
  * which real body it stands for, so the right model ends up on the right car. Physics differ per car
@@ -10,7 +11,7 @@
 import { FERRARI_PLACEHOLDER, GT3_SPEC, type CarSpec, type ModelConfig } from './config';
 import { PORSCHE, AMG, HURACAN, MCLAREN, CORVETTE, BMW, FERRARI, type Gt3Body } from './models';
 
-export type CarId = 'redline' | 'porsche' | 'amg' | 'huracan' | 'mclaren' | 'corvette' | 'bmw' | 'ferrari';
+export type CarId = typeof fleet[number]['id'] | 'redline' | 'porsche' | 'amg' | 'huracan' | 'mclaren' | 'corvette' | 'bmw' | 'ferrari';
 
 export interface Car {
   id: CarId;
@@ -56,7 +57,7 @@ export const CARS: Car[] = [
   },
   {
     // role: rear-engine NA flat-six, high-revving; traction-strong, but lifting mid-corner swings the tail
-    id: 'porsche', name: 'Kestrel R6', tagline: 'Weight over the rear wheels. Lift and it bites back.',
+    id: 'porsche', name: 'Porsche 911 GT3 R', tagline: 'Weight over the rear wheels. Lift and it bites back.',
     layout: 'Rear-engine NA flat-six · RWD', model: PORSCHE.model,
     spec: spec(PORSCHE, {
       mass: 1290, inertia: [1900, 2120, 470], cgHeight: 0.4, frontWeight: 0.39,
@@ -72,7 +73,7 @@ export const CARS: Car[] = [
   },
   {
     // role: front-mid NA V8, heavy, big torque; stable, long gearing
-    id: 'amg', name: 'Granite V8', tagline: 'Big-bore torque and a long stride. Unflappable.',
+    id: 'amg', name: 'Mercedes-AMG GT3', tagline: 'Big-bore torque and a long stride. Unflappable.',
     layout: 'Front-mid NA V8 · RWD', model: AMG.model,
     spec: spec(AMG, {
       mass: 1330, inertia: [2050, 2109, 520], cgHeight: 0.428, frontWeight: 0.471,
@@ -90,7 +91,7 @@ export const CARS: Car[] = [
   },
   {
     // role: mid-engine NA V10, neutral balance, screams past 8500 rpm (RWD like every GT3)
-    id: 'huracan', name: 'Taurox V10', tagline: 'Ten cylinders, perfectly neutral, howling to 8700.',
+    id: 'huracan', name: 'Lamborghini Huracán GT3', tagline: 'Ten cylinders, perfectly neutral, howling to 8700.',
     layout: 'Mid-engine NA V10 · RWD', model: HURACAN.model,
     spec: spec(HURACAN, {
       mass: 1290, inertia: [1800, 1944, 470], cgHeight: 0.415, frontWeight: 0.415,
@@ -107,7 +108,7 @@ export const CARS: Car[] = [
   },
   {
     // role: mid-engine twin-turbo V8, light, high downforce, flat torque; nervous at the limit
-    id: 'mclaren', name: 'Vortex 9R', tagline: 'Featherweight, pinned by downforce. Twitchy on the edge.',
+    id: 'mclaren', name: 'McLaren 720S GT3', tagline: 'Featherweight, pinned by downforce. Twitchy on the edge.',
     layout: 'Mid-engine twin-turbo V8 · RWD', model: MCLAREN.model,
     spec: spec(MCLAREN, {
       mass: 1260, inertia: [1720, 1790, 450], cgHeight: 0.4, frontWeight: 0.428,
@@ -125,7 +126,7 @@ export const CARS: Car[] = [
   },
   {
     // role: mid-engine NA flat-plane V8, good traction, low drag
-    id: 'corvette', name: 'Sidewinder 8R', tagline: 'Slippery and planted. Puts every newton down.',
+    id: 'corvette', name: 'Corvette C8.R GT3', tagline: 'Slippery and planted. Puts every newton down.',
     layout: 'Mid-engine NA flat-plane V8 · RWD', model: CORVETTE.model,
     spec: spec(CORVETTE, {
       mass: 1300, inertia: [1850, 1949, 480], cgHeight: 0.419, frontWeight: 0.437,
@@ -143,7 +144,7 @@ export const CARS: Car[] = [
   },
   {
     // role: front-engine turbo straight-six, long wheelbase, very stable, leans to understeer
-    id: 'bmw', name: 'Nordwerk 6T', tagline: 'Long, calm and planted. Pushes before it slides.',
+    id: 'bmw', name: 'BMW M4 GT3', tagline: 'Long, calm and planted. Pushes before it slides.',
     layout: 'Front-engine turbo straight-six · RWD', model: BMW.model,
     spec: spec(BMW, {
       mass: 1320, inertia: [2150, 2190, 510], cgHeight: 0.429, frontWeight: 0.451,
@@ -161,7 +162,7 @@ export const CARS: Car[] = [
   },
   {
     // role: mid-engine twin-turbo V6, agile, strong mid-range
-    id: 'ferrari', name: 'Fiamma 6T', tagline: 'Compact and eager. Shoves hard out of every turn.',
+    id: 'ferrari', name: 'Ferrari 296 GT3', tagline: 'Compact and eager. Shoves hard out of every turn.',
     layout: 'Mid-engine twin-turbo V6 · RWD', model: FERRARI.model,
     spec: spec(FERRARI, {
       mass: 1270, inertia: [1760, 1781, 460], cgHeight: 0.408, frontWeight: 0.433,
@@ -178,6 +179,22 @@ export const CARS: Car[] = [
     }),
   },
 ];
+
+for (const f of fleet) {
+  const donor = CARS.find(c => c.id === f.base)!;
+  const wheels = f.wheels.map(p => [...p]) as CarSpec['wheelPos'];
+  const radius = wheels[2][1];
+  const model: ModelConfig = {
+    ...donor.model, url: 'models/' + f.id + '.glb', paint: f.paint, livery: f.id,
+    tyreRadius: radius, aoSize: [f.width + .45, f.tail - f.nose + .6],
+    eye: [...f.eye], bonnetEye: [0, f.bonnetEye[1]+.1, f.bonnetEye[2]],
+    headZ: f.nose + 1, liveryFit: [2.258/f.width, 4.523/(f.tail-f.nose), (f.nose+f.tail)/2],
+    hull: donor.model.hull.map(([x,y,z]) => [x*f.width/(donor.model.aoSize[0]-.45), y, z*(f.tail-f.nose)/(donor.model.aoSize[1]-.6)]),
+  };
+  const spec = { ...donor.spec, mass:f.mass, wheelPos:wheels, wheelRadius:radius,
+    gearbox:{...donor.spec.gearbox, final:donor.spec.gearbox.final * donor.spec.wheelRadius / radius} };
+  CARS.push({id:f.id, name:f.name, layout:f.layout, tagline:f.tagline, model, spec});
+}
 
 export const carById = (id: string): Car | undefined => CARS.find((c) => c.id === id);
 

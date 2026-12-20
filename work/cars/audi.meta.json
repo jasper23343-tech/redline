@@ -1,0 +1,79 @@
+{
+ "wheels": {
+  "fl": {
+   "pos": [
+    -0.7756,
+    0.3498,
+    -1.326
+   ],
+   "tyreRadius": 0.3241,
+   "tyreWidth": 0.3357
+  },
+  "fr": {
+   "pos": [
+    0.7814,
+    0.3499,
+    -1.3312
+   ],
+   "tyreRadius": 0.3241,
+   "tyreWidth": 0.3357
+  },
+  "rl": {
+   "pos": [
+    -0.7749,
+    0.3499,
+    1.3259
+   ],
+   "tyreRadius": 0.3498,
+   "tyreWidth": 0.3623
+  },
+  "rr": {
+   "pos": [
+    0.7691,
+    0.3498,
+    1.3313
+   ],
+   "tyreRadius": 0.3498,
+   "tyreWidth": 0.3622
+  }
+ },
+ "length": 4.665,
+ "width": 2.093,
+ "height": 1.426,
+ "noseZ": -2.417,
+ "tailZ": 2.247,
+ "wheelbase": 2.652,
+ "paintMaterial": "paint",
+ "glassMaterial": "glass",
+ "interiorNodes": [
+  "interior"
+ ],
+ "triangles": 85164,
+ "glassTop": 1.119,
+ "eye": [
+  -0.36,
+  0.959,
+  -0.426
+ ],
+ "bonnetEye": [
+  0.0,
+  0.82,
+  -1.267
+ ],
+ "license": {
+  "title": "Audi R8 Lms",
+  "author": "Todor Malakchiev",
+  "authorUrl": "https://sketchfab.com/todormalakchiev",
+  "license": "CC Attribution",
+  "source": "https://sketchfab.com/3d-models/18686ee8ea0b493da1ad006185ae5bc7"
+ },
+ "notes": [],
+ "paintBBox": [
+  -1.04,
+  -2.247,
+  0.071,
+  1.052,
+  2.355,
+  1.201
+ ]
+}

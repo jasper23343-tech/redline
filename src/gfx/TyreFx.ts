@@ -152,6 +152,8 @@ export class TyreFx {
   private sun: THREE.DirectionalLight | null = null;
   private hemi: THREE.HemisphereLight | null = null;
   private readonly acc = new Float32Array(4 * 4);
+  /** spark emission carried between frames, per wheel running on its rim (crash damage) */
+  private readonly rimAcc = new Float32Array(4);
   private readonly ground = new Float32Array(4);
   private readonly data: Float32Array[];
   private readonly attrs: THREE.InstancedBufferAttribute[];
@@ -205,7 +207,7 @@ export class TyreFx {
     const wasOn = this.amount > 0;
     this.amount = amount;
     this.active = amount > 0 ? CAP : 0;
-    if (wasOn && amount > 0) return; // only the rate changed: keep what is already in the air
+    if (wasOn && amount > 0) { this.clear(); return; }
     this.geo.instanceCount = this.active;
     this.mesh.visible = this.active > 0;
     this.clear();
@@ -291,6 +293,20 @@ export class TyreFx {
         }
       }
 
+      // --- sparks off a bare rim (crash damage, src/car/Damage.ts): steel on the road
+      const hp = v.tyreHealth[i];
+      if (hp < 0.15 && surf !== 'verge') {
+        const k = smooth(4, 20, move) * (1 - hp / 0.15) * (1 - Math.min(1, wet * 1.2));
+        this.rimAcc[i] += 36 * scale * k * dt;
+        while (this.rimAcc[i] >= 1) {
+          this.rimAcc[i] -= 1;
+          const heat = 0.5 + 0.5 * rnd();
+          this.spawn(SPARK, _p.x + (rnd() - 0.5) * 0.2, _p.y + 0.02, _p.z + (rnd() - 0.5) * 0.2,
+            dx * speed * (0.3 + 0.3 * rnd()) + ox * (rnd() - 0.3) * 2, 0.4 + 1.8 * rnd(), dz * speed * (0.3 + 0.3 * rnd()) + oz * (rnd() - 0.3) * 2,
+            0.2 + 0.3 * rnd(), 0.018 + 0.02 * rnd(), 1, 9 * heat, 3.6 * heat, 0.7 * heat * heat, 1);
+        }
+      }
+
       // --- grass: clippings and soil thrown up, and a puff of dust while it is dry
       if (surf === 'verge') {
         const g = smooth(3, 25, move) * Math.min(1, lf);
@@ -320,15 +336,15 @@ export class TyreFx {
       // --- wet road spray: a rooster tail from each rear tyre, thinner side sheets from the fronts
       if (spray > 0.004) {
         const k = spray * (rear ? 1 : 0.45) * Math.min(1, lf);
-        acc[i * 4 + 3] += 26 * scale * k * dt;
+        acc[i * 4 + 3] += 18 * scale * k * dt;
         const brown = surf === 'verge' ? 1 : 0;
         while (acc[i * 4 + 3] >= 1) {
           acc[i * 4 + 3] -= 1;
           const lat = rear ? 0.3 + 1.6 * rnd() : 1.2 + 3.0 * rnd();
           this.spawn(MIST, _p.x + (rnd() - 0.5) * 0.35, _p.y + 0.1, _p.z + (rnd() - 0.5) * 0.35,
-            dx * speed * (0.7 + 0.25 * rnd()) + ox * lat * (rnd() < 0.8 ? 1 : -0.5), 1.0 + (2.0 + 4.0 * rnd()) * sprayK, dz * speed * (0.7 + 0.25 * rnd()) + oz * lat * (rnd() < 0.8 ? 1 : -0.5),
-            0.8 + 0.6 * rnd(), (0.6 + 0.5 * sprayK) * (0.8 + 0.5 * rnd()), 2.6 + 1.2 * rnd(),
-            0.86 - 0.14 * brown, 0.88 - 0.2 * brown, 0.9 - 0.3 * brown, 0.55 + 0.45 * sprayK);
+            dx * speed * (0.7 + 0.25 * rnd()) + ox * lat * (rnd() < 0.8 ? 1 : -0.5), 0.4 + (0.6 + 1.8 * rnd()) * sprayK, dz * speed * (0.7 + 0.25 * rnd()) + oz * lat * (rnd() < 0.8 ? 1 : -0.5),
+            0.36 + 0.33 * rnd(), (0.32 + 0.29 * sprayK) * (0.8 + 0.5 * rnd()), (1.2 + 0.85 * rnd()) * (0.65 + 0.35 * scale),
+            0.86 - 0.14 * brown, 0.88 - 0.2 * brown, 0.9 - 0.3 * brown, (0.21 + 0.25 * sprayK) * (0.25 + 0.75 * scale));
         }
       }
     }

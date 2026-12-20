@@ -3,12 +3,15 @@ import type { Updatable, WorldContext } from '../../core/types';
 import { budget, type Settings } from '../../core/settings';
 import { TrackModel } from './model';
 import { createTrackTextures } from './textures';
-import { createMaterials } from './materials';
+import { createMaterials, kerbColours, roadLook } from './materials';
 import { buildPitDressing, buildPitLaneGeometry } from './pit';
 import { TrackLamps } from './lamps';
 import { buildRoadGeometry } from './road';
 import { buildKerbGeometry, buildVergeGeometry, computeVergeNormals } from './verge';
-import { buildPosts, buildRailGeometry } from './barriers';
+import { buildBarrierFences, buildPosts, buildRailGeometry, buildWallFences, buildWallGeometry } from './barriers';
+import { buildRunoffGeometry, createRunoffMaterials } from './runoff';
+import { buildPaintGeometry, createPaintTexture, paintUniforms } from './paint';
+import { circuitOf } from '../circuits';
 import { buildOverBridges, buildTrackBridges } from './bridges';
 import { buildCatchFences, buildFurniture, GRAFFITI, placeGraffiti } from './furniture';
 import { PartsRegistry } from './parts';
@@ -18,6 +21,7 @@ import { makeMesh, yieldFrame } from './util';
 import { loadTrackPhotos } from './photo';
 
 export interface TrackWorld extends Updatable {
+  groundHeight(s: number, t: number): number;
   object: THREE.Object3D;
   applySettings?(s: Settings): void;
 }
@@ -30,6 +34,7 @@ interface ChunkView {
   radius: number;
   kerb: THREE.Object3D | null;
   rail: THREE.Object3D | null;
+  wall: THREE.Object3D | null;
   posts: THREE.Object3D | null;
   props: THREE.Object3D[];
 }
@@ -55,10 +60,26 @@ export async function buildTrack(ctx: WorldContext): Promise<TrackWorld> {
 
   const terrain = ctx.terrainHeight ?? null;
   const model = new TrackModel(track, terrain);
+  model.paintedWalls = !!circuitOf(track.name).paintedWalls;
   const tex = createTrackTextures(renderer, GRAFFITI);
   progress('Loading surface scans', 0.08);
   const photos = await photosP;
   const mats = createMaterials(tex, track.length, photos);
+  const circuit = circuitOf(track.name);
+  [roadLook.uAsphaltGain.value, roadLook.uAsphaltSat.value] = circuit.asphalt ?? [1, 1];
+  roadLook.uGrassTint.value.setRGB(...(circuit.grassTint ?? [1, 1, 1]), THREE.LinearSRGBColorSpace);
+  mats.grass.color.copy(roadLook.uGrassTint.value);
+  const [kA, kB] = circuit.kerb ?? [null, null];
+  if (kA && kB) { kerbColours.uKerbA.value.set(kA); kerbColours.uKerbB.value.set(kB); }
+  else {
+    kerbColours.uKerbA.value.setRGB(0.48, 0.028, 0.032, THREE.LinearSRGBColorSpace);
+    kerbColours.uKerbB.value.setRGB(0.73, 0.72, 0.68, THREE.LinearSRGBColorSpace);
+  }
+  // per-side cross-section (paved run-off, gravel traps, concrete walls); tracks without one build none of these.
+  // With a paint map one overlay draws the whole run-off from the photo instead of the paved / gravel overlays
+  const paintTex = track.paint ? createPaintTexture(track.paint) : null;
+  const runMats = createRunoffMaterials(mats.uniforms, photos, paintTex ? paintUniforms(track.paint!, paintTex) : null,
+    circuit.runoffColours);
   // verge plants / rocks (photo-scanned models) load while the ribbons are built; skipped while grass is off
   const vegMax = budget('high').grassDistance;
   const loadVeg = () => VegetationField.load(model, photos.assets, mats.uniforms, vegMax)
@@ -82,16 +103,34 @@ export async function buildTrack(ctx: WorldContext): Promise<TrackWorld> {
     g.name = 'track-chunk-' + c.index;
     root.add(g);
     chunkGroups.push(g);
-    const view: ChunkView = { center: c.center, radius: c.radius, kerb: null, rail: null, posts: null, props: [] };
+    const view: ChunkView = { center: c.center, radius: c.radius, kerb: null, rail: null, wall: null, posts: null, props: [] };
     views.push(view);
 
     g.add(makeMesh(buildRoadGeometry(model, c), mats.road, { name: 'asphalt' }));
     const vg = buildVergeGeometry(model, c, vergeNormals);
     if (vg) g.add(makeMesh(vg, mats.verge, { name: 'verge' }));
+    if (runMats.paint) {
+      const pm = buildPaintGeometry(model, c, vergeNormals);
+      if (pm) g.add(makeMesh(pm, runMats.paint, { name: 'runoff-paint' }));
+    } else {
+      const pg = buildRunoffGeometry(model, c, vergeNormals, 'paved');
+      if (pg) g.add(makeMesh(pg, runMats.paved, { name: 'runoff-paved' }));
+      const gg = buildRunoffGeometry(model, c, vergeNormals, 'gravel');
+      if (gg) g.add(makeMesh(gg, runMats.gravel, { name: 'runoff-gravel' }));
+    }
     const kg = buildKerbGeometry(model, c);
     if (kg) { view.kerb = makeMesh(kg, mats.kerb, { name: 'kerbs' }); g.add(view.kerb); }
     const rg = buildRailGeometry(model, c);
     if (rg) { view.rail = makeMesh(rg, mats.rail, { cast: true, name: 'armco' }); g.add(view.rail); }
+    const wg = buildWallGeometry(model, c, 1), wp = buildWallGeometry(model, c, 2);
+    if (wg && !wp) { view.wall = makeMesh(wg, runMats.wall, { cast: true, name: 'concrete-wall' }); g.add(view.wall); }
+    else if (wp) {
+      view.wall = new THREE.Group();
+      view.wall.name = 'concrete-walls';
+      if (wg) view.wall.add(makeMesh(wg, runMats.wall, { cast: true, name: 'concrete-wall' }));
+      if (wp) view.wall.add(makeMesh(wp, runMats.wallPaint, { cast: true, name: 'painted-wall' }));
+      g.add(view.wall);
+    }
     const posts = buildPosts(model, c, mats.post);
     if (posts) { posts.name = 'armco-posts'; view.posts = posts; g.add(posts); }
 
@@ -109,6 +148,8 @@ export async function buildTrack(ctx: WorldContext): Promise<TrackWorld> {
   mats.signs.map = buildFurniture(renderer, model, parts);
   mats.signs.needsUpdate = true;
   buildCatchFences(model, parts);
+  if (circuit.catchFence) buildBarrierFences(model, parts, circuit.catchFence);
+  else buildWallFences(model, parts);
   buildPitDressing(model, parts);
   const pitGeo = buildPitLaneGeometry(model);
   if (pitGeo) chunkGroups[model.chunkIndexOf(0)].add(makeMesh(pitGeo, mats.road, { name: 'pit-lane' }));
@@ -155,6 +196,7 @@ export async function buildTrack(ctx: WorldContext): Promise<TrackWorld> {
 
   let time = 0;
   return {
+    groundHeight: (s, t) => model.groundHeight(s, t),
     object: root,
     update(dt: number, camera: THREE.PerspectiveCamera, focus: THREE.Vector3) {
       time += dt;
@@ -163,6 +205,7 @@ export async function buildTrack(ctx: WorldContext): Promise<TrackWorld> {
         const d = focus.distanceTo(v.center) - v.radius;
         if (v.kerb) v.kerb.visible = d < DIST.kerb;
         if (v.rail) v.rail.visible = d < DIST.rail;
+        if (v.wall) v.wall.visible = d < DIST.rail;
         if (v.posts) v.posts.visible = d < DIST.posts;
         for (const p of v.props) p.visible = d < DIST.props;
       }

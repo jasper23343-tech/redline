@@ -1,0 +1,79 @@
+{
+ "wheels": {
+  "fl": {
+   "pos": [
+    -0.8859,
+    0.3753,
+    -1.475
+   ],
+   "tyreRadius": 0.3753,
+   "tyreWidth": 0.3699
+  },
+  "fr": {
+   "pos": [
+    0.8859,
+    0.3753,
+    -1.475
+   ],
+   "tyreRadius": 0.3753,
+   "tyreWidth": 0.3699
+  },
+  "rl": {
+   "pos": [
+    -0.8859,
+    0.3753,
+    1.475
+   ],
+   "tyreRadius": 0.3753,
+   "tyreWidth": 0.3699
+  },
+  "rr": {
+   "pos": [
+    0.8859,
+    0.3753,
+    1.475
+   ],
+   "tyreRadius": 0.3753,
+   "tyreWidth": 0.3699
+  }
+ },
+ "length": 5.194,
+ "width": 2.208,
+ "height": 2.203,
+ "noseZ": -2.557,
+ "tailZ": 2.637,
+ "wheelbase": 2.95,
+ "paintMaterial": "paint",
+ "glassMaterial": "glass",
+ "interiorNodes": [
+  "interior"
+ ],
+ "triangles": 73694,
+ "glassTop": 1.318,
+ "eye": [
+  -0.36,
+  1.158,
+  -0.141
+ ],
+ "bonnetEye": [
+  0.0,
+  1.014,
+  -1.407
+ ],
+ "license": {
+  "title": "Bentley Gt3",
+  "author": "MattDoesBlender",
+  "authorUrl": "https://sketchfab.com/MattDoesBlender",
+  "license": "CC Attribution",
+  "source": "https://sketchfab.com/3d-models/139381df7cf94d3784a38e0cae2f0baf"
+ },
+ "notes": [],
+ "paintBBox": [
+  -1.1,
+  -2.637,
+  0.075,
+  1.108,
+  2.455,
+  1.409
+ ]
+}

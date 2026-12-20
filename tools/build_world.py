@@ -80,6 +80,16 @@ def circ_smooth(a, sigma):
 width = circ_smooth(width, 12)            # 24 m blend between tagged widths
 width = np.clip(width, *C['width_clip'])
 
+# centreline offset and width from the orthophoto, where the circuit has one (tools/ortho.py, ortho_fit.py)
+if C.get('ortho') and os.path.exists(f"{C['raw']}/ortho/index.json"):
+    import ortho_fit
+    cx, cz, width, STEP, remap = ortho_fit.fit(C, cx, cz, width, STEP)
+    ri = np.round(remap).astype(int) % NS
+    names = [names[i] for i in ri]
+    raw_i = raw_i[ri]
+    s = np.arange(NS) * STEP
+    LENGTH = STEP * NS
+
 # tangent / normal / curvature (2D)
 tx = np.gradient(np.concatenate([cx[-3:], cx, cx[:3]]))[3:-3]
 tz = np.gradient(np.concatenate([cz[-3:], cz, cz[:3]]))[3:-3]
@@ -198,6 +208,13 @@ kerb_in = (circ_smooth(kerb_in, 3) > 0.35)
 verge = C['verge'][0] + C['verge'][1] * rng.random(NS)
 verge = circ_smooth(verge, 40) * 1.0 + np.clip(absk * 400, 0, 2.5)
 verge = circ_smooth(verge, 6)
+# per-side cross-section from OSM walls / gravel traps / grass (tools/xsec.py), where the config asks for it
+XS = None
+if C.get('xsec'):
+    import xsec
+    XS = xsec.build(C, osm, NODES, to_local, cx, cz, rx, rz, width, curv, STEP, verge, names)
+    verge = np.maximum(XS['vergeL'], XS['vergeR'])
+    kerb_in = (XS['kerbL'] | XS['kerbR']).astype(bool)
 
 # ---------------------------------------------------------------- sections and bridges
 sections = []
@@ -229,7 +246,8 @@ else:
 shift = int(round(start_s / STEP))
 def roll(a): return np.roll(a, -shift, axis=0)
 cx, cz, h, width, bank, bowl, verge, curv = map(roll, (cx, cz, h, width, bank, bowl, verge, curv))
-kerb_in = roll(kerb_in); bridge = roll(bridge); names = list(roll(np.array(names, dtype=object)))
+kerb_in = roll(kerb_in); bridge = roll(bridge)
+if XS: XS = {k_: roll(v_) for k_, v_ in XS.items()}; names = list(roll(np.array(names, dtype=object)))
 rx, rz, tx, tz = map(roll, (rx, rz, tx, tz))
 for sec in sections:
     sec['s0'] = (sec['s0'] - shift * STEP) % LENGTH; sec['s1'] = (sec['s1'] - shift * STEP) % LENGTH
@@ -270,7 +288,7 @@ def road_height(i, t):
     u = np.maximum(0, np.minimum(np.abs(t), hw_ + 1.5) - hw_ * 0.15)
     y = y - np.where(on, np.abs(bw) * 0.24 * u, 0)
     return y
-edge = hw + verge[ni]
+edge = hw + (np.where(lat_t < 0, XS['vergeL'][ni], XS['vergeR'][ni]) if XS else verge[ni])
 yr = road_height(ni, np.clip(lat_t, -edge, edge))
 # outside the barrier the ground continues from the verge level, then blends into the DEM
 dout = np.maximum(0, np.abs(lat_t) - edge)
@@ -397,7 +415,7 @@ LXX, LZZ = np.meshgrid(LX, LZ)
 dl, li = ctree.query(np.c_[LXX.ravel(), LZZ.ravel()])
 dl = dl.reshape(lh, lw)
 lat_l = ((LXX.ravel() - cx[li]) * rx[li] + (LZZ.ravel() - cz[li]) * rz[li]).reshape(lh, lw)
-edge_l = (width[li] * 0.5 + verge[li]).reshape(lh, lw)
+edge_l = (width[li] * 0.5 + (np.where(lat_l.ravel() < 0, XS['vergeL'][li], XS['vergeR'][li]) if XS else verge[li])).reshape(lh, lw)
 dedge = np.abs(lat_l) - edge_l
 # around the track the forest is cut back behind the barrier
 A_forest = np.where(dedge < 4, 0, A_forest)
@@ -516,6 +534,11 @@ track = {
     'sections': sections, 'overBridges': over, 'trackBridges': track_bridges,
 }
 if pit: track['pit'] = pit
+if XS:   # per-side cross-section (TrackData reads these when present)
+    for f_ in ('verge', 'pave', 'grav0', 'grav1'):
+        for t_ in 'LR': track[f_ + t_] = np.round(XS[f_ + t_], 2).tolist()
+    for f_ in ('kerb', 'wall'):
+        for t_ in 'LR': track[f_ + t_] = XS[f_ + t_].astype(int).tolist()
 json.dump(track, open(f'{OUT}/track.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 from buildings import build as build_buildings
 build_buildings(C, OUT)

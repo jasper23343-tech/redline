@@ -4,7 +4,7 @@ import type { TrackData } from '../world/TrackData';
 import type { Vehicle } from '../car/Vehicle';
 import type { LapState } from './LapTimer';
 import type { Ghost } from './Ghost';
-import { applyDriftSetup, applySetup, COMPOUND, setFuel, type CarSetup } from './Setup';
+import { tyreGrip, type Compound, applyDriftSetup, applySetup, COMPOUND, setFuel, type CarSetup } from './Setup';
 import { DRIFT_ATTACK_SECONDS, ENDURANCE_HOURS, OPEN_HOURS, type ModeDef } from './modes';
 import { recordsFor, saveProfile, XP, type Profile } from './Profile';
 
@@ -28,7 +28,6 @@ const ENDURO = {
   gripLoss: 0.14,     // grip lost on fully worn tyres
   pitBefore: 300,     // tracks without a pit lane: the box is the main straight, m before the line
   pitAfter: 150,      // ... and after it
-  pitHold: 1.5,       // s stopped in the box before the crew starts
   tyreTime: 6,        // s for four tyres
   fuelRate: 2.5,      // l/s from the rig
 };
@@ -66,6 +65,13 @@ export class Session {
   drift: DriftView | null = null;
   endurance: EnduranceView | null = null;
 
+  fit(c: Compound) {
+    this.setup.compound = c;
+    this.vehicle.gripScale = tyreGrip(c, this.vehicle.wetness);
+    this.vehicle.repair();
+    this.wear = 0;
+  }
+  requestFuel = false;
   private setup!: CarSetup;
   private xp = 0;
   private km = 0;
@@ -78,7 +84,7 @@ export class Session {
   // drift
   private slideTime = 0; private calmTime = 0; private offTime = 0; private bestChain = 0;
   // endurance
-  private fuelL = 0; private wear = 0; private hourSent = -1; private pitHold = 0; private pitLeft = 0; private pitFuel = 0;
+  private fuelL = 0; private wear = 0; private hourSent = -1; private pitLeft = 0; private pitFuel = 0;
   private lapStartFuel = 0; private fuelPerLap: number | null = null; private elapsed = 0; private outOfFuel = 0;
 
   constructor(
@@ -96,7 +102,7 @@ export class Session {
   get ghostOn() { return !!this.mode?.rules.ghost && this.variant === 'ghost'; }
 
   start(mode: ModeDef, variant: string, setup: CarSetup, lap: LapState) {
-    this.mode = mode; this.variant = variant; this.setup = setup; this.result = null;
+    this.mode = mode; this.variant = variant; this.setup = {...setup}; this.requestFuel = false; this.result = null;
     this.xp = 0; this.km = 0; this.lapsDone = 0; this.prevLap = lap.lap; this.prevBest = lap.best; this.prevCurrent = 0;
     this.lapBest = null; this.pb = false;
     applySetup(this.vehicle, setup, mode.rules.tc);
@@ -109,7 +115,7 @@ export class Session {
       this.slideTime = 0; this.calmTime = 0; this.offTime = 0; this.bestChain = 0;
     }
     if (mode.rules.endurance) {
-      this.fuelL = setup.fuel; this.wear = 0; this.pitHold = 0; this.pitLeft = 0; this.elapsed = 0; this.outOfFuel = 0;
+      this.fuelL = setup.fuel; this.wear = 0; this.pitLeft = 0; this.elapsed = 0; this.outOfFuel = 0;
       this.lapStartFuel = this.fuelL; this.fuelPerLap = null; this.hourSent = -1;
       this.endurance = { lap: 1, laps: Number(variant) || 3, fuel: this.fuelL, fuelLaps: null, wear: 0, hour: ENDURANCE_HOURS.start, pit: null, pitStops: 0, elapsed: 0, inBox: false };
       this.hooks.setHour(ENDURANCE_HOURS.start);
@@ -216,7 +222,7 @@ export class Session {
       this.wear = Math.min(1, this.wear + (ENDURO.wearBase + ENDURO.wearPerG * g) * COMPOUND[this.setup.compound].wear * dt * (v > 1 ? 1 : 0));
     }
     setFuel(this.vehicle, this.fuelL);
-    this.vehicle.gripScale = COMPOUND[this.setup.compound].grip * (1 - ENDURO.gripLoss * Math.pow(this.wear, 1.3));
+    this.vehicle.gripScale = tyreGrip(this.setup.compound, this.vehicle.wetness) * (1 - ENDURO.gripLoss * Math.pow(this.wear, 1.3));
     // pit stop: stop in the box, the crew fills the tank to the garage setting and fits new tyres
     e.inBox = this.inPitBox(tel);
     if (e.pit !== null) {
@@ -224,14 +230,12 @@ export class Session {
       this.fuelL = Math.min(this.setup.fuel, this.fuelL + ENDURO.fuelRate * dt);
       e.pit = Math.max(0, this.pitLeft);
       if (this.pitLeft <= 0) { e.pit = null; this.fuelL = Math.max(this.fuelL, this.pitFuel); this.wear = 0; e.pitStops++; }
-    } else if (e.inBox && v < 1 && (this.fuelL < this.setup.fuel - 1 || this.wear > 0.05)) {
-      this.pitHold += dt;
-      if (this.pitHold > ENDURO.pitHold) {
-        this.pitFuel = this.setup.fuel;
-        this.pitLeft = Math.max(ENDURO.tyreTime, (this.setup.fuel - this.fuelL) / ENDURO.fuelRate);
-        e.pit = this.pitLeft; this.pitHold = 0;
-      }
-    } else this.pitHold = 0;
+    } else if (e.inBox && v < 1 && this.requestFuel) {
+      this.requestFuel = false;
+      this.pitFuel = this.setup.fuel;
+      this.pitLeft = Math.max(ENDURO.tyreTime, (this.setup.fuel - this.fuelL) / ENDURO.fuelRate);
+      e.pit = this.pitLeft;
+    }
     // fuel use per lap, for the "laps of fuel" readout
     if (lap.lap !== e.lap) {
       const used = this.lapStartFuel - this.fuelL;
@@ -252,6 +256,15 @@ export class Session {
     if (this.lapsDone >= e.laps) { this.finish(); return; }
     this.outOfFuel = this.fuelL <= 0 && v < 0.5 && !e.inBox ? this.outOfFuel + dt : 0;
     if (this.outOfFuel > 3) this.finish(true);
+  }
+
+  finishRace(race: import('./Race').Race) {
+    this.lapsDone = race.laps;
+    this.xp += XP.lap * race.laps;
+    const result = this.finish();
+    result.title = (race.director.realistic ? 'Realistic' : 'Arcade') + ' · ' + this.variant + ' · ' + race.laps + ' laps';
+    result.headline = ['Finish position', 'P' + race.view.position + ' / ' + race.view.total];
+    result.lines = race.standings().map(r => [r.pos + '   ' + r.name + ' · ' + r.car + (r.penalty ? ' (+' + r.penalty + 's)' : ''), r.gap]);
   }
 
   /** ends the session (time up, distance done, out of fuel, or the player quit) and banks XP */

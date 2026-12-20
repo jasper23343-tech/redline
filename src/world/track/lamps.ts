@@ -13,7 +13,7 @@ const SPACING = 45;
 const HEIGHT = 9.5;
 const REACH = 3.2;          // arm length toward the track
 export const LAMP_COLOR = new THREE.Color(1.0, 0.9, 0.76);
-const LAMP_POWER = 900;     // shader units: irradiance ~ power / d^2 straight below
+const LAMP_POWER = 420;     // shader units: irradiance ~ power / d^2 straight below
 
 const _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
 
@@ -82,7 +82,7 @@ export class TrackLamps {
 
   update(camera: THREE.Camera, focus: THREE.Vector3) {
     const level = lightState.lamps;
-    this.heads.emissiveIntensity = 26 * level;
+    this.heads.emissiveIntensity = 3.6 * level;
     const U = lampUniforms;
     U.uLampCol.value.copy(LAMP_COLOR).multiplyScalar(LAMP_POWER * level);
     for (const p of this.follow) { p.intensity = 0; p.visible = lightState.rig; }
@@ -112,7 +112,11 @@ export class TrackLamps {
     for (let i = 0; i < this.follow.length && i < best.length; i++) {
       const L = this.follow[i];
       L.position.copy(this.pts[best[i][1]]);
-      L.intensity = 260 * level;
+      // Fade to zero at the boundary with the next excluded mast. Swapping
+      // nearest-light slots can otherwise light an entire car in one frame.
+      const next = best[this.follow.length];
+      const gap = next ? Math.sqrt(next[0]) - Math.sqrt(best[i][0]) : 18;
+      L.intensity = 95 * level * THREE.MathUtils.smoothstep(gap, 0, 18);
     }
   }
 }

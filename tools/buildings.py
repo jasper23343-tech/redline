@@ -92,6 +92,21 @@ def num(v):
     except (ValueError, TypeError, IndexError): return None
 
 
+def clip_slab(p, u, lo, hi):
+    """polygon p clipped to lo <= p.u <= hi (Sutherland-Hodgman on two half-planes)"""
+    def clip(poly, sign, c):
+        out = []
+        for i in range(len(poly)):
+            a, b = poly[i], poly[(i + 1) % len(poly)]
+            da, db = sign * (a @ u - c), sign * (b @ u - c)
+            if da >= 0: out.append(a)
+            if (da >= 0) != (db >= 0): out.append(a + (b - a) * (da / (da - db)))
+        return out
+    q = clip(list(p), 1, lo)
+    q = clip(q, -1, hi) if q else q
+    return np.array(q)
+
+
 def build(C, OUT, verbose=False):
     tid = C['id']
     osm = json.load(open(f"{C['raw']}/osm.json", encoding='utf-8'))
@@ -110,11 +125,44 @@ def build(C, OUT, verbose=False):
     style = STYLE.get(tid, STYLE['nordschleife'])
     clear = C.get('bld_clear', CLEAR)
     V = np.array(T['verge']) if 'verge' in T else np.zeros(n)
+    # per-side barrier distance where the track has one (tools/xsec.py), else the symmetric verge
+    VL = np.array(T['vergeL']) if 'vergeL' in T else V
+    VR = np.array(T['vergeR']) if 'vergeR' in T else V
 
     def in_pit(s):
         if not pit: return False
         d = (s - pit['s1']) % L
         return d <= (pit['s2'] - pit['s1']) % L
+
+    def stand_rect(p, area, f, u, side, u1):
+        """the outline's rectangle with rows parallel to the track, front toward it, moved back until every part is
+        behind that side's barrier (+ fence) with at least 8 m of run-off; None when no 5 m deep stand fits"""
+        VS = VL if side < 0 else VR
+        pa, pd = p @ u, p @ f
+        a0, a1, d0, d1 = pa.min(), pa.max(), pd.min(), pd.max()
+        depth = min(d1 - d0, area / max(a1 - a0, 1) * 1.15, 30.0)
+        back_d = d1 - depth
+
+        def corners(front):
+            return np.array([u * a0 + f * back_d, u * a1 + f * back_d, u * a1 + f * front, u * a0 + f * front])
+
+        def clearance(front):   # 4 m grid over the rectangle: distance behind the local barrier requirement
+            g = [u * aa + f * dd for aa in np.linspace(a0, a1, max(2, int((a1 - a0) / 4) + 1))
+                 for dd in np.linspace(back_d, front, max(2, int((front - back_d) / 4) + 1))]
+            dd_, jj_ = tree.query(np.array(g))
+            need = np.maximum(VS[jj_] + 1.5, 8.0) if 'vergeL' in T else 8.0   # tracks without per-side data: as before
+            return float((dd_ - W[jj_] / 2 - need).min())
+
+        front = d1
+        for _ in range(12):
+            if front - back_d < 5.0: return None
+            me = clearance(front)
+            if me >= 0: break
+            front -= 0.5 - me
+        if front - back_d < 5.0: return None
+        h = 2.6 + (front - back_d) * 0.5      # ~0.8 m per row, ~0.42 m rise: the deeper, the higher the back
+        return {'p': [[round(float(x), 2), round(float(z), 2)] for x, z in corners(front)], 'h': round(h, 1), 'k': 'grandstand', 'r': 'flat',
+                'w': 5, 'rm': 3, 'c': 0xb4b1a8, 'rc': SEATS[int(u1 * len(SEATS))], 'f': [round(float(f[0]), 3), round(float(f[1]), 3)]}
 
     out, dropped, stands, far_stands = [], [], [], []
     for w in osm['ways']:
@@ -158,36 +206,28 @@ def build(C, OUT, verbose=False):
             # stands far from this circuit (another layout's) face along their short axis, toward the others
             if edge > 150:
                 far_stands.append((p, area, wid, name)); continue
-            f = np.array([-side * rx, -side * rz])
-            u = np.array([-f[1], f[0]])
-            pa, pd = p @ u, p @ f
-            a0, a1, d0, d1 = pa.min(), pa.max(), pd.min(), pd.max()
-            depth = min(d1 - d0, area / max(a1 - a0, 1) * 1.15, 30.0)
-            back_d = d1 - depth
-
-            def corners(front):
-                return np.array([u * a0 + f * back_d, u * a1 + f * back_d, u * a1 + f * front, u * a0 + f * front])
-
-            def min_edge(front):   # nearest asphalt to anything inside the rectangle (4 m grid)
-                g = [u * aa + f * dd for aa in np.linspace(a0, a1, max(2, int((a1 - a0) / 4) + 1))
-                     for dd in np.linspace(back_d, front, max(2, int((front - back_d) / 4) + 1))]
-                dd_, jj_ = tree.query(np.array(g))
-                return float((dd_ - W[jj_] / 2).min())
-
-            front = d1
-            for _ in range(12):   # behind the fence: at least 8 m of run-off in front of the first row
-                me = min_edge(front)
-                if me >= 8.0: break
-                front -= 8.5 - me
-            if front - back_d < 5.0:
+            # long stands on a bend (Raidillon) are cut into ~40 m pieces, each facing the track where it stands
+            f0 = np.array([-side * rx, -side * rz]); u0 = np.array([-f0[1], f0[0]])
+            pa0 = p @ u0
+            ends = [int(tree.query(p[np.argmin(pa0)])[1]), int(tree.query(p[np.argmax(pa0)])[1])]
+            bend = math.degrees(math.acos(max(-1.0, min(1.0, fx[ends[0]] * fx[ends[1]] + fz[ends[0]] * fz[ends[1]]))))
+            npc = max(1, int(math.ceil((pa0.max() - pa0.min()) / 45.0))) if bend > 8 and 'vergeL' in T else 1
+            cuts = np.linspace(pa0.min(), pa0.max(), npc + 1)
+            placed = 0
+            for ci in range(npc):
+                piece = clip_slab(p, u0, cuts[ci], cuts[ci + 1])
+                if len(piece) < 3: continue
+                pc = piece.mean(axis=0); jc = int(tree.query(pc)[1])
+                f = np.array([-side * -fz[jc], -side * fx[jc]]) if npc > 1 else f0; u = np.array([-f[1], f[0]])
+                parea = 0.5 * abs(np.dot(piece[:, 0], np.roll(piece[:, 1], 1)) - np.dot(piece[:, 1], np.roll(piece[:, 0], 1)))
+                rec = stand_rect(piece, parea, f, u, side, u1)
+                if rec is None: continue
+                out.append(rec); placed += 1
+            if not placed:
                 dropped.append((round(edge, 1), round(s), kind, name, 'no room for a stand')); continue
-            depth = front - back_d
-            h = 2.6 + depth * 0.5      # ~0.8 m per row, ~0.42 m rise: the deeper, the higher the back
-            rec = {'p': [[round(float(x), 2), round(float(z), 2)] for x, z in corners(front)], 'h': round(h, 1), 'k': 'grandstand', 'r': 'flat',
-                   'w': 5, 'rm': 3, 'c': 0xb4b1a8, 'rc': SEATS[int(u1 * len(SEATS))], 'f': [round(float(f[0]), 3), round(float(f[1]), 3)]}
-            out.append(rec); stands.append((round(edge, 1), round(s), side, round(area), round(h, 1), name)); continue
+            stands.append((round(edge, 1), round(s), side, round(area), npc, name)); continue
         # never on the verge or against the barrier (which stands at the verge's outer edge), whatever the clearance
-        if edge < max(clear, float(V[j]) + 3.0):
+        if edge < max(clear, float((VL if side < 0 else VR)[j]) + 3.0):
             dropped.append((round(edge, 1), round(s), kind, name, 'near track')); continue
         if across < 2.2 or area < 6:
             dropped.append((round(edge, 1), round(s), kind, name, 'sliver')); continue

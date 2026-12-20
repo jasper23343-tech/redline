@@ -1,14 +1,17 @@
+import { hangarMenu } from './hangarMenu';
+import { fleet } from '../car/fleet';
 import type { CameraMode } from '../core/types';
 import type { Settings } from '../core/settings';
 import { MODES, modeById, type ModeDef, type ModeId } from '../game/modes';
-import { COMPOUNDS, FUEL, type CarSetup } from '../game/Setup';
+import { recommendedTyre, type Compound, COMPOUNDS, FUEL, type CarSetup } from '../game/Setup';
 import { levelOf, recordsFor, type Profile } from '../game/Profile';
 import { CIRCUITS, type Circuit, type CircuitId } from '../world/circuits';
-import { CARS, carStats, recordKey, type Car, type CarId, type CarStats } from '../car/cars';
+import { CARS, recordKey, type Car, type CarId } from '../car/cars';
 import type { SessionResult } from '../game/Session';
 import { icon } from './icons';
 import './front.css';
 import { WEATHER, WEATHER_IDS } from '../gfx/Weather';
+import { paintLabel, badge, teamById, PRIVATEER, savedDamage, saveDamage, savedTeam, saveTeam, teamsFor } from '../game/Teams';
 
 export type Screen = 'play' | 'garage' | 'records' | 'settings';
 
@@ -25,7 +28,7 @@ export type FrontEvent =
   | { type: 'circuit'; id: CircuitId }
   | { type: 'car'; id: CarId };
 
-type Layer = 'menu' | 'pause' | 'results' | null;
+type Layer = 'lobby' | 'credits' | 'cars' | 'race' | 'menu' | 'pause' | 'results' | null;
 
 /** one adjustable row, on the settings or on the car setup */
 interface Row {
@@ -79,7 +82,7 @@ const SETUP_ROWS: Row[] = [
 const CONTROLS: [string[], string][] = [
   [['W', '↑'], 'Throttle'], [['S', '↓'], 'Brake'], [['A', 'D', '←', '→'], 'Steer'],
   [['E'], 'Shift up'], [['Q'], 'Shift down'], [['C'], 'Camera'], [['R'], 'Reset to track'],
-  [['L'], 'Headlights'], [['H'], 'Hide HUD'], [['B'], 'Look back'], [['Z', 'X'], 'Look left / right'], [['Esc'], 'Pause'],
+  [['L'], 'Headlights'], [['F'], 'Get out / in'], [['H'], 'Hide HUD'], [['B'], 'Look back'], [['Z', 'X'], 'Look left / right'], [['Esc'], 'Pause'],
 ];
 
 const CAMS: CameraMode[] = ['cockpit', 'bonnet', 'chase'];
@@ -87,19 +90,9 @@ const CAM_NAME: Record<CameraMode, string> = { cockpit: 'Cockpit', bonnet: 'Bonn
 
 /** the play grid: row by row, playable modes first, locked ones in the bottom row */
 const GRID: { id: ModeId; size: 'l' | 'm' | 's' }[] = [
-  { id: 'gt3', size: 'l' }, { id: 'endurance', size: 'l' },
+  { id: 'race', size: 'm' }, { id: 'gt3', size: 'm' }, { id: 'endurance', size: 'm' },
   { id: 'timetrial', size: 'm' }, { id: 'drift', size: 'm' }, { id: 'open', size: 'm' },
   { id: 'formula', size: 's' }, { id: 'career', size: 's' }, { id: 'karting', size: 's' }, { id: 'rally', size: 's' },
-];
-
-/** car picker stats, worked out from each spec once; bars fill across a fixed GT3 range, not min..max of the
- * field, so near-equal BoP cars show near-equal bars */
-const STATS = new Map(CARS.map((c) => [c.id, carStats(c.spec)]));
-const STAT_BARS: [label: string, get: (s: CarStats) => number, lo: number, hi: number, fmt: (v: number) => string][] = [
-  ['Power', (s) => s.kw, 250, 450, (v) => `${Math.round(v)} kW`],
-  ['Weight', (s) => s.kg, 1100, 1400, (v) => `${Math.round(v).toLocaleString('en-US')} kg`],
-  ['Downforce', (s) => s.downforce, 2500, 5000, (v) => `${(v / 1000).toFixed(1)} kN`],
-  ['Top speed', (s) => s.topKmh, 220, 300, (v) => `${Math.round(v)} km/h`],
 ];
 
 const fmtTime = (t: number | null) => {
@@ -122,8 +115,20 @@ export const wordmark = (cls = '') => `<div class="ax-wm ${cls}"><b>Apex</b><i><
 export class FrontEnd {
   private readonly el: HTMLElement;
   private cb: ((e: FrontEvent) => void) | null = null;
+  private byTeam = false;
+  previewTeam:string = PRIVATEER;
+  private fromLobby = false;
+  private exitHangar() {
+    if(this.fromLobby) this.showLobby();
+    else this.showMenu(this.choosing?'play':'garage');
+  }
+  get inHangar(){ return this.layer==='cars'; }
+  private choosing: {mode:ModeId;variant:string} | null = null;
+  private loadingCar = false;
   private layer: Layer = null;
   private screen: Screen = 'play';
+  /** `team`: a team running the current car, or PRIVATEER (kept per car under apex.team.v1, with `damage`) */
+  readonly raceSetup = { realistic: true, laps: 3, rivals: 5, difficulty: 'club', engineer: true, team: PRIVATEER as string, damage: savedDamage() };
   private pauseView: 'list' | 'settings' = 'list';
   private focus: HTMLElement | null = null;
   private settings: Settings;
@@ -161,13 +166,61 @@ export class FrontEnd {
   /** the car now in the game (after a swap, or when one failed) */
   setCar(car: Car) {
     this.car = car;
-    if (this.layer === 'menu') this.render();
+    this.loadingCar = false;
+    if (this.layer === 'menu' || this.layer === 'cars') this.render();
   }
 
   /** a picked car is loading: its card and the garage's car box pulse until setCar */
   setCarLoading(id: CarId) {
-    this.el.querySelector(`.ax-cars [data-car="${id}"]`)?.classList.add('busy');
+    this.loadingCar = true;
+    const confirm = this.el.querySelector<HTMLButtonElement>('[data-confirm]');
+    if (confirm) { confirm.disabled = true; confirm.textContent = 'Loading car…'; }
+    this.el.querySelector(`.hangar [data-car="${id}"]`)?.classList.add('busy');
     this.el.querySelector('.ax-panel .carsel')?.classList.add('busy');
+  }
+
+  get inLobby() { return this.layer === 'lobby'; }
+  showLobby() {
+    this.flush();
+    this.layer = 'lobby';
+    this.el.classList.add('on');
+    this.render();
+  }
+
+  private selectCar(mode?:ModeId, variant = '') {
+    this.fromLobby = this.inLobby;
+    if(mode==='race'){this.weatherPick=undefined;this.tyreOverride=null;}
+    this.choosing = mode ? { mode, variant } : null;
+    this.byTeam = false;
+    this.layer = 'cars';
+    this.render();
+  }
+
+  private lobby() {
+    return `<section class="grid-home">
+      <div class="home-brand">APEX<i></i>CIRCUIT</div>
+      <nav>${['play','garage','records','settings','credits'].map(k=>`<button data-id="home-${k}" data-nav data-home="${k}">${k}${icon('arrow')}</button>`).join('')}</nav>
+      <footer><b>${this.car.name}</b> <span>${this.circuit.short} &nbsp; / &nbsp; GT3</span></footer>
+    </section>`;
+  }
+
+  private credits() {
+    return `<section class="grid-credits"><h1>APEX CIRCUIT <i>/</i> Credits</h1>
+      <p>Three.js · OpenStreetMap contributors · Poly Haven · Inter · Barlow Semi Condensed</p>
+      <p>Pit crew adapted from <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CesiumMan" target="_blank" rel="noopener">CesiumMan by Cesium, CC BY 4.0</a>. Team marks belong to their owners.</p>
+      <h2>Vehicle artists</h2>
+      <p>Original grid · Dave Love, Ddiaz Design, vecarz and the Three.js Ferrari example</p>
+      <p>Additional Sketchfab models · CC BY 4.0 · Simplified, recoloured and fitted with race liveries and wheel rigs</p>
+      ${fleet.map(f=>`<a data-nav data-id="artist-${f.id}" href="${f.credit.source}" target="_blank" rel="noopener"><b>${f.name}</b> ${f.credit.author} ↗</a>`).join('')}
+      <button data-nav data-id="credits-back" data-lobby class="ax-cta">Back</button></section>`;
+  }
+
+  private picker() {
+    const target = this.choosing;
+    const title = target ? modeById(target.mode).title : 'Garage';
+    this.previewTeam = savedTeam(this.car.id);
+    return hangarMenu(this.car,this.byTeam,title+' / '+this.circuit.short,
+      !target?'Setup':target.mode==='race'?'Race setup':'Drive',this.loadingCar,this.previewTeam);
   }
 
   get currentScreen() { return this.layer === 'menu' ? this.screen : null; }
@@ -210,13 +263,20 @@ export class FrontEnd {
 
   private render() {
     const keep = this.focus?.dataset.id;
+    const scroll = this.el.querySelector('.makes')?.scrollTop ?? 0;
     let html = '';
-    if (this.layer === 'menu') html = this.shell();
+    if (this.layer === 'lobby') html = this.lobby();
+    else if (this.layer === 'credits') html = this.credits();
+    else if (this.layer === 'cars') html = this.picker();
+    else if (this.layer === 'race') html = this.raceMenu();
+    else if (this.layer === 'menu') html = this.shell();
     else if (this.layer === 'pause') html = this.pause();
     else if (this.layer === 'results') html = this.results();
     this.el.innerHTML = html;
     this.el.dataset.layer = this.layer ?? '';
     this.el.dataset.view = this.layer === 'menu' ? this.screen : ''; // not data-screen: clicks find tabs by that
+    const list=this.el.querySelector('.makes');
+    if(list && keep)list.scrollTop=scroll;
     this.bindRows();
     const again = keep ? this.el.querySelector<HTMLElement>(`[data-nav][data-id="${keep}"]`) : null;
     this.setFocus(again ?? this.firstFocus());
@@ -224,10 +284,94 @@ export class FrontEnd {
   }
 
   private firstFocus(): HTMLElement | null {
+    if (this.layer === 'cars') return this.el.querySelector('.makes .on') ?? this.el.querySelector('[data-car]');
+    if (this.layer === 'credits') return this.el.querySelector('[data-lobby]');
     const pick = this.layer === 'menu'
       ? { play: '[data-id="card:gt3"]', garage: '[data-id="go:practice"]', records: '[data-id="tab:records"]', settings: '[data-id="settings:quality"]' }[this.screen]
       : this.layer === 'pause' ? (this.pauseView === 'list' ? '[data-id="p:resume"]' : '[data-id="settings:quality"]') : '[data-id="r:again"]';
     return this.el.querySelector<HTMLElement>(pick) ?? this.el.querySelector<HTMLElement>('[data-nav]');
+  }
+
+  private tyreOverride: Compound | null = null;
+  private weatherPick?: Settings['weather'];
+  private get recommendation(){
+    return recommendedTyre(WEATHER[this.weatherPick ?? this.settings.weather].wet,this.raceSetup.laps*this.circuit.km*1000);
+  }
+  get startTyre(){return this.tyreOverride ?? this.recommendation;}
+
+  private raceMenu() {
+    const o = this.raceSetup;
+    o.team = savedTeam(this.car.id);
+    const button = (key: string, text: string, active = false) =>
+      `<button data-nav data-id="race-${key}" data-option="${key}" aria-pressed="${active}">${text}</button>`;
+    const count = (key: 'laps' | 'rivals', name: string, max: number) =>
+      `<div><label>${name} <small>1–${max}</small></label>${button(key + '-', '−')}<strong>${o[key]}</strong>${button(key + '+', '+')}</div>`;
+    return `<section class="race-config">
+      <header><span>${this.circuit.short} / ${this.car.name}</span><h1>Race setup</h1></header>
+      <section class="race-panes"><section>
+      <div class="formats">
+        ${button('realistic', 'Realistic<small>Flags, track limits and time penalties</small>', o.realistic)}
+        ${button('arcade', 'Arcade<small>Free racing without penalties</small>', !o.realistic)}
+      </div>
+      ${count('laps', 'Laps', 99)}${count('rivals', 'AI drivers', 7)}
+      <div><label>AI difficulty</label>${modeById('race').variants.map(v => button(v.id, v.label, v.id === o.difficulty)).join('')}</div>
+      <div><label>Race engineer</label>${button('engineer', o.engineer ? 'Voice on' : 'Voice off', o.engineer)}</div>
+
+      <div><label>Crash damage <small>Hard hits can blow a tyre</small></label>${button('damage', o.damage ? 'On' : 'Off', o.damage)}</div>
+      <p>${o.realistic ? 'Track limits +3s · Impact or reset +5s · 3+ laps require a stop (+20s if missed)' : 'Contact and excursions carry no time penalty.'}<br>Stop in your coloured box, choose tyres or press Enter for the engineer’s pick. Service takes 6 s.</p>
+      </section>
+      <section class="race-conditions">
+        <label>Weather</label>
+        <div class="weather-picks">${WEATHER_IDS.map(w=>button('weather-'+w,WEATHER[w].label,w===(this.weatherPick??this.settings.weather))).join('')}</div>
+        <label>Starting tyres</label>
+        <div class="compound-picks">${COMPOUNDS.map(c=>button('tyre-'+c,c,c===this.startTyre)).join('')}</div>
+        <div class="recommend">${button('auto-tyres',this.tyreOverride?'Use recommended':'Auto ✓',!this.tyreOverride)}
+          <span>Engineer recommends <b>${this.recommendation}s</b><small>${this.recommendation==='wet'?'Standing water':(this.raceSetup.laps*this.circuit.km).toFixed(1)+' km · '+(this.recommendation==='hard'?'Long race':this.recommendation==='medium'?'Balanced stint':'Short race')}</small></span>
+        </div>
+        ${this.teamRow()}
+      </section></section>
+      <footer>${button('back', 'Back')}<small>${WEATHER[this.weatherPick??this.settings.weather].label} &nbsp; / &nbsp; ${this.startTyre} tyres</small><button class="ax-cta" data-nav data-id="race-start"  data-option="start">Start race ${icon('arrow')}</button></footer>
+    </section>`;
+  }
+
+  /** the teams running the current car (chip, code, name, number) and the privateer option */
+  private teamRow() {
+    const o = this.raceSetup;
+    const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
+    const opt = (id: string, chip: string, code: string, name: string, sub: string) =>
+      `<button data-nav data-id="race-team:${id}" data-option="team:${id}" aria-pressed="${o.team === id}" style="--chip:${chip}"><i></i>${badge(teamById(id))?'<img width="28" height="18" style="object-fit:contain;vertical-align:middle" src="'+badge(teamById(id))+'"> ':''}<b>${code}</b> ${name}<small>${sub}</small></button>`;
+    const teams = teamsFor(this.car.id).filter(t=>!t.id.startsWith('edition-')||o.team===t.id).map(t => opt(t.id, hex(t.chip), t.short, t.name, '#' + t.numbers[0] + ' · ' + paintLabel(t.id)));
+    teams.push(opt(PRIVATEER, hex(this.car.model.paint), 'PRV', 'Privateer', 'Custom'));
+    return `<div class="teams"><label>Team</label>${teams.join('')}</div>`;
+  }
+
+  private raceOption(key: string) {
+    const o = this.raceSetup;
+    if (key === 'back') { this.layer = 'cars'; this.render(); return; }
+    if(key.startsWith('weather-')){
+      this.weatherPick=WEATHER_IDS.find(w=>'weather-'+w===key);
+      this.render();return;
+    }
+    if(key==='auto-tyres'||key.startsWith('tyre-')){
+      this.tyreOverride=COMPOUNDS.find(c=>'tyre-'+c===key)??null;
+      this.render();return;
+    }
+    if (key === 'start') {
+      if(this.weatherPick && this.weatherPick!==this.settings.weather){
+        this.settings.weather=this.weatherPick;
+        this.emit({type:'settings',settings:{...this.settings}});
+      }
+      this.weatherPick=undefined;
+      o.team = savedTeam(this.car.id); return this.emit({ type: 'start', mode: 'race', variant: o.difficulty }); }
+    if (key === 'realistic' || key === 'arcade') o.realistic = key === 'realistic';
+    else if (key === 'engineer') o.engineer = !o.engineer;
+    else if (key === 'damage') { o.damage = !o.damage; saveDamage(o.damage); }
+    else if (key.startsWith('team:')) { o.team = key.slice(5); saveTeam(this.car.id, o.team); }
+    else if (key.startsWith('laps') || key.startsWith('rivals')) {
+      const k = key.startsWith('laps') ? 'laps' : 'rivals';
+      o[k] = Math.max(1, Math.min(k === 'laps' ? 99 : 7, o[k] + (key.endsWith('+') ? 1 : -1)));
+    } else o.difficulty = key;
+    this.render();
   }
 
   private shell(): string {
@@ -235,7 +379,7 @@ export class FrontEnd {
     const nav = tabs.map(([s, l]) => `<button class="ax-tab${s === this.screen ? ' on' : ''}" data-nav data-id="tab:${s}" data-screen="${s}">${l}</button>`).join('');
     const body = this.screen === 'play' ? this.play() : this.screen === 'garage' ? this.garage() : this.screen === 'records' ? this.records() : this.settingsScreen();
     return `<div class="ax-menu">
-      <header class="ax-top">${wordmark()}<nav class="ax-nav">${nav}</nav>${this.profileChip()}</header>
+      <header class="ax-top"><button data-nav data-id="lobby" data-lobby aria-label="Lobby">${wordmark()}</button><nav class="ax-nav">${nav}</nav>${this.profileChip()}</header>
       <main class="ax-body">${body}</main>
     </div>`;
   }
@@ -254,7 +398,6 @@ export class FrontEnd {
     const best = this.bestLap();
     return `<section class="ax-play">
       <div class="ax-head"><h1><i>/</i>Select mode</h1>${this.circuitPicker()}</div>
-      ${this.carPicker()}
       <div class="ax-grid">${cards}</div>
       <footer class="ax-foot">
         <div class="lvl"><span class="badge">Lv.<b>${l.level}</b></span><div><b>${p.name}</b><span class="num">${Math.round(l.into).toLocaleString('en-US')} / ${l.need.toLocaleString('en-US')} XP</span><i class="xp"><em style="width:${(100 * l.into) / l.need}%"></em></i></div></div>
@@ -273,21 +416,6 @@ export class FrontEnd {
   }
 
   /** the car every mode runs with; picking another one saves it and swaps it in (no reload) */
-  private carPicker(): string {
-    const card = (c: Car) => {
-      const s = STATS.get(c.id)!;
-      const bars = STAT_BARS.map(([label, get, lo, hi, fmt]) => {
-        const v = get(s), w = Math.max(4, Math.min(100, (100 * (v - lo)) / (hi - lo)));
-        return `<span class="st"><em>${label}</em><i><u style="width:${w.toFixed(0)}%"></u></i><b class="num">${fmt(v)}</b></span>`;
-      }).join('');
-      return `<button class="${c.id === this.car.id ? 'on' : ''}" data-nav data-id="car:${c.id}" data-car="${c.id}">
-        <span class="sw" style="--paint:#${c.model.paint.toString(16).padStart(6, '0')};--shot:url('${CAR_ART(c.id)}')"></span>
-        <b>${c.name}</b><span class="tg">${c.tagline}</span><span class="ly">${c.layout}</span>
-        <span class="bars">${bars}</span></button>`;
-    };
-    return `<div class="ax-cars"><span class="lbl">Car</span><div class="row">${CARS.map(card).join('')}</div></div>`;
-  }
-
   private card(m: ModeDef, size: string): string {
     const art = `style="--art:url('${ART(m.art)}')"`;
     if (!m.playable) {
@@ -295,8 +423,8 @@ export class FrontEnd {
         <div class="art"></div><div class="txt"><h3>${m.title}</h3><p>${this.tag(m)}</p></div>
         <span class="soon">${icon('lock')}Coming soon</span></div></article>`;
     }
-    const multi = m.variants.length > 1;
-    const vars = m.variants.map((v) => `<button class="var" ${multi ? 'data-nav' : ''} data-id="var:${m.id}:${v.id}" data-start="${m.id}:${v.id}">${v.label}</button>`).join('<i>/</i>');
+    const multi = m.variants.length > 1 && m.id !== 'race';
+    const vars = m.id === 'race' ? '<span class="var">Set up race</span>' : m.variants.map((v) => `<button class="var" ${multi ? 'data-nav' : ''} data-id="var:${m.id}:${v.id}" data-start="${m.id}:${v.id}">${v.label}</button>`).join('<i>/</i>');
     return `<article class="ax-card s-${size}" ${art} ${multi ? '' : 'data-nav'} data-id="card:${m.id}" data-start="${m.id}:${m.variants[0].id}"><div class="in">
       <div class="art"></div>
       <div class="txt"><h3>${m.title}<i class="sl">///</i></h3><p>${this.tag(m)}</p></div>
@@ -318,7 +446,7 @@ export class FrontEnd {
         <div class="lbl">Car</div>
         <div class="carsel">
           <button class="arr" data-nav data-id="garage:prev" data-car="${this.carStep(-1)}" aria-label="Previous car">‹</button>
-          <button class="sel" data-nav data-id="garage:car" data-screen="play"><i class="shot" style="--shot:url('${CAR_ART(this.car.id)}')"></i><b>${this.car.name}</b><span>All cars on Play</span></button>
+          <button class="sel" data-nav data-id="garage:car" data-garage-picker><i class="shot" style="--shot:url('${CAR_ART(this.car.id)}')"></i><b>${this.car.name}</b><span>Choose car</span></button>
           <button class="arr" data-nav data-id="garage:next" data-car="${this.carStep(1)}" aria-label="Next car">›</button>
         </div>
         <div class="rows">${rows}</div>
@@ -533,8 +661,38 @@ export class FrontEnd {
     if (t.closest('input,.seg button,.stp button')) return;
     const nav = t.closest<HTMLElement>('[data-nav]');
     if (nav) this.setFocus(nav);
+    const option = t.closest<HTMLElement>('[data-option]')?.dataset.option;
+    if (option) return this.raceOption(option);
     const start = t.closest<HTMLElement>('[data-start]');
-    if (start) { const [mode, variant] = start.dataset.start!.split(':'); this.emit({ type: 'start', mode: mode as ModeId, variant }); return; }
+    if (t.closest('[data-lobby]')) return this.showLobby();
+    const home = t.closest<HTMLElement>('[data-home]')?.dataset.home;
+    if (home === 'credits') { this.layer = 'credits'; this.render(); return; }
+    if (home==='garage') return this.selectCar();
+    if (home) return this.showMenu(home as Screen);
+    if (t.closest('[data-garage-picker]')) return this.selectCar();
+    if (t.closest('[data-picker-back]')) return this.exitHangar();
+    const browse=t.closest<HTMLElement>('[data-browse]')?.dataset.browse;
+    if(browse){this.byTeam=browse==='1';this.focus=null;this.render();return;}
+    const entry=teamById(t.closest<HTMLElement>('[data-entry]')?.dataset.entry);
+    const skin=t.closest<HTMLElement>('[data-skin]')?.dataset.skin;
+    if(entry || skin){
+      if(this.loadingCar)return;
+      const id=entry?.car ?? this.car.id;
+      saveTeam(id,entry?.id ?? skin!);
+      if(id!==this.car.id) this.emit({type:'car',id}); else this.render();
+      return;
+    }
+    if (t.closest('[data-confirm]')) {
+      if (this.loadingCar) return;
+      if (!this.choosing) return this.showMenu('garage');
+      if (this.choosing.mode === 'race') { this.layer='race'; this.render(); return; }
+      return this.emit({type:'start', ...this.choosing});
+    }
+    if (start) {
+      const [mode,variant] = start.dataset.start!.split(':');
+      if (start.dataset.id === 'go:practice') return this.emit({type:'start',mode:'gt3',variant});
+      return this.selectCar(mode as ModeId,variant);
+    }
     const circ = t.closest<HTMLElement>('[data-circuit]')?.dataset.circuit as CircuitId | undefined;
     if (circ) { if (circ !== this.circuit.id) this.emit({ type: 'circuit', id: circ }); return; }
     const car = t.closest<HTMLElement>('[data-car]')?.dataset.car as CarId | undefined;
@@ -549,8 +707,7 @@ export class FrontEnd {
       const p = this.profile;
       const m = p.lastMode ? modeById(p.lastMode) : MODES[0];
       const v = m.variants.find((x) => x.id === p.lastVariant) ?? m.variants[0];
-      this.emit({ type: 'start', mode: m.id, variant: v.id });
-      return;
+      return this.selectCar(m.id,v.id);
     }
     const p = t.closest<HTMLElement>('[data-p]')?.dataset.p;
     if (p) {
@@ -591,9 +748,16 @@ export class FrontEnd {
     if (!this.layer) return;
     const eat = () => { e.preventDefault(); e.stopImmediatePropagation(); };
     const f = this.focus;
+    if (this.layer === 'cars' && (e.key === 'PageDown' || e.key === 'PageUp')) {
+      eat(); const i=CARS.indexOf(this.car);
+      this.emit({type:'car',id:CARS[(i+(e.key==='PageDown'?1:-1)+CARS.length)%CARS.length].id}); return;
+    }
     switch (e.key) {
       case 'Escape':
-        if (this.layer === 'menu' && this.screen !== 'play') { eat(); if (!e.repeat) { this.flush(); this.go('play'); } }
+        if (this.layer === 'race') { eat(); if (!e.repeat) this.raceOption('back'); return; }
+        if (this.layer === 'cars') { eat(); if (!e.repeat) this.exitHangar(); return; }
+        if (this.layer === 'credits' || this.layer === 'menu') { eat(); if (!e.repeat) this.showLobby(); return; }
+
         else if (this.layer === 'pause' && this.pauseView !== 'list') { eat(); if (!e.repeat) this.el.querySelector<HTMLElement>('[data-p="back"]')?.click(); }
         else if (this.layer === 'results') { eat(); if (!e.repeat) this.emit({ type: 'quit' }); }
         return;

@@ -3,7 +3,7 @@
  * locked "coming soon" card; the table is the single place the menu, the session and the HUD read from.
  */
 
-export type ModeId = 'gt3' | 'timetrial' | 'endurance' | 'drift' | 'open' | 'formula' | 'career' | 'karting' | 'rally';
+export type ModeId = 'race' | 'gt3' | 'timetrial' | 'endurance' | 'drift' | 'open' | 'formula' | 'career' | 'karting' | 'rally';
 
 export interface Variant {
   id: string;
@@ -30,6 +30,11 @@ export interface ModeDef {
 
 export const MODES: ModeDef[] = [
   {
+    id: 'race', title: 'Race', tag: 'Realistic · Arcade', playable: true, art: 'gt3',
+    variants: [{ id: 'club', label: 'Club' }, { id: 'sport', label: 'Sport' }, { id: 'pro', label: 'Pro' }],
+    rules: { lapTimer: false },
+  },
+  {
     id: 'gt3', title: 'GT3', tag: 'Hot lap · {track}', playable: true, art: 'gt3',
     variants: [{ id: 'hotlap', label: 'Hot lap' }],
     rules: { lapTimer: true },
@@ -51,7 +56,7 @@ export const MODES: ModeDef[] = [
   },
   {
     id: 'open', title: 'Open Drive', tag: 'No clock, no rules', playable: true, art: 'open',
-    variants: [{ id: 'day', label: 'Afternoon' }, { id: 'golden', label: 'Golden hour' }, { id: 'morning', label: 'Morning' }, { id: 'night', label: 'Night' }],
+    variants: [{ id: 'golden', label: 'Golden hour' }, { id: 'day', label: 'Afternoon' }, { id: 'morning', label: 'Morning' }, { id: 'night', label: 'Night' }],
     rules: { lapTimer: false, racingLine: false },
   },
   { id: 'formula', title: 'Formula', tag: 'Open-wheel racing', playable: false, art: 'formula', variants: [], rules: { lapTimer: true } },
@@ -63,7 +68,7 @@ export const MODES: ModeDef[] = [
 export const modeById = (id: ModeId): ModeDef => MODES.find((m) => m.id === id)!;
 
 /** hour of day each Open Drive variant sets */
-export const OPEN_HOURS: Record<string, number> = { day: 15, golden: 19.4, morning: 8.5, night: 22.5 };
+export const OPEN_HOURS: Record<string, number> = { day: 15, golden: 18.25, morning: 8.5, night: 22.5 };
 
 export const DRIFT_ATTACK_SECONDS = 180;
 

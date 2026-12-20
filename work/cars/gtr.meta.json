@@ -1,0 +1,79 @@
+{
+ "wheels": {
+  "fl": {
+   "pos": [
+    -0.8431,
+    0.3521,
+    -1.39
+   ],
+   "tyreRadius": 0.3381,
+   "tyreWidth": 0.3871
+  },
+  "fr": {
+   "pos": [
+    0.8432,
+    0.3521,
+    -1.39
+   ],
+   "tyreRadius": 0.3382,
+   "tyreWidth": 0.3902
+  },
+  "rl": {
+   "pos": [
+    -0.8315,
+    0.3521,
+    1.39
+   ],
+   "tyreRadius": 0.3521,
+   "tyreWidth": 0.3702
+  },
+  "rr": {
+   "pos": [
+    0.8315,
+    0.3521,
+    1.39
+   ],
+   "tyreRadius": 0.3521,
+   "tyreWidth": 0.3718
+  }
+ },
+ "length": 4.895,
+ "width": 2.075,
+ "height": 1.32,
+ "noseZ": -2.422,
+ "tailZ": 2.473,
+ "wheelbase": 2.78,
+ "paintMaterial": "paint",
+ "glassMaterial": "glass",
+ "interiorNodes": [
+  "interior"
+ ],
+ "triangles": 97916,
+ "glassTop": 1.237,
+ "eye": [
+  -0.36,
+  1.077,
+  -0.085
+ ],
+ "bonnetEye": [
+  0.0,
+  0.976,
+  -1.272
+ ],
+ "license": {
+  "title": "2018 Nissan GT-R NISMO GT3",
+  "author": "Dave Love SketchFab",
+  "authorUrl": "https://sketchfab.com/Tyler_Dave",
+  "license": "CC Attribution",
+  "source": "https://sketchfab.com/3d-models/7497eb706fc046a2ab39a4af1ea57bb8"
+ },
+ "notes": [],
+ "paintBBox": [
+  -1.029,
+  -2.382,
+  0.121,
+  1.03,
+  2.238,
+  1.32
+ ]
+}

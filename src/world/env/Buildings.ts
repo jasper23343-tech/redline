@@ -35,7 +35,16 @@ const T_WALL = 1, T_PLINTH = 2, T_ROOF = 3, T_FLATROOF = 4, T_GABLE = 5, T_SEAT 
 type V2 = [number, number];
 type V3 = number[];
 
+/** where a grandstand's seats are (stand frame: ux/uz along, f toward the track), for the crowd (Crowd.ts) */
+export interface StandRec {
+  ux: number; uz: number; fx: number; fz: number;
+  a0: number; a1: number; d1: number;
+  yFront: number; rise: number; rd: number; rows: number;
+  seed: number;
+}
+
 class Builder {
+  stands: StandRec[] = [];
   pos: number[] = []; nrm: number[] = []; col: number[] = []; bd: number[] = [];
   private tmpA = new THREE.Vector3(); private tmpB = new THREE.Vector3(); private tmpN = new THREE.Vector3();
 
@@ -316,6 +325,7 @@ function addGrandstand(B: Builder, p: V2[], rec: BuildingRec, hf: Heightfield, s
   const m = W_CONCRETE + seed * 0.98;
   const toTrack: V3 = [f[0], 0, f[1]], back: V3 = [-f[0], 0, -f[1]], up: V3 = [0, 1, 0];
 
+  B.stands.push({ ux, uz, fx: f[0], fz: f[1], a0, a1, d1, yFront, rise, rd, rows, seed });
   // front wall (faces the track)
   B.quadFacing(at(a0, d1, base), at(a1, d1, base), at(a1, d1, yFront), at(a0, d1, yFront), toTrack, concrete,
     [0, 0, zS, m], [len, 0, zS, m], [len, yFront - base, zS, m], [0, yFront - base, zS, m]);
@@ -655,6 +665,7 @@ export class Buildings {
   readonly group = new THREE.Group();
   readonly material: THREE.MeshStandardMaterial;
   triangles = 0;
+  readonly stands: StandRec[] = [];
 
   constructor(recs: BuildingRec[], hf: Heightfield, photo: BuildingPhoto | null = null) {
     this.group.name = 'buildings';
@@ -695,6 +706,7 @@ export class Buildings {
       addBuilding(b, rec, hf, i);
     });
     for (const [key, b] of buckets) {
+      this.stands.push(...b.stands);
       if (!b.pos.length) continue;
       const mesh = new THREE.Mesh(b.geometry(), this.material);
       mesh.name = `buildings-${key}`;

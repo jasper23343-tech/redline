@@ -10,11 +10,22 @@ import { PlayerCar, KeyboardInput, CarAudio } from './car';
 import { UI } from './ui';
 import { FrontEnd, type Screen } from './ui/front';
 import { LapTimer } from './game/LapTimer';
+import { OnFoot } from './game/OnFoot';
 import { RacingLine } from './game/RacingLine';
 import { Ghost } from './game/Ghost';
 import { Session } from './game/Session';
 import { applyDriftSetup, applySetup, loadSetup, saveSetup } from './game/Setup';
 import { loadProfile } from './game/Profile';
+import { PitLane } from './world/PitLane';
+import { PitStop } from './ui/PitStop';
+import { pitSigns } from './world/PitSigns';
+import { Radio } from './game/Radio';
+import { Race, placeAcross } from './game/Race';
+import { AiCars } from './game/AiCars';
+import { savedTeam, playerEntry } from './game/Teams';
+import { Hangar } from './gfx/Hangar';
+import { DEFAULT_LIVERY, LIVERIES } from './car/livery';
+import type { CarModel } from './car/Model';
 import { modeById, type ModeId } from './game/modes';
 import { WEATHER } from './gfx/Weather';
 import { lightState } from './gfx/state';
@@ -70,6 +81,8 @@ async function main() {
   const env = await buildEnvironment(ctx);
   ctx.terrainHeight = (x, z) => env.heightAt(x, z);
   const trackWorld = await buildTrack(ctx);
+  pitSigns(track,scene);
+  const pits = new PitStop(new PitLane(track,scene));
   progress('Preparing the car', 0.9);
   const car = new PlayerCar(ctx, carChoice);
   await car.load();
@@ -77,6 +90,7 @@ async function main() {
   post.setMotionBody(car.object);
   car.compileTarget = () => post.sceneTarget;
   const input = new KeyboardInput();
+  const foot = new OnFoot(ctx, trackWorld, input);
   const audio = new CarAudio(carChoice.spec);
   audio.setVolume(settings.volume);
   // best laps, ghosts and mode records are kept per car and circuit
@@ -87,7 +101,7 @@ async function main() {
 
   const START_S = track.length - 60; // grid slot just before the start line
   car.reset(START_S);
-  progress('Warming up', 1);
+  progress('Compiling shaders', 0.96);
 
   // compile every shader before the first visible frame, including the ones for objects that only appear
   // later (LOD swaps, roadside plants refilled as you drive) and the shadow-pass variants; otherwise each
@@ -120,10 +134,16 @@ async function main() {
   scene.add(ghost.object);
   const newSession = () => new Session(track, car.vehicle, car.object, ghost, profile, { setHour: (h) => env.setTime(h) }, records);
   let session = newSession();
+  const radio = new Radio();
+  const rivals = new AiCars(ctx);
+  let race: Race | null = null;
   const front = new FrontEnd({ root, settings, setup, profile, bestLap: () => timer.state.best, circuit, car: carChoice });
   let menuScreen: Screen = 'play';
   let xpAtStart = profile.xp;
-  front.showMenu();
+  if (sessionStorage.getItem('apex.pickTrack')) {
+    sessionStorage.removeItem('apex.pickTrack');
+    front.showMenu('play');
+  } else front.showLobby();
 
   const applySettings = (s: Settings) => {
     Object.assign(settings, s);
@@ -136,6 +156,7 @@ async function main() {
     trackWorld.applySettings?.(settings);
     car.applySettings(settings);
     car.vehicle.wetness = WEATHER[settings.weather].wet;
+    race?.setWetness(car.vehicle.wetness);
     if (session.active && session.mode.rules.drift) applyDriftSetup(car.vehicle); // the settings' steering assist stays off in a drift run
     ui.setSettings(settings);
     audio.setVolume(settings.volume);
@@ -144,23 +165,94 @@ async function main() {
   };
 
   const drive = () => { state = 'driving'; input.enabled = true; front.hide(); ui.setHudVisible(true); audio.resume(); audio.setMuted(false); };
-  const pause = () => { state = 'paused'; input.enabled = false; front.showPause(session.mode.title + ' · ' + (session.mode.variants.find((v) => v.id === session.variant)?.label ?? '')); audio.setMuted(true); };
+  const pause = () => { pits.hide(); radio.pause(); foot.unlock(); state = 'paused'; input.enabled = false; front.showPause(session.mode.title + ' · ' + (session.mode.variants.find((v) => v.id === session.variant)?.label ?? '')); audio.setMuted(true); };
 
-  const startSession = (id: ModeId, variant: string) => {
+  const returnToCar = () => {
+    foot.leave();
+    ui.setOnFoot(false);
+  };
+
+  let hangar: Hangar | undefined;
+  let previousModel: CarModel | undefined, previousTeam='';
+  function showLivery(id:string) {
+    const model=car.exterior;
+    if(previousModel===model && id===previousTeam)return;
+    previousModel=model; previousTeam=id;
+    const e=playerEntry(car.car,id);
+    const base=car.car.model.livery ?? DEFAULT_LIVERY;
+    model.repaint(e.paint,LIVERIES[e.team ? e.livery : base] ?? LIVERIES[DEFAULT_LIVERY]);
+  }
+  showLivery(savedTeam(car.car.id));
+  let undress: (() => void) | null = null;
+  const dressForRace = () => {
+    showLivery(front.raceSetup.team);
+    const v=car.vehicle, damage=v.damageOn;
+    undress=()=>{v.damageOn=damage;undress=null;};
+  };
+
+  const startSession = async (id: ModeId, variant: string) => {
     const m = modeById(id);
-    if (!m.playable) return;
+    if (!m.playable || swapping || state === 'loading') return;
+    pits.stop();
+    car.vehicle.tow = 0;
+    radio.stop();
+    race = null;
+    rivals.hide();
+    undress?.();
+    ui.setRace(null);
+    returnToCar();
     if (session.active) session.finish();
     env.setTime(settings.timeOfDay);
     car.applySettings(settings); // steering assist back, in case the last mode took it away
-    car.reset(START_S); timer.reset();
+    const sessionSetup = id==='race' ? {...setup,compound:front.startTyre} : setup;
+    if (id === 'race') {
+      state = 'loading';
+      front.hide();
+      ui.setHudVisible(false);
+      ui.gridBrief(car.car.name, [front.raceSetup.laps + (front.raceSetup.laps === 1 ? ' lap' : ' laps'),
+        WEATHER[settings.weather].label, sessionSetup.compound + ' tyres'].join('   /   '));
+      ui.setLoading('Preparing starting grid', 0.25);
+      audio.resume();
+      try {
+        const skill = variant === 'pro' ? 0.98 : variant === 'sport' ? 0.82 : 0.65;
+        dressForRace();
+        race = new Race(track, car, { ...front.raceSetup, skill, compound: sessionSetup.compound });
+        await rivals.load(race.drivers);
+        ui.setLoading('Placing cars', 0.88);
+        race.placeGrid(car.vehicle.wetness);
+        const slot = race.playerSlot;
+        car.reset(slot.s);
+        placeAcross(car.vehicle, slot.s, slot.t);
+        rivals.show(race.drivers);
+        race.begin();
+        ui.setRace(race);
+      } catch (err) {
+        console.error(err);
+        toMenu();
+        ui.toast('Could not load rivals. Retry Race.');
+        return;
+      } finally {
+        ui.hideLoading();
+      }
+    } else { showLivery(savedTeam(car.car.id)); car.reset(START_S); }
+    timer.reset();
     xpAtStart = profile.xp;
-    session.start(m, variant, setup, timer.state);
+    session.start(m, variant, sessionSetup, timer.state);
     ui.setSession(session);
+    pits.start(race,session,car.vehicle,car.car,savedTeam(car.car.id),sessionSetup.compound,car.object);
     drive();
   };
 
   /** back to the menus: bank the session, put the car and the clock back the way the garage and settings have them */
   const toMenu = () => {
+    pits.stop();
+    radio.stop();
+    car.vehicle.tow = 0;
+    race = null;
+    rivals.hide();
+    undress?.();
+    ui.setRace(null);
+    returnToCar();
     if (session.active) session.finish();
     env.setTime(settings.timeOfDay);
     applySetup(car.vehicle, setup);
@@ -187,10 +279,11 @@ async function main() {
         settings.camera = e.mode; car.setCameraMode(e.mode); saveSettings(settings);
         break;
       case 'screen': menuScreen = e.screen; break;
-      case 'orbit': orbit.angle -= e.dx * 0.008; orbit.idle = 0; break;
+      case 'orbit': if(front.inHangar){hangar?.rotate(e.dx);break;} orbit.angle -= e.dx * 0.008; orbit.idle = 0; break;
       case 'circuit': {
         // a new circuit is a new world: save the pick and load it fresh (drops any ?track= override)
         saveCircuit(e.id);
+        sessionStorage.setItem('apex.pickTrack', '1');
         location.replace(location.pathname + location.hash);
         break;
       }
@@ -240,17 +333,45 @@ async function main() {
 
   input.onAction((a) => {
     if (a === 'pause') {
+      if (foot.locked) { foot.unlock(); return; }
       if (state === 'driving') pause();
       else if (state === 'paused') drive();
       return;
     }
     if (state !== 'driving') return;
+    if (pits.locked && (a === 'door' || a === 'reset')) return;
+    if (race && a === 'door') { ui.toast('Stay in the car during a race'); return; }
+    if (race && !race.green && (a === 'reset' || a === 'hud')) return;
+    if (a === 'door') {
+      if (foot.active) {
+        if (foot.near(car.object)) returnToCar();
+        else ui.toast('Move within 3 m of the car');
+      } else if (car.vehicle.vel.lengthSq() < (5 / 3.6) ** 2) {
+        // Holding the brake normally selects reverse. Disarm it and leave auto-reverse for neutral.
+        const v = car.vehicle;
+        if (v.reverseByBrake) v.requestShift(1);
+        v.stopArmed = false;
+        v.brakeHold = 0;
+        timer.invalidate('Got out');
+        foot.enter(car.object, car.telemetry.s);
+        ui.setOnFoot(true);
+        ui.toast('Press F to get back in');
+      } else ui.toast('Slow below 5 km/h to get out');
+      return;
+    }
+    if (foot.active) {
+      if (a === 'camera') foot.toggleView();
+      else if (a === 'hud') ui.toggleHud();
+      return;
+    }
     if (a === 'camera') {
       const order = ['cockpit', 'bonnet', 'chase'] as const;
       settings.camera = order[(order.indexOf(settings.camera) + 1) % order.length];
       car.setCameraMode(settings.camera); saveSettings(settings);
       ui.toast(settings.camera === 'cockpit' ? 'Cockpit' : settings.camera === 'bonnet' ? 'Bonnet' : 'Chase');
     } else if (a === 'reset') {
+      if (race?.director.service || race?.classifiedIn) return;
+      race?.director.resetPenalty();
       car.reset(car.telemetry.s); timer.invalidate('Reset');
     } else if (a === 'hud') {
       ui.toggleHud();
@@ -315,19 +436,37 @@ async function main() {
   const clock = new THREE.Clock();
   const focus = new THREE.Vector3();
   const debug = { fps: 0 };
-  (window as unknown as { __redline: unknown }).__redline = { scene, renderer, camera, car, track, env, trackWorld, get timer() { return timer; }, racingLine, get session() { return session; }, front, get ghost() { return ghost; }, setup, profile, settings, debug, post, ui, input, get state() { return state; }, frame: () => frame() };
+  (window as unknown as { __redline: unknown }).__redline = { scene, renderer, camera, car, track, env, trackWorld, get race() { return race; }, get timer() { return timer; }, racingLine, get session() { return session; }, front, get ghost() { return ghost; }, setup, profile, settings, debug, post, ui, input, get state() { return state; }, frame: () => frame() };
 
   // one whole frame; also reachable as __redline.frame() so work/bench-aa.js can drive frames itself
   const frame = () => {
     const dt = Math.min(clock.getDelta(), 0.1);
     debug.fps = debug.fps * 0.95 + (1 / Math.max(dt, 1e-4)) * 0.05;
-    if (state === 'driving') {
-      const di = session.filter(input.poll(dt));
-      car.step(dt, di);
+    if (state === 'driving' && foot.active) {
+      car.step(dt, foot.parked);
+    } else if (state === 'driving') {
+      const di = pits.filter(session.filter(input.poll(dt)));
+      if (race) {
+        // Keep steering decisions and contact resolution stable even on slow frames.
+        const steps = Math.max(1, Math.ceil(dt * 60));
+        for (let i = 0; i < steps && !race.view.finished; i++) {
+          car.step(dt / steps, race.filter(di));
+          race.step(dt / steps);
+        }
+        rivals.update(dt);
+        ui.updateRace();
+        radio.update(race, settings.volume);
+      } else car.step(dt, di);
       if (session.mode.rules.lapTimer) timer.update(car.telemetry.s, dt, car.telemetry);
       session.update(dt, car.telemetry, timer.state);
+      pits.update(dt);
       ui.updateSession(session);
+      if (race?.view.finished) {
+        session.finishRace(race);
+        ui.setHudVisible(false);
+      }
       if (session.result) {
+        pits.hide();
         state = 'results'; input.enabled = false; audio.setMuted(true);
         front.showResults(session.result, xpAtStart);
       }
@@ -337,18 +476,38 @@ async function main() {
     }
     if (state === 'menu') {
       car.update(dt, false);
-      if (front.currentScreen === 'garage') garageCamera(dt); else attract(dt);
+      if (front.inHangar) {
+        showLivery(front.previewTeam);
+        hangar ??= new Hangar(renderer);
+        hangar.render(car.exterior,dt);
+        return;
+      }
+      if (front.inLobby) {
+        const p = car.object.position;
+        _right.set(1,0,0).applyQuaternion(car.object.quaternion);
+        camera.position.set(-4.6,1.52,-4.85).applyQuaternion(car.object.quaternion).add(p);
+        _target.copy(p).addScaledVector(_right,1.55);
+        _target.y += .62;
+        camera.lookAt(_target);
+      } else if (front.currentScreen === 'garage') garageCamera(dt); else attract(dt);
+    } else if (foot.active) {
+      car.update(dt, false);
+      if (state === 'driving') foot.update(dt, car.object);
     } else {
       car.update(dt, true); // visuals + camera rig
     }
-    racingLine.mesh.visible = settings.racingLine && session.mode?.rules.racingLine !== false && (state === 'driving' || state === 'paused');
-    racingLine.update(car.telemetry.s, car.telemetry.speed);
-    focus.copy(state === 'menu' ? camera.position : car.telemetry.position);
+    if (state === 'driving' && pits.left > 0) pits.lane.view(camera,car.vehicle);
+    racingLine.mesh.visible = !foot.active && settings.racingLine && session.mode?.rules.racingLine !== false && (state === 'driving' || state === 'paused');
+    racingLine.update(car.telemetry.s, car.telemetry.speed, car.vehicle.gripScale,
+      car.vehicle.wetness, Math.min(...car.vehicle.tyreHealth));
+    focus.copy(state === 'menu' || foot.active ? camera.position : car.telemetry.position);
     env.update(dt, camera, focus);
     trackWorld.update(dt, camera, focus);
-    if (state === 'driving' || state === 'paused' || state === 'results') ui.updateHUD(car.telemetry, timer.state, dt);
+    if (!foot.active && (state === 'driving' || state === 'paused' || state === 'results')) ui.updateHUD(car.telemetry, timer.state, dt);
     if (state === 'driving') audio.update(car.telemetry, dt);
     adaptResolution(dt); // before rendering: resizing clears the canvas, so a resize after the frame showed a blank one
+    post.taa.shutter = state === 'driving' && !foot.active && settings.quality !== 'low'
+      ? 0.46 * THREE.MathUtils.smoothstep(car.telemetry.speed, 13, 48) * Math.min(1, 1 / (60 * Math.max(dt,0.001))) : 0;
     post.render(dt);
   };
   renderer.setAnimationLoop(frame);

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cleanPaintMap, loadPaintMap, paintPaved, PAINT_GRASS, PAINT_GRAVEL, type PaintMap } from './track/paintmap';
 
 /**
  * Circuit centerline + cross-section model (one per track.json). Single source of truth for the road surface:
@@ -10,6 +11,8 @@ import * as THREE from 'three';
 export interface Section { name: string; s0: number; s1: number }
 export interface OverBridge { s: number; angle: number; width: number; kind: string; name: string }
 export type Surface = 'asphalt' | 'kerb' | 'concrete' | 'verge';
+/** what lies at (s, t), for visuals / effects: the physics only knows Surface (paved run-off drives as asphalt) */
+export type Runoff = 'road' | 'kerb' | 'paved' | 'gravel' | 'grass';
 
 export interface Frame {
   pos: THREE.Vector3;    // centerline point on the road surface
@@ -25,6 +28,19 @@ interface TrackJSON {
   sections: Section[]; overBridges: OverBridge[]; trackBridges: [number, number][];
   /** the circuit's own pit lane, from its OSM way (tools/build_world.py) */
   pit?: PitLane;
+  /**
+   * optional per-side cross-section (tools/xsec.py). e = metres beyond the asphalt edge on that side,
+   * L = left (t < 0), R = right. Absent: the symmetric verge / kerb above, grass verge and armco everywhere.
+   */
+  vergeL?: number[]; vergeR?: number[];   // barrier face
+  paveL?: number[]; paveR?: number[];     // paved run-off from the edge out to e = pave
+  grav0L?: number[]; grav1L?: number[]; grav0R?: number[]; grav1R?: number[]; // gravel band [grav0, grav1]
+  kerbL?: number[]; kerbR?: number[];     // 0/1
+  wallL?: number[]; wallR?: number[];     // 0 = armco, 1 = concrete wall, 2 = concrete wall painted in red / yellow blocks
+}
+
+function interpolate(a: Float32Array, i: number, j: number, f: number) {
+  return a[i] + (a[j] - a[i]) * f;
 }
 
 const CROWN = 0.015;        // 1.5 % crown on the asphalt
@@ -33,6 +49,7 @@ const BOWL_SLOPE = 0.24;    // Karussell concrete dish slope at bowl = 1
 export const KERB_WIDTH = 1.1;
 export const KERB_HEIGHT = 0.03;
 const PIT_FALL = 0.01;      // pit lane drains 1 % away from the circuit
+const PAVE_DROP = 0.015;    // paved run-off falls 1.5 % from the edge out to its end, then the verge drop continues
 
 /**
  * An enterable pit lane: an asphalt apron that widens off one edge of the circuit, a pit wall between it and
@@ -70,11 +87,35 @@ export class TrackData {
   readonly pit: PitLane | null;
   /** pit apron width beyond the asphalt edge per sample, on the pit side */
   private readonly apronK: Float32Array;
+  /** per-side cross-section, [0] = left, [1] = right (shared symmetric arrays when track.json has none) */
+  readonly hasXsec: boolean;
+  readonly vergeS: [Float32Array, Float32Array];
+  readonly paveS: [Float32Array, Float32Array];
+  readonly grav0S: [Float32Array, Float32Array];
+  readonly grav1S: [Float32Array, Float32Array];
+  readonly kerbS: [Uint8Array, Uint8Array];
+  readonly wallS: [Uint8Array, Uint8Array];
+  /** optional ground paint map (track/paintmap.ts): what the aerial photo shows beyond the asphalt edge */
+  paint: PaintMap | null = null;
 
   static async load(base: string): Promise<TrackData> {
+    const paintP = loadPaintMap(base).catch((e) => { console.warn('[track] paint map unavailable', e); return null; });
     const res = await fetch(base + 'track.json');
     if (!res.ok) throw new Error('track.json ' + res.status);
-    return new TrackData(await res.json());
+    const T = new TrackData(await res.json());
+    const paint = await paintP;
+    if (paint) T.setPaint(paint);
+    return T;
+  }
+
+  /** attach a paint map (cleaned in place against this track's asphalt edge) */
+  setPaint(map: PaintMap) {
+    cleanPaintMap(map, (s) => this.halfWidth(s));
+    this.paint = map;
+  }
+  /** paint class at (s, t) (track/paintmap.ts PAINT_*); 0 = unknown / no map */
+  paintAt(s: number, t: number): number {
+    return this.paint ? this.paint.at(this.wrap(s), t) : 0;
   }
 
   constructor(j: TrackJSON) {
@@ -85,6 +126,17 @@ export class TrackData {
     this.kerb = Uint8Array.from(j.kerb); this.bridge = Uint8Array.from(j.bridge);
     this.sections = j.sections; this.overBridges = j.overBridges; this.trackBridges = j.trackBridges;
     const n = this.n;
+    const ok = (a?: number[]) => !!a && a.length === n;
+    this.hasXsec = ok(j.vergeL) && ok(j.vergeR);
+    const zf = new Float32Array(n), zu = new Uint8Array(n);
+    const pf = (a: number[] | undefined, d: Float32Array) => ok(a) ? f(a!) : d;
+    const pu = (a: number[] | undefined, d: Uint8Array) => ok(a) ? Uint8Array.from(a!) : d;
+    this.vergeS = this.hasXsec ? [f(j.vergeL!), f(j.vergeR!)] : [this.verge, this.verge];
+    this.paveS = [pf(j.paveL, zf), pf(j.paveR, zf)];
+    this.grav0S = [pf(j.grav0L, zf), pf(j.grav0R, zf)];
+    this.grav1S = [pf(j.grav1L, zf), pf(j.grav1R, zf)];
+    this.kerbS = [pu(j.kerbL, this.kerb), pu(j.kerbR, this.kerb)];
+    this.wallS = [pu(j.wallL, zu), pu(j.wallR, zu)];
     this.tx = new Float32Array(n); this.tz = new Float32Array(n);
     for (let i = 0; i < n; i++) {
       const a = (i - 1 + n) % n, b = (i + 1) % n;
@@ -120,8 +172,32 @@ export class TrackData {
   /** verge width on one side at sample k: past the pit apron there is still a strip before the barrier */
   vergeAtK(k: number, side: number): number {
     const m = ((k % this.n) + this.n) % this.n;
-    const a = this.apronAtK(m, side);
-    return a > 0 ? Math.max(this.verge[m], a + 0.6) : this.verge[m];
+    const v = side ? this.vergeS[side < 0 ? 0 : 1][m] : this.verge[m];
+    const a = side ? this.apronAtK(m, side) : 0;
+    return a > 0 ? Math.max(v, a + 0.6) : v;
+  }
+  /** kerb on one side at sample k (side 0: either side, the old symmetric flag) */
+  kerbAtK(k: number, side: number): boolean {
+    const m = ((k % this.n) + this.n) % this.n;
+    return (side ? this.kerbS[side < 0 ? 0 : 1][m] : this.kerb[m]) === 1;
+  }
+  /** paved (asphalt) run-off width beyond the edge on one side at sample k; 0 = none */
+  paveAtK(k: number, side: number): number {
+    return side ? this.paveS[side < 0 ? 0 : 1][((k % this.n) + this.n) % this.n] : 0;
+  }
+  /** gravel trap band [e0, e1] on one side at sample k; e1 <= e0 = none */
+  gravelAtK(k: number, side: number, out: [number, number] = [0, 0]): [number, number] {
+    const m = ((k % this.n) + this.n) % this.n, i = side < 0 ? 0 : 1;
+    out[0] = side ? this.grav0S[i][m] : 0; out[1] = side ? this.grav1S[i][m] : 0;
+    return out;
+  }
+  /** concrete wall (true, plain or painted) or armco (false) on one side at sample k */
+  wallAtK(k: number, side: number): boolean {
+    return this.wallTypeAtK(k, side) !== 0;
+  }
+  /** barrier type on one side at sample k: 0 armco, 1 concrete wall, 2 concrete wall painted in red / yellow blocks */
+  wallTypeAtK(k: number, side: number): number {
+    return side === 0 ? 0 : this.wallS[side < 0 ? 0 : 1][((k % this.n) + this.n) % this.n];
   }
   /** is there pit wall at s (circuit s)? */
   pitWallAt(s: number): boolean {
@@ -142,10 +218,13 @@ export class TrackData {
   wrap(s: number): number { const L = this.length; return ((s % L) + L) % L; }
 
   /** sample index + fraction for s */
+  // Private callers consume the three values immediately, including walking surface queries.
+  private readonly sample: [number, number, number] = [0, 0, 0];
   private idx(s: number): [number, number, number] {
     const u = this.wrap(s) / this.step;
     const i = Math.floor(u) % this.n;
-    return [i, (i + 1) % this.n, u - Math.floor(u)];
+    this.sample[0] = i; this.sample[1] = (i + 1) % this.n; this.sample[2] = u - Math.floor(u);
+    return this.sample;
   }
   private lerpArr(a: Float32Array, s: number): number {
     const [i, j, f] = this.idx(s);
@@ -156,7 +235,7 @@ export class TrackData {
   halfWidth(s: number) { return this.lerpArr(this.width, s) * 0.5; }
   bankDeg(s: number) { return this.lerpArr(this.bank, s); }
   vergeWidth(s: number, side = 0) {
-    const v = this.lerpArr(this.verge, s);
+    const v = this.lerpArr(side ? this.vergeS[side < 0 ? 0 : 1] : this.verge, s);
     const a = side ? this.apron(s, side) : 0;
     return a > 0 ? Math.max(v, a + 0.6) : v;
   }
@@ -164,7 +243,13 @@ export class TrackData {
   /** racing line lateral offset (m, + right) */
   racingLine(s: number) { return this.lerpArr(this.line, s); }
   isBridge(s: number) { return this.bridge[this.idx(s)[0]] === 1; }
-  hasKerb(s: number) { const [i, j, f] = this.idx(s); return (f < 0.5 ? this.kerb[i] : this.kerb[j]) === 1; }
+  /** kerb at s on one side (nearest-sample rule; side 0 = the old symmetric flag) */
+  hasKerb(s: number, side = 0) {
+    const a = side ? this.kerbS[side < 0 ? 0 : 1] : this.kerb;
+    const [i, j, f] = this.idx(s); return (f < 0.5 ? a[i] : a[j]) === 1;
+  }
+  /** paved run-off width at s on one side (linear between samples) */
+  paveWidth(s: number, side: number) { return side ? this.lerpArr(this.paveS[side < 0 ? 0 : 1], s) : 0; }
 
   /** horizontal centerline point (y = centerline height) */
   centerAt(s: number, out = new THREE.Vector3()): THREE.Vector3 {
@@ -205,29 +290,61 @@ export class TrackData {
    */
   surfaceHeight(s: number, t: number): number {
     const [i, j, f] = this.idx(s);
-    const L = (a: Float32Array) => a[i] + (a[j] - a[i]) * f;
-    const hw = L(this.width) * 0.5;
-    const yc = L(this.y);
-    const bank = L(this.bank) * (Math.PI / 180);
+
+    const hw = interpolate(this.width, i, j, f) * 0.5;
+    const yc = interpolate(this.y, i, j, f);
+    const bank = interpolate(this.bank, i, j, f) * (Math.PI / 180);
     const at = Math.abs(t);
     let y = yc - Math.tan(bank) * t - CROWN * Math.min(at, hw);
-    const bowl = L(this.bowl);
+    const bowl = interpolate(this.bowl, i, j, f);
     if (bowl !== 0 && Math.sign(t) === Math.sign(bowl)) {
       const u = Math.max(0, Math.min(at, hw + 1.5) - hw * 0.15);
       y -= Math.abs(bowl) * BOWL_SLOPE * u;
     }
     let e = at - hw;
-    const ap = this.pit && e > 0 ? this.apron(s, t) : 0;
+    if (e <= 0) return y;
+    const si = t < 0 ? 0 : 1;
+    const verge = this.vergeS[si];
+    const ap = this.pit ? this.apron(s, t) : 0;
     if (ap > 0) {
       y -= PIT_FALL * Math.min(e, ap);
       e -= ap;
-      if (e > 0) y -= VERGE_DROP * Math.min(e, L(this.verge) + 4);
-    } else if (e > 0) {
-      const kerb = (f < 0.5 ? this.kerb[i] : this.kerb[j]) === 1;
+      if (e > 0) y -= VERGE_DROP * Math.min(e, interpolate(verge, i, j, f) + 4);
+    } else {
+      const kb = this.kerbS[si];
+      const kerb = (f < 0.5 ? kb[i] : kb[j]) === 1;
       if (kerb && e < KERB_WIDTH) y += KERB_HEIGHT * Math.min(1, e / 0.15 + 0.4);
-      else y -= VERGE_DROP * Math.min(e, L(this.verge) + 4);
+      else {
+        const pave = interpolate(this.paveS[si], i, j, f);
+        if (pave > 0) {
+          const cap = Math.max(interpolate(verge, i, j, f) + 4, pave);
+          y -= PAVE_DROP * Math.min(e, pave) + VERGE_DROP * Math.max(0, Math.min(e, cap) - pave);
+        } else y -= VERGE_DROP * Math.min(e, interpolate(verge, i, j, f) + 4);
+      }
     }
     return y;
+  }
+
+  /** what lies at (s, t): road / kerb / paved run-off (incl. the pit apron) / gravel trap / grass */
+  runoffAt(s: number, t: number): Runoff {
+    const e = Math.abs(t) - this.halfWidth(s);
+    if (e <= 0) return 'road';
+    if (this.pit && e <= this.apron(s, t)) return 'paved';
+    const side = t < 0 ? -1 : 1;
+    if (this.hasKerb(s, side) && e < KERB_WIDTH) return 'kerb';
+    if (this.paint) {
+      const c = this.paintAt(s, t);
+      if (paintPaved(c)) return 'paved';
+      if (c === PAINT_GRAVEL) return 'gravel';
+      if (c === PAINT_GRASS) return 'grass';
+    }
+    if (e <= this.paveWidth(s, side)) return 'paved';
+    if (this.hasXsec) {
+      const si = side < 0 ? 0 : 1;
+      const g0 = this.lerpArr(this.grav0S[si], s), g1 = this.lerpArr(this.grav1S[si], s);
+      if (g1 > g0 && e >= g0 && e <= g1) return 'gravel';
+    }
+    return 'grass';
   }
 
   /** surface type at (s, t) */
@@ -237,7 +354,16 @@ export class TrackData {
     const bowl = this.lerpArr(this.bowl, s);
     if (bowl !== 0 && Math.abs(bowl) > 0.3 && Math.sign(t) === Math.sign(bowl) && at > hw * 0.15 && at < hw + 1.5) return 'concrete';
     if (at <= hw || (this.pit && at - hw <= this.apron(s, t))) return 'asphalt';
-    if (this.hasKerb(s) && at - hw < KERB_WIDTH) return 'kerb';
+    const side = t < 0 ? -1 : 1;
+    if (this.hasKerb(s, side) && at - hw < KERB_WIDTH) return 'kerb';
+    // paved / painted run-off drives as asphalt; gravel and grass both stay 'verge' (gravel physics would need a
+    // Surface type). The paint map decides where it has a class; shade / unknown texels fall back to the cross-section
+    if (this.paint) {
+      const c = this.paintAt(s, t);
+      if (paintPaved(c)) return 'asphalt';
+      if (c === PAINT_GRASS || c === PAINT_GRAVEL) return 'verge';
+    }
+    if (at - hw <= this.paveWidth(s, side)) return 'asphalt';
     return 'verge';
   }
 

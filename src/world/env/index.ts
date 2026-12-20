@@ -10,6 +10,7 @@ import { analyzeHdri } from '../../gfx/Hdri';
 import { getNoiseTexture } from '../../gfx/noise';
 import { loadHDR, loadManifest } from './assets';
 import { Buildings } from './Buildings';
+import { Crowd } from './Crowd';
 import { loadEnvData } from './data';
 import { Dressing, loadDressingModels } from './Dressing';
 import { buildForest, yieldFrame } from './Forest';
@@ -42,7 +43,7 @@ export async function buildEnvironment(ctx: WorldContext): Promise<Environment> 
   installAtmosphere();
   const aniso = Math.min(8, ctx.renderer.capabilities.getMaxAnisotropy());
 
-  ctx.progress('Surveying the Eifel', 0.05);
+  ctx.progress('Surveying the circuit', 0.05);
   // photo assets (CC0, public/assets) stream in while the survey data decodes; any that fail to load
   // leave that part of the world on its procedural look
   const low = ctx.settings.quality === 'low';
@@ -58,7 +59,7 @@ export async function buildEnvironment(ctx: WorldContext): Promise<Environment> 
   const { hf, lc } = data;
   lap('fetch+decode');
 
-  ctx.progress('Raising the Eifel', 0.14);
+  ctx.progress('Building terrain', 0.14);
   await yieldFrame();
   computeCanopy(hf, lc);
   const noise = getNoiseTexture(aniso);
@@ -112,11 +113,14 @@ export async function buildEnvironment(ctx: WorldContext): Promise<Environment> 
   if (dressing) ctx.scene.add(dressing.group);
   lap('dressing');
 
-  ctx.progress('Building Nürburg and the villages', 0.62);
+  ctx.progress('Placing trackside buildings', 0.62);
   await yieldFrame();
   const buildings = new Buildings(data.buildings, hf, await bldP);
   ctx.scene.add(buildings.group);
   lap('buildings');
+  let crowd: Crowd | null = null;
+  try { if (buildings.stands.length) { crowd = new Crowd(buildings.stands, hf); ctx.scene.add(crowd.group); } } catch (e) { console.warn('[env] crowd failed', e); }
+  lap('crowd');
 
   ctx.progress('Laying the country roads', 0.66);
   await yieldFrame();
@@ -168,8 +172,14 @@ export async function buildEnvironment(ctx: WorldContext): Promise<Environment> 
     ctx.scene.traverse((o) => { if ((o as THREE.Light).isLight && RIG_LIGHTS.has(o.name)) rig.push(o); });
     const was = rig.map((o) => o.visible);
     for (const o of rig) o.visible = !lightState.rig;
+    // empty instanced batches (dressing, verge plants) hide themselves; they still need the other state's program
+    const empty: THREE.Object3D[] = [];
+    ctx.scene.traverse((o) => { if ((o as THREE.InstancedMesh).isInstancedMesh && !o.visible && (o as THREE.InstancedMesh).count === 0) empty.push(o); });
+    for (const o of empty) o.visible = true;
+    crowd?.showAll(true);   // the crowd's meshes sit hidden by distance; its program compiles here, not mid-drive
     const done = ctx.renderer.compileAsync(ctx.scene, camera); // gathers lights and programs synchronously
     rig.forEach((o, i) => { o.visible = was[i]; });
+    for (const o of empty) o.visible = false;
     done.catch(() => undefined).finally(() => { prewarm = 'done'; });
   };
 
@@ -179,7 +189,7 @@ export async function buildEnvironment(ctx: WorldContext): Promise<Environment> 
     lighting.setWeather(weather);
     weatherUniforms.uWet.value = weather.wet;
     weatherUniforms.uPuddle.value = weather.puddle;
-    rainAmount = weather.rain * (s.quality === 'low' ? 0.5 : 1);
+    rainAmount = weather.rain * (0.24 + 0.76 * s.particles) * (s.quality === 'low' ? 0.5 : 1);
     lightning.rate = weather.lightning;
     thunder.volume = s.volume * 0.9;
     const refl = s.quality === 'low' && s.reflections === 'high' ? 'low' : s.reflections;
@@ -204,6 +214,7 @@ export async function buildEnvironment(ctx: WorldContext): Promise<Environment> 
       const [range, lod0] = s.quality === 'high' ? [130, 32] : s.quality === 'medium' ? [100, 24] : [65, 14];
       dressing?.setRange(range, lod0, s.shadows && s.quality !== 'low');
       dressing?.setMSAA(aaMode() === 'msaa');
+      crowd?.setDetail(s.quality === 'high' ? 1 : s.quality === 'medium' ? 0.8 : 0.6);
       lighting.setShadows(s.shadows, b.shadowMap, b.shadowRange);
       applyWeather(s);
       lighting.setTime(s.timeOfDay);
@@ -217,6 +228,7 @@ export async function buildEnvironment(ctx: WorldContext): Promise<Environment> 
       terrain.update(camera);
       forest.update(dt, camera);
       dressing?.update(dt, camera);
+      crowd?.update(dt, camera, focus);
       lighting.update(dt, camera, focus);
       rain.update(dt, camera);
       lightning.update(dt, focus);
@@ -229,6 +241,13 @@ export async function buildEnvironment(ctx: WorldContext): Promise<Environment> 
         hint = p.i;
         track.frameAt(p.s, mFrame);
         track.worldPoint(p.s, p.t, mPoint);
+        // road within the reflection's fade distance (52 m from the camera): the capture draws only its rows
+        let n = 0;
+        for (let ds = -48; ds <= 56; ds += 4) {
+          const s = track.wrap(p.s + ds), hw = track.halfWidth(s) + 2;
+          for (const t of [-hw, 0, hw]) track.worldPoint(s, t, mirror.road[n++] ??= new THREE.Vector3());
+        }
+        mirror.road.length = n;
         mirror.capture(ctx.renderer, ctx.scene, camera, mPoint, mFrame.up);
       } else weatherUniforms.uMirrorOn.value = 0;
     },
@@ -241,6 +260,7 @@ export async function buildEnvironment(ctx: WorldContext): Promise<Environment> 
       terrainChunks: terrain.drawCalls,
       buildingTriangles: buildings.triangles,
       buildingMeshes: buildings.group.children.length,
+      crowd: crowd?.triangleStats ?? null,
       roadTriangles: roads.triangles,
       roadMeshes: roads.group.children.length,
       buildMs: timings,

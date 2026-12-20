@@ -1,0 +1,79 @@
+{
+ "wheels": {
+  "fl": {
+   "pos": [
+    -0.8484,
+    0.3397,
+    -1.3644
+   ],
+   "tyreRadius": 0.3322,
+   "tyreWidth": 0.3289
+  },
+  "fr": {
+   "pos": [
+    0.8508,
+    0.3397,
+    -1.3636
+   ],
+   "tyreRadius": 0.3325,
+   "tyreWidth": 0.3289
+  },
+  "rl": {
+   "pos": [
+    -0.8493,
+    0.3397,
+    1.3637
+   ],
+   "tyreRadius": 0.3488,
+   "tyreWidth": 0.3289
+  },
+  "rr": {
+   "pos": [
+    0.847,
+    0.3397,
+    1.3643
+   ],
+   "tyreRadius": 0.3491,
+   "tyreWidth": 0.3289
+  }
+ },
+ "length": 4.97,
+ "width": 2.139,
+ "height": 1.237,
+ "noseZ": -2.445,
+ "tailZ": 2.524,
+ "wheelbase": 2.728,
+ "paintMaterial": "paint",
+ "glassMaterial": "glass",
+ "interiorNodes": [
+  "interior"
+ ],
+ "triangles": 116307,
+ "glassTop": 1.12,
+ "eye": [
+  -0.36,
+  0.96,
+  0.248
+ ],
+ "bonnetEye": [
+  0.0,
+  0.834,
+  -1.295
+ ],
+ "license": {
+  "title": "Toyota GR GT3",
+  "author": "toddeppe",
+  "authorUrl": "https://sketchfab.com/toddeppe",
+  "license": "CC Attribution",
+  "source": "https://sketchfab.com/3d-models/e0dd16fe1f524bab82e237b645c53faa"
+ },
+ "notes": [],
+ "paintBBox": [
+  -1.069,
+  -2.429,
+  0.071,
+  1.07,
+  2.37,
+  1.228
+ ]
+}

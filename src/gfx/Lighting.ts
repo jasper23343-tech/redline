@@ -24,7 +24,14 @@ const LOOK = {
   cloudCover: 0.34,
   hdriHours: [14.5, 20.2],   // the photographed evening sky is used inside this window, else the analytic one
   hdriGain: 1.0,             // photographed sky radiance relative to the analytic sky's mean
+  lowSunKey: 0.4,            // extra key light when the sun is low: the sky fill stays, so key:fill rises toward 3-4x
+  groundWarmth: 0.7,         // how much the sunlit meadow bounce takes the sun's colour (shade stays sky-blue)
 };
+
+/** key light gain for a sun this high (y = sin of the elevation): golden hour gets the contrast of a low sun */
+function keyBoost(y: number) {
+  return 1 + LOOK.lowSunKey * (1 - THREE.MathUtils.smoothstep(y, 0.2, 0.55));
+}
 
 const DEG = Math.PI / 180;
 const _flashGlow = new THREE.Vector3();
@@ -87,7 +94,7 @@ export class SunLighting {
     scene.add(this.sky.mesh);
     scene.environmentIntensity = LOOK.envIntensity;
 
-    // reference irradiance (default golden hour) for the auto exposure
+    // reference irradiance for the auto exposure (17:30, a little brighter than the golden-hour default)
     this.refIrradiance = this.irradianceAt(17.5);
   }
 
@@ -113,7 +120,7 @@ export class SunLighting {
     const d = sunDirection(hour);
     m.setSun(d);
     const fex = m.extinction(d, new THREE.Vector3());
-    const sunLum = LOOK.sunIntensity * (0.2126 * fex.x + 0.7152 * fex.y + 0.0722 * fex.z) * Math.max(0, d.y);
+    const sunLum = LOOK.sunIntensity * keyBoost(d.y) * (0.2126 * fex.x + 0.7152 * fex.y + 0.0722 * fex.z) * Math.max(0, d.y);
     const z = m.radiance(new THREE.Vector3(0, 1, 0), new THREE.Vector3());
     const hz = m.radiance(new THREE.Vector3(1, 0.06, 0).normalize(), new THREE.Vector3());
     const skyLum = Math.PI * (0.5 * lum(z) + 0.5 * lum(hz)) * (1 - w.overcast + w.overcast * w.deck);
@@ -133,7 +140,7 @@ export class SunLighting {
     const peak = Math.max(fex.x, fex.y, fex.z, 1e-4);
     const horizonFade = THREE.MathUtils.smoothstep(this.sunDirW.y, -0.02, 0.05);
     const w = this.weather;
-    const intensity = LOOK.sunIntensity * peak * horizonFade * w.sun;
+    const intensity = LOOK.sunIntensity * keyBoost(this.sunDirW.y) * peak * horizonFade * w.sun;
     const sunColor = new THREE.Color(fex.x / peak, fex.y / peak, fex.z / peak);
     this.sun.color.copy(sunColor);
     this.sun.intensity = intensity;
@@ -213,7 +220,9 @@ export class SunLighting {
     const sl = Math.max(lum(skyAvg), 1e-4);
     this.hemi.color.setRGB(skyAvg.x / sl, skyAvg.y / sl, skyAvg.z / sl);
     const groundIrr = intensity * Math.max(0, this.sunDirW.y) + Math.PI * sl;
-    const ground = new THREE.Color(0.11, 0.15, 0.05).multiplyScalar(groundIrr / Math.PI);
+    // sunlit meadow bounce: warm where the low sun lights the grass, so shade reads cool against it
+    const ground = new THREE.Color(0.11, 0.15, 0.05).lerp(new THREE.Color(0.11, 0.15, 0.05).multiply(sunColor).multiplyScalar(1.25), LOOK.groundWarmth)
+      .multiplyScalar(groundIrr / Math.PI);
     const gl = Math.max(0.2126 * ground.r + 0.7152 * ground.g + 0.0722 * ground.b, 1e-4);
     this.hemi.groundColor.setRGB(ground.r / gl * 0.6, ground.g / gl * 0.6, ground.b / gl * 0.6);
     this.hemi.intensity = LOOK.hemiIntensity * Math.min(sl, 1.5);

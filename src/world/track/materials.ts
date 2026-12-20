@@ -1,3 +1,4 @@
+import { waterGLSL } from '../water';
 import * as THREE from 'three';
 import { LAMP_SLOTS, lampUniforms, weatherUniforms } from '../../gfx/state';
 import { PALETTE } from '../../core/palette';
@@ -5,6 +6,21 @@ import type { TrackTextures } from './textures';
 import { dummyArray, type PhotoLayerSet, type TrackPhotos } from './photo';
 
 export const MAX_DECALS = 8;
+
+/** kerb paint colours (linear), set per circuit by track/index.ts (default red / white) */
+export const kerbColours = {
+  uKerbA: { value: new THREE.Color().setRGB(0.48, 0.028, 0.032, THREE.LinearSRGBColorSpace) },
+  uKerbB: { value: new THREE.Color().setRGB(0.73, 0.72, 0.68, THREE.LinearSRGBColorSpace) },
+};
+
+/** track asphalt look per circuit (set by track/index.ts): brightness gain and saturation (Spa's aged surface is light
+ * neutral grey, a fresh one is darker); 1 / 1 keeps the scan's own tone */
+export const roadLook = {
+  uAsphaltGain: { value: 1 },
+  uAsphaltSat: { value: 1 },
+  /** linear multiplier on the verge grass (not on dirt or gravel): pulls the scans' late-summer hue to a place's own */
+  uGrassTint: { value: new THREE.Color(1, 1, 1) },
+};
 
 /** uniforms shared by every trackside material (one object, referenced from each program) */
 export interface SharedUniforms {
@@ -248,6 +264,15 @@ col *= 1.0 - 0.55 * P.y * pa * seamFade;
 `;
 
 const ROAD_REST = /* glsl */`
+// ---- per-circuit asphalt tone
+col = mix(vec3(dot(col, vec3(0.2126, 0.7152, 0.0722))), col, uAsphaltSat) * uAsphaltGain;
+// ---- resurfaced stretches (50-200 m): each laid in its own year, newer ones darker and tighter, older ones grey
+// and open; a 200 m drift on top so no two corners share a tone
+vec4 lay = rl_hash41(floor((sF + 61.0 * sin(sF * 0.0021)) / 115.0) + 313.0);
+float m200 = texture2D(tMacro, vec2(tt * 0.2, sF) * 0.005).r; // sF: the per-chunk sl would jump at this scale
+col *= (mix(0.9, 1.1, lay.x) * (0.92 + 0.16 * m200) - 1.0) * pa + 1.0;
+rough += ((lay.x - 0.5) * 0.08 + (m200 - 0.5) * 0.08) * pa;
+
 // ---- sealed cracks: tar snakes (contours of a noise field) + the longitudinal paving joint
 float sn = m32.b;
 float gsn = max(fwidth(sn), 1e-5) / pxMax;
@@ -336,6 +361,10 @@ for (int i = 0; i < ${MAX_DECALS}; i++) {
   rough = mix(rough, 0.5, a);
 }
 
+// Fine aggregate catches the light between the rubbered strips.
+float aggregate = (dd.r - .5) * rlNear;
+col *= 1.0 + .26 * aggregate;
+rough += .11 * aggregate;
 diffuseColor.rgb *= col;
 float rlRough = clamp(rough * uSheen + (1.0 - rlNear) * 0.05, 0.26, 1.0);
 float rlNStr = rlNear * 0.9 * (1.0 - 0.7 * paint) * (1.0 - 0.6 * startL);
@@ -443,7 +472,7 @@ const KERB_REST = /* glsl */`
 float tri = abs(fract(ks * 0.5) - 0.5) * 2.0;
 float kk = clamp((tri - 0.5) / max(fwidth(tri), 1e-4) + 0.5, 0.0, 1.0);
 kk = mix(kk, 0.5, smoothstep(0.25, 0.8, fwK.y));
-vec3 kc = mix(vec3(0.48, 0.028, 0.032), vec3(0.73, 0.72, 0.68), kk);
+vec3 kc = mix(uKerbA, uKerbB, kk);
 kc *= mix(0.84, 1.08, kd.r) * (0.86 + 0.24 * km.r);
 float krub = (1.0 - smoothstep(0.1, 0.75, ke)) * smoothstep(0.3, 0.8, km.g);
 kc = mix(kc, vec3(0.03), krub * 0.6);
@@ -465,7 +494,7 @@ vec4 vg2 = texture2D(tGrass, vec2(vs, ve) * 0.125 + 0.3);
 vec4 vm64 = texture2D(tMacro, vec2(ve, vs) * 0.015625);
 vec4 vm8 = texture2D(tMacro, vec2(ve * 0.125 + 0.7, vs * 0.125));
 float dry = smoothstep(0.3, 0.8, vm64.r * 0.6 + vg2.g * 0.4);
-vec3 vc = mix(uGrass, uGrassDry, dry * 0.85);
+vec3 vc = mix(uGrass, uGrassDry, dry * 0.85) * uGrassTint;
 vc *= 0.72 + 0.55 * vg.r * (0.8 + 0.4 * vg2.r);
 vc = mix(vc, vc * vec3(0.8, 0.72, 0.55), vg.b * 0.6);
 // worn dirt / gravel strip along the asphalt (wider where cars run wide)
@@ -484,6 +513,7 @@ float farW = smoothstep(0.35, 1.0, vw);
 vc = mix(vc, uRock * (0.75 + 0.35 * vg.r), steep * 0.65 * (1.0 - 0.5 * farW));
 // outermost ring fades to the terrain's plain grass tone so the seam disappears
 vc = mix(vc, uGrass * (0.92 + 0.16 * vm64.r), farW * (1.0 - steep * 0.5));
+vc *= mix(vec3(.78,.82,.71),vec3(1.16,1.1,.97),smoothstep(.25,.75,vm8.r));
 diffuseColor.rgb *= vc;
 float vRough = clamp(mix(0.92, 0.97, strip) - under * 0.05, 0.5, 1.0);
 `;
@@ -511,7 +541,7 @@ float farW = smoothstep(0.35, 1.0, vw);
 // near the road: the scan's own hue at the palette's brightness; outward: the palette hue the terrain uses
 vec3 nearC = photoM * (rl_lum(palette) / max(rl_lum(photoM), 1e-3));
 vec3 vc = mix(nearC, palette, 0.35 + 0.65 * farW) * rel;
-vc *= (0.86 + 0.28 * vm64.r) * mix(1.0, mix(gRA.r, gRS.r, dry * 0.8), 0.4);
+vc *= (0.86 + 0.28 * vm64.r) * mix(1.0, mix(gRA.r, gRS.r, dry * 0.8), 0.4) * uGrassTint;
 vec2 vNxy = mix(mix(gNA.xy, vec2(-gNB.y, gNB.x), wB), gNS.xy, dry * 0.8);
 float vRgh = 0.93;
 // ---- worn gravel strip along the asphalt (wider where cars run wide), ragged where the grass starts
@@ -542,7 +572,9 @@ if (soil > 0.002) {
   vRgh = mix(vRgh, dr.g, soil);
 }
 // ---- outermost ring fades to the terrain's plain grass tone so the seam disappears
-vc = mix(vc, uGrass * (0.92 + 0.16 * vm64.r) * mix(vec3(1.0), rel, 0.4), farW * (1.0 - steep * 0.5));
+vc = mix(vc, uGrassTint * uGrass * (0.92 + 0.16 * vm64.r) * mix(vec3(1.0), rel, 0.4), farW * (1.0 - steep * 0.5));
+vc *= mix(vec3(.78,.82,.71),vec3(1.16,1.1,.97),smoothstep(.25,.75,vm8.r));
+vNxy *= 1.24;
 diffuseColor.rgb *= vc;
 float vRough = clamp(vRgh, 0.5, 1.0);
 `;
@@ -593,6 +625,11 @@ if (sh.x < 0.2) {
   rc = mix(rc, vec3(0.9), scratch * 0.35);
   rr = mix(rr, 0.55, sc);
 }
+// Long brushed zinc streaks and bright lips above the shadow of each fold.
+float zinc = texture2D(tMacro,vec2(rs*.32,rh*7.5)).r-.5;
+float ridge = cos(40.54*rh);
+rc *= 1.0 + .24*zinc + .075*ridge;
+rr = clamp(rr + zinc*.12 - .09*max(0.,ridge),.18,.93);
 diffuseColor.rgb *= rc;
 `;
 
@@ -646,7 +683,8 @@ const CONC_NORMAL_PHOTO = /* glsl */`
 // ------------------------------------------------------------------ standing water + planar reflection (road only)
 
 const PUDDLE_PARS = /* glsl */`
-uniform float uPuddle, uMirrorOn, uPuddleDebug, uCarLight;
+${waterGLSL}
+uniform float uTime, uPuddle, uMirrorOn, uPuddleDebug, uCarLight;
 uniform sampler2D uMirror;
 uniform mat4 uMirrorMat;
 uniform vec4 uCarPos;
@@ -659,13 +697,9 @@ const ROAD_PUDDLE = /* glsl */`
 float rlPud = 0.0;
 if (uPuddle > 0.001) {
   vec2 pw = vRlW.xz;
-  float pmask = texture2D(tMacro, pw * 0.085).r * 0.62 + texture2D(tMacro, pw * 0.29 + 0.37).g * 0.38;
-  float edge = smoothstep(0.35, 0.95, at / max(hw, 0.5));
-  float wheel = 1.0 - exp(-pow(abs(abs(tt - lineT) - 0.82) / 0.45, 2.0));
-  pmask += 0.07 * edge - 0.08 * (1.0 - wheel) * rubAmt;
-  // coverage grows with the rain: a few at 0.5, many in a storm
-  float pthr = mix(0.72, 0.62, uPuddle);
-  rlPud = smoothstep(pthr, pthr + 0.05, pmask) * min(1.0, 1.5 * uPuddle);
+  float basin = basinAt(pw, min(1.,at/max(hw,.5)), uWet);
+  float grit = texture2D(tMacro, pw * .83).b - .5;
+  rlPud = smoothstep(.73,1.57,basin + .42*grit - .16*rubAmt);
 }
 `;
 
@@ -690,11 +724,19 @@ const ROAD_MIRROR = /* glsl */`
       vec2 proj = rp.xy / rp.w * 0.5 + 0.5;
       vec2 rip = texture2D(tMacro, vRlW.xz * 0.9).ba - 0.5;
       vec2 uvR = proj + (rip * 0.044 + vec2(0.0, 0.007 * (rlPud - 0.5))) * (1.0 - rlPud * 0.8);
-      rlRefl = min(texture2D(uMirror, clamp(uvR, 0.003, 0.997)).rgb, vec3(2.0));
+      float nearWater = (1.-smoothstep(6.,21.,length(vViewPosition))) * uPuddle;
+      vec2 waves = vec2(0.);
+      if (nearWater > .001) {
+        waves = nearWater * (dropWave(vRlW.xz*1.32,uTime*1.86)
+                  + dropWave(vRlW.zx*1.87+.37,uTime*2.25).yx);
+        uvR += waves * vec2(.019,.041) * (.34 + rlPud);
+      }
+      rlRefl = min(texture2D(uMirror, clamp(uvR, 0.003, 0.997)).rgb, vec3(4.0));
+      rlRefl *= 1. + (.28 + .56*rlPud)*waves.y;
       vec2 ed = min(proj, 1.0 - proj);
       float fade = (1.0 - smoothstep(18.0, 52.0, length(vViewPosition))) * smoothstep(0.0, 0.05, min(ed.x, ed.y));
       float glancing = pow(1.0 - max(0.0, dot(normal, normalize(vViewPosition))), 2.0);
-      float strength = uWet * fade * (0.036 * uPuddle + 0.25 * rlPud + 0.097 * glancing * uPuddle) * (1.0 - foot);
+      float strength = uWet * fade * (0.075 * uPuddle + 0.41 * rlPud + 0.23 * glancing * uPuddle) * (1.0 - foot);
       outgoingLight = mix(outgoingLight, rlRefl, strength);
     }
   }
@@ -711,6 +753,13 @@ const WET_GLSL = `
 roughnessFactor = mix(roughnessFactor, 0.06 + 0.22 * roughnessFactor, uWet);
 diffuseColor.rgb *= 1.0 - 0.42 * uWet;`;
 
+// the road's water film is uneven: thin and damp (broad sheen) on the crown and where the tyres squeeze the line
+// dry, thick and mirror-like (tight sun glint) toward the edges and in the low spots of the macro noise
+const ROAD_WET = `
+float rlFilm = clamp(0.55 + 0.55 * (m32.g - 0.5) + 0.45 * (m8.b - 0.5) + 0.3 * smoothstep(0.4, 1.0, at / max(hw, 0.5)) - 0.35 * rub, 0.0, 1.0);
+roughnessFactor = mix(roughnessFactor, mix(0.14 + 0.35 * roughnessFactor, 0.05 + 0.18 * roughnessFactor, rlFilm), uWet);
+diffuseColor.rgb *= 1.0 - (0.3 + 0.18 * rlFilm) * uWet;`;
+
 // track floodlights (lamps.ts): the nearest masts as downward floods through the material's own BRDF,
 // so a wet road shows their highlights; skipped by day (uLampCol = 0)
 const LAMP_PARS = `
@@ -719,6 +768,7 @@ uniform vec3 uLampCol;
 uniform vec3 uLampDown;`;
 const LAMP_LIGHT = `
 if ( uLampCol.r > 0.0 ) {
+  ReflectedLight mastLight = ReflectedLight(vec3(0.),vec3(0.),vec3(0.),vec3(0.));
   IncidentLight lampL;
   lampL.visible = true;
   for ( int li = 0; li < ${LAMP_SLOTS}; li ++ ) {
@@ -731,8 +781,10 @@ if ( uLampCol.r > 0.0 ) {
     float cone = smoothstep( 0.22, 0.78, dot( - lampL.direction, uLampDown ) );
     float win = 1.0 - d2 / 1764.0;
     lampL.color = uLampCol * ( cone * win * win / max( d2, 4.0 ) );
-    RE_Direct( lampL, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+    RE_Direct( lampL, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, mastLight );
   }
+  reflectedLight.directDiffuse += mastLight.directDiffuse;
+  reflectedLight.directSpecular += rlSoftPeak(mastLight.directSpecular, 1.05);
 }`;
 
 function inject(mat: THREE.MeshStandardMaterial, key: string, U: SharedUniforms,
@@ -799,15 +851,16 @@ export function createMaterials(tex: TrackTextures, trackLength: number, photos?
   const road = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, metalness: 0, normalMap: tex.detailN });
   road.name = 'track-asphalt';
   inject(road, 'road' + H, U, (sh) => {
+    Object.assign(sh.uniforms, roadLook);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\n' + ROAD_VERT_PARS)
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvRoad = uv; vTrack = aTrack; vTrack2 = aTrack2;')
       .replace('#include <common>', '#include <common>\nvarying vec3 vRlW;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvRlW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uWet;\n' + PUDDLE_PARS + ROAD_FRAG_PARS + (hard ? HARD_PARS + GLSL_PATCH_LAYER : ''))
+      .replace('#include <common>', '#include <common>\nuniform float uWet; uniform float uAsphaltGain; uniform float uAsphaltSat;\n' + PUDDLE_PARS + ROAD_FRAG_PARS + (hard ? HARD_PARS + GLSL_PATCH_LAYER : ''))
       .replace('#include <map_fragment>', ROAD_PRE + (hard ? ROAD_BASE_PHOTO : ROAD_BASE_PROC) + ROAD_REST + ROAD_PUDDLE)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rlRough;' + WET_GLSL + ROAD_PUDDLE_ROUGH)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rlRough;' + ROAD_WET + ROAD_PUDDLE_ROUGH)
       .replace('#include <normal_fragment_maps>', hard ? ROAD_NORMAL_PHOTO : ROAD_FRAG_NORMAL)
       .replace('#include <opaque_fragment>', ROAD_MIRROR + '#include <opaque_fragment>');
   });
@@ -819,11 +872,12 @@ export function createMaterials(tex: TrackTextures, trackLength: number, photos?
   });
   kerb.name = 'track-kerb';
   inject(kerb, 'kerb' + H, U, (sh) => {
+    Object.assign(sh.uniforms, kerbColours);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vKerb;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvKerb = uv;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uWet; uniform sampler2D tDetail; uniform sampler2D tMacro; varying vec2 vKerb;\n' +
+      .replace('#include <common>', '#include <common>\nuniform float uWet; uniform sampler2D tDetail; uniform sampler2D tMacro; varying vec2 vKerb; uniform vec3 uKerbA; uniform vec3 uKerbB;\n' +
         GLSL_COMMON + (hard ? HARD_PARS : ''))
       .replace('#include <map_fragment>', (hard ? KERB_TEX_PHOTO : KERB_TEX_PROC) + KERB_REST)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = kRough;' + WET_GLSL);
@@ -835,12 +889,13 @@ export function createMaterials(tex: TrackTextures, trackLength: number, photos?
   const verge = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0, normalMap: soft ? tex.detailN : null });
   verge.name = 'track-verge';
   inject(verge, 'verge' + (soft ? '-photo' : ''), U, (sh) => {
+    sh.uniforms.uGrassTint = roadLook.uGrassTint;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 aVerge; varying vec2 vVerge; varying vec4 vVergeA;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvVerge = uv; vVergeA = aVerge;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform sampler2D tDetail; uniform sampler2D tMacro; uniform sampler2D tGrass;\n' +
-        'uniform vec3 uGrass; uniform vec3 uGrassDry; uniform vec3 uDirt; uniform vec3 uRock;\nvarying vec2 vVerge; varying vec4 vVergeA;\n' +
+        'uniform vec3 uGrass; uniform vec3 uGrassDry; uniform vec3 uGrassTint; uniform vec3 uDirt; uniform vec3 uRock;\nvarying vec2 vVerge; varying vec4 vVergeA;\n' +
         GLSL_COMMON + (soft ? SOFT_PARS : ''))
       .replace('#include <map_fragment>', soft ? VERGE_FRAG_PHOTO : VERGE_FRAG)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vRough;');
@@ -896,7 +951,7 @@ export function createMaterials(tex: TrackTextures, trackLength: number, photos?
   signs.name = 'track-signs';
 
   const fence = new THREE.MeshStandardMaterial({
-    color: 0xffffff, map: tex.chainLink, roughness: 0.48, metalness: 0.55,
+    color: 0x8d9296, map: tex.chainLink, roughness: 0.55, metalness: 0.35,
     transparent: true, depthWrite: false, side: THREE.DoubleSide, alphaTest: 0.02,
   });
   fence.name = 'track-catch-fence';
@@ -936,7 +991,7 @@ export function createMaterials(tex: TrackTextures, trackLength: number, photos?
   float lum = dot(tc, vec3(0.3, 0.59, 0.11));
   vec3 tint = mix(uGrass, uGrassDry, vGTint);
   diffuseColor.rgb = mix(tc, tint * (lum / 0.13), greenness);
-  diffuseColor.rgb *= 0.62 + 0.5 * vGH;
+  diffuseColor.rgb *= 0.43 + 0.82 * vGH;
 #ifdef USE_MAP
   vec2 gdx = dFdx(vMapUv * vec2(1024.0, 512.0)), gdy = dFdy(vMapUv * vec2(1024.0, 512.0));
   float glod = max(0.0, 0.5 * log2(max(dot(gdx, gdx), dot(gdy, gdy))));

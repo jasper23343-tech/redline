@@ -9,6 +9,7 @@ import {
 } from './cockpit/geom';
 import { brushedTextures, webbingTextures, panelFaceTexture, PANEL, PANEL_BUTTONS } from './cockpit/textures';
 import { buildWheel, buildColumn, LED_COUNT } from './cockpit/wheel';
+import { DriverArms } from './cockpit/arms';
 
 /**
  * Procedural GT3 interior that replaces the road car's, modelled on current GT3 cabins
@@ -81,6 +82,7 @@ export class Cockpit {
   /** rotating steering wheel (column axis = local z) */
   readonly wheel = new THREE.Group();
   private readonly wheelSpin = new THREE.Group();
+  private readonly arms: DriverArms;
   private readonly leds: THREE.InstancedMesh;
   private readonly ledColors: THREE.Color[] = [];
   private readonly wheelLcd = new Lcd(256, 136);
@@ -176,6 +178,8 @@ export class Cockpit {
     this.wheel.name = 'gt3-wheel';
     this.group.add(this.wheel);
     this.wheel.add(this.wheelSpin);
+    this.arms = new DriverArms(this.wheel, eye);
+    this.wheel.add(this.arms.group);
     buildColumn(this.wheel, carbon, steel, 0.17, shadows);
     const parts = buildWheel(this.wheelSpin, { gloss: carbonGloss, carbon, alu, steel, rubber, plastic, caps }, this.wheelLcd.texture, shadows);
 
@@ -589,6 +593,8 @@ export class Cockpit {
   }
 
   setInterior(inside: boolean) {
+    this.arms.group.visible = inside;
+    if (inside) this.arms.pose(this.wheelSpin.quaternion);
     setGlassInterior(inside);
   }
 

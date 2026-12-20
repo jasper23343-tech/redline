@@ -6,7 +6,8 @@ import type { ModelConfig } from './config';
 import type { Vehicle } from './Vehicle';
 import { paintMaterial, glassMaterial, suedeMaterial } from './materials';
 import { cabinFaceMask, cabinCutMask } from './cabinTrim';
-import { LIVERIES, DEFAULT_LIVERY, liveryAtlas, type Livery } from './livery';
+import { LIVERIES, DEFAULT_LIVERY, liveryAtlas, liveryUniforms, type Livery, type LiveryAtlas } from './livery';
+import { tyreSag, tyreWobble } from './Damage';
 
 type Vec3 = [number, number, number];
 
@@ -22,6 +23,17 @@ const _q = new THREE.Quaternion();
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 
 /**
+ * The livery uniforms a paint material compiles with. paintMaterial keeps them in its onBeforeCompile
+ * closure and assigns the same objects to every program, so running the hook on a stand-in shader hands
+ * back those objects: setting their values recolours the car without a new program.
+ */
+function liveryUniformsOf(m: THREE.Material): Record<string, THREE.IUniform> | null {
+  const sh = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: '', fragmentShader: '' };
+  m.onBeforeCompile(sh as unknown as THREE.WebGLProgramParametersWithUniforms, null as unknown as THREE.WebGLRenderer);
+  return sh.uniforms.lvBase ? sh.uniforms : null;
+}
+
+/**
  * The exterior: loads the GLB (Draco), swaps its flat materials for PBR ones (clearcoat paint
  * with flake, reflective glass, rubber, machined rims, cast-iron discs that glow when hot,
  * emissive head, tail and brake lights) and rigs the wheels for spin, steer and travel.
@@ -33,7 +45,10 @@ export class CarModel {
   readonly wheelPos: Vec3[] = [];
   readonly paint: THREE.MeshPhysicalMaterial;
   readonly glass: THREE.MeshPhysicalMaterial;
-  readonly livery: Livery;
+  livery: Livery;
+  /** decal atlas + windscreen banner textures (null without a DOM), and the paint's live livery uniforms */
+  private readonly atlas: LiveryAtlas | null;
+  private readonly lvU: Record<string, THREE.IUniform> | null;
   private readonly wheels: WheelRig[] = [];
   private readonly brakeLights: THREE.MeshStandardMaterial[] = [];
   private readonly tailLights: THREE.MeshStandardMaterial[] = [];
@@ -59,6 +74,8 @@ export class CarModel {
     this.livery = LIVERIES[cfg.livery ?? DEFAULT_LIVERY] ?? LIVERIES[DEFAULT_LIVERY];
     const atlas = liveryAtlas(this.livery);
     this.paint = paintMaterial(cfg.paint, this.livery, atlas, { fit: cfg.liveryFit, inner: cfg.ownCabin });
+    this.atlas = atlas;
+    this.lvU = liveryUniformsOf(this.paint);
     this.glass = glassMaterial(0x1a2026, 0.22, atlas && cfg.banner ? { texture: atlas.banner, shape: cfg.banner } : undefined);
   }
 
@@ -417,20 +434,61 @@ export class CarModel {
     this.loaded = true;
   }
 
+  /**
+   * A team's colours and livery on this body: the paint's livery uniforms take the new colours and the
+   * decal atlas and windscreen banner textures are redrawn in place, so no new shader program compiles.
+   * `paint` is the body colour of a material without a livery field (the livery colours rule otherwise).
+   */
+  repaint(paint: number, livery: Livery): void {
+    this.livery = livery;
+    const u = this.lvU;
+    if (!u) { this.paint.color.setHex(paint); return; }
+    const nu = liveryUniforms(livery, null) as unknown as Record<string, THREE.IUniform>;
+    for (const k of ['lvBase', 'lvPrimary', 'lvBand', 'lvAccent', 'lvPin', 'lvLower', 'lvSweep', 'lvZones', 'lvTail']) {
+      (u[k].value as THREE.Color | THREE.Vector4).copy(nu[k].value);
+    }
+    this.paint.metalness = livery.metalness;
+    const old = this.atlas, fresh = old ? liveryAtlas(livery) : null;
+    if (!old || !fresh) return;
+    // the bound textures keep their identity (the glass banner uniform is not reachable); they take the
+    // new canvases, and the stand-in textures liveryAtlas made are dropped (never uploaded)
+    const swap = () => {
+      old.texture.image = fresh.texture.image; old.texture.needsUpdate = true;
+      old.banner.image = fresh.banner.image; old.banner.needsUpdate = true;
+    };
+    swap();
+    fresh.texture.dispose(); fresh.banner.dispose();
+    // liveryAtlas redraws its canvases once the web fonts are in: upload again after that
+    document.fonts?.ready.then(() => setTimeout(swap, 0), () => {});
+  }
+
   /** wheels and lights for this frame */
   update(vehicle: Vehicle, brake: number, dt: number) {
     for (let i = 0; i < this.wheels.length; i++) {
       const r = this.wheels[i];
       const wv = vehicle.wheelVisual(i);
-      r.pivot.position.set(r.rest.x, r.rest.y + wv.d, r.rest.z);
-      r.pivot.rotation.set(0, -wv.steer, 0);
+      const h = vehicle.tyreHealth[i];
+      if (h < 1) {
+        // a deflated tyre: the rim sits low with the tread spread flat under it (the bottom of the drawn
+        // tyre goes into the road), bulging and wobbling once a turn as the shreds go round. The physics
+        // hub is `drop` low (an effective support drop); the drawn rim sits `sag` low.
+        const R = vehicle.wheels[i].radius, sag = tyreSag(h);
+        const sy = 1 - 0.4 * sag / R;
+        r.pivot.position.set(r.rest.x, r.rest.y + wv.d + vehicle.damage.drop[i] - sag, r.rest.z);
+        r.pivot.rotation.set(0, -wv.steer, tyreWobble(h) * 5 * Math.sin(wv.spin) * (r.rest.x < 0 ? -1 : 1));
+        r.pivot.scale.set(1 + 0.6 * sag / R, sy, 1 + 0.25 * sag / R);
+      } else {
+        r.pivot.position.set(r.rest.x, r.rest.y + wv.d, r.rest.z);
+        r.pivot.rotation.set(0, -wv.steer, 0);
+        if (r.pivot.scale.y !== 1) r.pivot.scale.set(1, 1, 1);
+      }
       _q.setFromAxisAngle(X_AXIS, -wv.spin);
       r.spin.quaternion.copy(_q).multiply(r.base);
       if (r.disc) r.disc.emissiveIntensity = Math.max(0, wv.heat - 0.7) * 1.6;
     }
     this.brakeGlow += ((brake > 0.05 ? 1 : 0) - this.brakeGlow) * Math.min(1, dt * 30);
     const L = this.lights;
-    if (this.headMat) this.headMat.emissiveIntensity = 1.6 + 12 * L;
+    if (this.headMat) this.headMat.emissiveIntensity = 1.6 + 2.2 * L;
     for (const b of this.brakeLights) b.emissiveIntensity = 0.15 + 2 * L + 9 * this.brakeGlow;
     for (const t of this.tailLights) t.emissiveIntensity = 1.4 + 2.4 * L + 2.5 * this.brakeGlow;
     for (const t of this.rearLamps) t.emissiveIntensity = 0.6 + 1.6 * L + 3.2 * this.brakeGlow;

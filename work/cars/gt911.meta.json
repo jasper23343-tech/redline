@@ -1,0 +1,79 @@
+{
+ "wheels": {
+  "fl": {
+   "pos": [
+    -0.7693,
+    0.3525,
+    -1.2253
+   ],
+   "tyreRadius": 0.3461,
+   "tyreWidth": 0.2768
+  },
+  "fr": {
+   "pos": [
+    0.7705,
+    0.3525,
+    -1.2246
+   ],
+   "tyreRadius": 0.3461,
+   "tyreWidth": 0.2768
+  },
+  "rl": {
+   "pos": [
+    -0.7661,
+    0.3525,
+    1.2247
+   ],
+   "tyreRadius": 0.3635,
+   "tyreWidth": 0.339
+  },
+  "rr": {
+   "pos": [
+    0.765,
+    0.3525,
+    1.2253
+   ],
+   "tyreRadius": 0.3635,
+   "tyreWidth": 0.339
+  }
+ },
+ "length": 4.55,
+ "width": 1.979,
+ "height": 1.308,
+ "noseZ": -2.274,
+ "tailZ": 2.275,
+ "wheelbase": 2.45,
+ "paintMaterial": "paint",
+ "glassMaterial": "glass",
+ "interiorNodes": [
+  "interior"
+ ],
+ "triangles": 96852,
+ "glassTop": 1.24,
+ "eye": [
+  -0.36,
+  1.08,
+  -0.012
+ ],
+ "bonnetEye": [
+  0.0,
+  0.958,
+  -1.124
+ ],
+ "license": {
+  "title": "Porsche 911 GT3",
+  "author": "ChevroletSS",
+  "authorUrl": "https://sketchfab.com/ChevroletSS",
+  "license": "CC Attribution",
+  "source": "https://sketchfab.com/3d-models/78d5c47ab2554c2592b7e499179a0792"
+ },
+ "notes": [],
+ "paintBBox": [
+  -0.989,
+  -2.275,
+  0.095,
+  0.99,
+  2.274,
+  1.297
+ ]
+}

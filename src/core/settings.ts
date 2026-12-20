@@ -34,7 +34,7 @@ export const DEFAULT_SETTINGS: Settings = {
   steeringAssist: true,
   racingLine: true,
   camera: 'cockpit',
-  timeOfDay: 17.5,
+  timeOfDay: 18.25,          // golden hour: the sun about 15 degrees up
   weather: 'clear',
   reflections: 'high',
   particles: 1,
@@ -74,11 +74,14 @@ export function aaMode(): AAMode {
   return AA_MODES.find((m) => m === asked) ?? 'taa';
 }
 
-/** Per-quality budgets that world/gfx modules read. */
+/**
+ * Per-quality budgets that world/gfx modules read. `sceneScale` is the share of the output resolution (per axis)
+ * the scene is shaded at under TAA, which upscales it back (the post passes run at full output resolution).
+ */
 export function budget(q: Quality) {
   return {
-    low:    { shadowMap: 1024, shadowRange: 50,  treeDistance: 900,  grassDistance: 0,   terrainLodNear: 500,  maxPixelRatio: 0.85, bloom: false },
-    medium: { shadowMap: 2048, shadowRange: 70,  treeDistance: 1400, grassDistance: 70,  terrainLodNear: 800,  maxPixelRatio: 1.0,  bloom: true },
-    high:   { shadowMap: 2048, shadowRange: 90,  treeDistance: 2000, grassDistance: 120, terrainLodNear: 1100, maxPixelRatio: 1.25, bloom: true },
+    low:    { shadowMap: 1024, shadowRange: 50,  treeDistance: 900,  grassDistance: 0,   terrainLodNear: 500,  maxPixelRatio: 0.85, sceneScale: 0.7,  bloom: false },
+    medium: { shadowMap: 2048, shadowRange: 70,  treeDistance: 1400, grassDistance: 70,  terrainLodNear: 800,  maxPixelRatio: 1.0,  sceneScale: 0.75, bloom: true },
+    high:   { shadowMap: 2048, shadowRange: 90,  treeDistance: 2000, grassDistance: 120, terrainLodNear: 1100, maxPixelRatio: 1.25, sceneScale: 0.75, bloom: true },
   }[q];
 }

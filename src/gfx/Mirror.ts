@@ -6,12 +6,17 @@ export const REFLECT_LAYER = 3;
 
 const _eye = new THREE.Vector3(), _dir = new THREE.Vector3(), _up = new THREE.Vector3(), _look = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _plane = new THREE.Plane(), _clip = new THREE.Vector4(), _qv = new THREE.Vector4();
+const _vp = new THREE.Matrix4(), _p4 = new THREE.Vector4();
+/** headroom above the highest road row for the ripple offset in the road shader (uv 0.044 + 0.007) */
+const ROW_MARGIN = 0.07;
 
 /**
  * Planar reflection of the scenery in the road: the view camera mirrored in the road plane under the car
  * (surface point + normal from the track, so body roll and pitch stay out of it), rendered into a small HDR
  * target. The road shader projects its world positions with the same matrix (weatherUniforms.uMirrorMat).
  * A skipped frame keeps the previous texture and matrix together, so puddles never swim.
+ * Only the rows the nearby road can sample are drawn: the frustum is cut to them (fewer objects pass culling)
+ * and the viewport to match, so the capture keeps the full-frame mapping the road shader projects with.
  */
 export class RoadMirror {
   readonly target: THREE.WebGLRenderTarget;
@@ -24,6 +29,12 @@ export class RoadMirror {
   /** last capture time in ms (GPU submit, not GPU time) */
   lastMs = 0;
   captures = 0;
+  /** share of the capture's rows drawn last time (1 = whole frame) */
+  rows = 1;
+  /** road surface points the puddles can show (filled by the caller each frame); empty = draw the whole frame */
+  readonly road: THREE.Vector3[] = [];
+  /** draw only the road's rows (off: the whole frame, for comparison) */
+  crop = true;
   private frame = 0;
   private fresh = false;
 
@@ -66,7 +77,24 @@ export class RoadMirror {
     m.up.copy(_up);
     m.lookAt(_look.copy(m.position).add(_dir));
     m.updateMatrixWorld(true);
+    m.clearViewOffset();
     m.updateProjectionMatrix();
+    // the road shader projects with the full frame: x, y and w do not depend on the oblique depth row set below
+    _vp.multiplyMatrices(m.projectionMatrix, m.matrixWorldInverse);
+
+    // rows of the capture the road near the camera lands in; the rows above are never sampled
+    const H = this.target.height, W = this.target.width;
+    const road = this.crop ? this.road : [];
+    let top = road.length ? -1 : 1;
+    for (const p of road) {
+      _p4.set(p.x, p.y, p.z, 1).applyMatrix4(_vp);
+      if (_p4.w <= 0.05) continue;
+      top = Math.max(top, _p4.y / _p4.w);
+    }
+    const rows = Math.min(H, Math.ceil((THREE.MathUtils.clamp(top * 0.5 + 0.5 + ROW_MARGIN, 0, 1)) * H));
+    this.rows = rows / H;
+    if (rows <= 0) { weatherUniforms.uMirrorOn.value = 0; return; }
+    if (rows < H) { m.setViewOffset(W, H, 0, H - rows, W, rows); m.updateProjectionMatrix(); }
 
     // oblique near plane on the road plane: nothing below the road (downhill trunks, the far side of a crest) leaks in
     _plane.setFromNormalAndCoplanarPoint(n, point).applyMatrix4(m.matrixWorldInverse);
@@ -81,15 +109,18 @@ export class RoadMirror {
     const autoShadow = renderer.shadowMap.autoUpdate;
     try {
       renderer.shadowMap.autoUpdate = false;
-      renderer.setRenderTarget(this.target);
+      const t = this.target;
+      t.viewport.set(0, 0, W, rows);
+      t.scissor.set(0, 0, W, rows);
+      t.scissorTest = rows < H;
+      renderer.setRenderTarget(t);
       renderer.clear();
       renderer.render(scene, m);
     } finally {
       renderer.setRenderTarget(prev);
       renderer.shadowMap.autoUpdate = autoShadow;
     }
-    // x, y and w do not depend on the oblique depth row, so the road can project with this matrix as is
-    weatherUniforms.uMirrorMat.value.multiplyMatrices(m.projectionMatrix, m.matrixWorldInverse);
+    weatherUniforms.uMirrorMat.value.copy(_vp);
     weatherUniforms.uMirrorOn.value = 1;
     this.fresh = true;
     this.captures++;

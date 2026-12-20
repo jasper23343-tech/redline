@@ -84,6 +84,7 @@ void main() {
 	vec3 col = mix( haze, sky, hb );
 	float cosT = dot( dir, uSunDir );
 	float cmask = 0.0;
+ float deckNoise = 0.5;
 
 	// clouds on a plane ~1.8 km up, dissolving into the haze with distance
 	if ( uCloudCover > 0.001 ) {
@@ -92,7 +93,13 @@ void main() {
 	float n = texture2D( uNoise, cp * ( 1.0 / 15000.0 ) ).r * 0.52
 		+ texture2D( uNoise, cp * ( 1.0 / 5300.0 ) + vec2( 0.31, 0.77 ) ).r * 0.31
 		+ texture2D( uNoise, cp * ( 1.0 / 1650.0 ) + vec2( 0.53, 0.19 ) ).a * 0.17;
-	float thr = 1.0 - uCloudCover;
+	// A lower deck moves across the high cloud sheet. Long wind-sheared
+    // structures stay legible at the shallow angles seen from the car.
+    vec2 low = dir.xz / (up + 0.085) * vec2(.075,.143) + uCloudOffset * .00013;
+    float scud = texture2D(uNoise, low + vec2(.43,.29)).r;
+    deckNoise = smoothstep(.29,.71, n*.58 + scud*.42);
+    n = mix(n,scud,.27);
+    float thr = 1.0 - uCloudCover + .17 * uOvercast;
 	float dens = smoothstep( thr, thr + 0.2, n );
 	float thick = smoothstep( thr, thr + 0.42, n );
 	float silver = pow( max( cosT, 0.0 ), 9.0 ) * ( 1.0 - thick );
@@ -102,10 +109,19 @@ void main() {
 	col = mix( col, cloud, cmask );
 	}
 
-	// overcast deck: flat grey, a little brighter overhead, hiding the sun
-	float oc = uOvercast * smoothstep( - 0.02, 0.1, dir.y );
-	col = mix( col, uOvercastCol * ( 0.85 + 0.3 * max( dir.y, 0.0 ) ), oc );
-	cmask = max( cmask, oc );
+	// Cool rain shadows, sunlit edges and a break beneath the cloud base.
+    float horizon = smoothstep(-.018,.105,dir.y);
+    float sunward = pow(max(cosT,0.),8.);
+    float gap = sunward * (1.-smoothstep(.025,.34,dir.y)) * (1.-smoothstep(.55,.94,uOvercast));
+    float oc = uOvercast * horizon;
+    vec3 deck = uOvercastCol * mix(vec3(1.17,1.23,1.38),vec3(.28,.34,.51),deckNoise);
+    float dusk = 1. - smoothstep(.05,.43,abs(uSunDir.y));
+    deck *= mix(vec3(1.),vec3(.66,.79,1.34),dusk);
+    deck += uCloudSun * (1.-deckNoise) * (.38 + 2.1*sunward);
+    float shade = horizon * dusk * uOvercast * (1.-gap);
+    col = mix(col,deck,clamp(oc * (1.-.64*gap) + .54*shade,0.,1.));
+    cmask = max(cmask,oc) * (1.-gap*uOvercast);
+    col += uSunDiscColor * uOvercast * (1.-cmask) * (.018*sunward + .09*pow(max(cosT,0.),190.));
 
 	// stars and the moon through the gaps in the cloud
 	if ( uStars > 0.001 && dir.y > 0.0 ) {

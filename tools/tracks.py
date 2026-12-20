@@ -16,6 +16,10 @@ TRACKS = {
         'start': {'section': 'T13', 'frac': 0.5},
         'bowls': {'Karussell': (10, 1.4, 0.2, 1.0), 'Mini-Karussell': (8, 1.2, 0.3, 0.5)},
         'bld_clear': 9.0,                  # villages (Breidscheid, Adenau side) really sit 10-15 m from the road (buildings.py)
+        # orthophoto (RLP DOP20, tools/ortho.py): width / centreline fit, armco lines where OSM has none, run-off
+        # surfaces, kerbs and the paint map; Eifel gravel is beige and there is no yellow paint
+        'xsec': True, 'ortho': True, 'ortho_barrier': True,
+        'ortho_tune': {'pale_yellow': False, 'beige_gravel': True},
         'seed': 1927,
     },
     'spa': {
@@ -37,7 +41,24 @@ TRACKS = {
                       '126807103': 'Pouhon', '126807101': 'Pouhon', '126807116': 'Fagnes',
                       '175371365': 'Stavelot', '126807100': 'Stavelot', '176133746': 'Paul Frère', '126807114': 'Paul Frère',
                       '178964809': 'Blanchimont', '126807105': 'Bus Stop', '637268672': 'Bus Stop'},
+        # OSM has no width tags: estimates from aerial photos (wide pit straight, hairpin and Kemmel) (m)
+        'widths': {'Pit Straight': 15.0, 'La Source': 14.0, 'Eau Rouge': 12.5, 'Raidillon': 12.5, 'Kemmel': 13.5,
+                   'Les Combes': 13.0, 'Malmedy': 12.0, 'Rivage': 12.5, 'Bruxelles': 12.0, 'No Name': 12.0,
+                   'Pouhon': 13.0, 'Fagnes': 12.0, 'Campus': 12.0, 'Stavelot': 12.5, 'Paul Frère': 12.0,
+                   'Blanchimont': 12.5, 'Bus Stop': 13.0},
         'default_width': 12.0, 'width_clip': (10.0, 16.0),
+        'xsec': True,                      # per-side walls, paved run-off, gravel traps and kerbs from OSM (xsec.py)
+        # concrete walls (wall=1) where aerial photos show them; OSM cannot tell armco from concrete here
+        'xsec_override': [
+            {'sections': ['Pit Straight'], 'side': 'LR', 'wall': 1},
+            {'span': ('Bus Stop', 0.55, 1.0), 'side': 'LR', 'wall': 1},
+            {'span': ('La Source', 0.5, 1.0), 'side': 'R', 'wall': 1},       # pit-exit lane wall
+            {'sections': ['Raidillon'], 'side': 'L', 'wall': 1},             # in front of the Raidillon grandstand
+        ],
+        # orthophoto (tools/ortho.py): centreline / width fit (ortho_fit.py), run-off surfaces, kerbs and painted
+        # walls (xsec.ortho_side) and the trackside paint map (ortho_classify.py --export)
+        'ortho': True, 'ortho_kerbs': True,
+        'spruce': 0.25,                    # Ardennes: mostly spruce plantations, some beech
         'grade': (0.20, 0.16),             # Raidillon is ~18 % up
         'verge': (5.0, 4.0),               # GP run-off: wide
         'start': {'section': 'Pit Straight', 'frac': 0.42},
@@ -66,6 +87,64 @@ TRACKS = {
                    'Variante della Roggia': 12.0, 'Lesmo 1': 12.0, 'Lesmo 2': 12.0, 'Serraglio': 12.5,
                    'Ascari': 12.5, 'Rettifilo Centro': 13.0, 'Parabolica': 14.0},
         'default_width': 12.5, 'width_clip': (11.0, 16.0),
+        # per-side trackside from the 2022/2024 onboard laps + satellite views (work/monza/visual-spec.md)
+        'xsec': True,
+        'xsec_override': [
+            # Main Straight: pit wall (painted green) on the right, double armco in front of the grandstands on the left
+            {'sections': ['Main Straight'], 'side': 'R', 'verge': 2.5, 'pave': 0, 'grav': (0, 0), 'wall': 2},
+            {'span': ('Main Straight', 0.0, 0.8), 'side': 'L', 'verge': 6.5, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+            {'span': ('Main Straight', 0.8, 1.0), 'side': 'L', 'verge': 8.0, 'pave': 3, 'grav': (0, 0), 'wall': 2},
+            # Variante del Rettifilo: right (L outside) then left (R outside)
+            {'span': ('Variante del Rettifilo', 0.0, 0.5), 'side': 'L', 'verge': 11.0, 'pave': 3, 'grav': (0, 0), 'wall': 2},
+            {'span': ('Variante del Rettifilo', 0.5, 1.0), 'side': 'L', 'verge': 9.0, 'pave': 7, 'grav': (0, 0), 'wall': 0},
+            {'span': ('Variante del Rettifilo', 0.0, 0.5), 'side': 'R', 'verge': 14.0, 'pave': 5, 'grav': (0, 0), 'wall': 0},
+            {'span': ('Variante del Rettifilo', 0.5, 1.0), 'side': 'R', 'verge': 17.0, 'pave': 0, 'grav': (1.5, 15.0), 'wall': 2},
+            # Curva Grande: grass + double armco, beige concrete wall on the outside of the last 28 %
+            {'sections': ['Curva Grande'], 'side': 'R', 'verge': 5.5, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+            {'span': ('Curva Grande', 0.0, 0.72), 'side': 'L', 'verge': 9.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+            {'span': ('Curva Grande', 0.72, 1.0), 'side': 'L', 'verge': 14.0, 'pave': 0, 'grav': (0, 0), 'wall': 1},
+            # Variante della Roggia: left (inside L) then right (inside R, big green apron, gravel outside L)
+            {'span': ('Variante della Roggia', 0.0, 0.5), 'side': 'L', 'verge': 8.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+            {'span': ('Variante della Roggia', 0.5, 1.0), 'side': 'L', 'verge': 14.0, 'pave': 0, 'grav': (1.5, 12.0), 'wall': 2},
+            {'span': ('Variante della Roggia', 0.0, 0.5), 'side': 'R', 'verge': 12.0, 'pave': 4, 'grav': (0, 0), 'wall': 0},
+            {'span': ('Variante della Roggia', 0.5, 1.0), 'side': 'R', 'verge': 24.0, 'pave': 12, 'grav': (0, 0), 'wall': 0},
+            # Lesmo 1: approach, right-hander (gravel outside L), exit
+            {'span': ('Lesmo 1', 0.0, 0.45), 'side': 'LR', 'verge': 8.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+            {'span': ('Lesmo 1', 0.45, 0.85), 'side': 'L', 'verge': 30.0, 'pave': 0, 'grav': (1.5, 27.0), 'wall': 2},
+            {'span': ('Lesmo 1', 0.45, 0.85), 'side': 'R', 'verge': 10.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+            {'span': ('Lesmo 1', 0.85, 1.0), 'side': 'L', 'verge': 12.0, 'pave': 0, 'grav': (1.5, 9.0), 'wall': 0},
+            {'span': ('Lesmo 1', 0.85, 1.0), 'side': 'R', 'verge': 8.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+            # Lesmo 2: straight then right-hander with the biggest gravel on the lap
+            {'span': ('Lesmo 2', 0.0, 0.55), 'side': 'LR', 'verge': 8.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+            {'span': ('Lesmo 2', 0.55, 1.0), 'side': 'L', 'verge': 33.0, 'pave': 0, 'grav': (1.5, 31.0), 'wall': 2},
+            {'span': ('Lesmo 2', 0.55, 1.0), 'side': 'R', 'verge': 9.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+            # Serraglio: armco both sides, gravel carries on briefly, green wall at the Ascari braking zone (R)
+            {'span': ('Serraglio', 0.0, 0.05), 'side': 'L', 'verge': 25.0, 'pave': 0, 'grav': (1.5, 22.0), 'wall': 2},
+            {'span': ('Serraglio', 0.05, 0.92), 'side': 'L', 'verge': 7.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+            {'span': ('Serraglio', 0.92, 1.0), 'side': 'L', 'verge': 9.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+            {'span': ('Serraglio', 0.0, 0.88), 'side': 'R', 'verge': 6.5, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+            {'span': ('Serraglio', 0.88, 1.0), 'side': 'R', 'verge': 9.0, 'pave': 0, 'grav': (0, 0), 'wall': 2},
+            # Ascari: L-R-L; big gravel outside corner 1 (R), sand + green wall outside corner 2 (L), blue run-off + wall outside corner 3 (R)
+            {'span': ('Ascari', 0.0, 0.11), 'side': 'L', 'verge': 7.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+            {'span': ('Ascari', 0.11, 0.4), 'side': 'L', 'verge': 10.0, 'pave': 0, 'grav': (1.5, 8.0), 'wall': 2},
+            {'span': ('Ascari', 0.4, 1.0), 'side': 'L', 'verge': 7.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+            {'span': ('Ascari', 0.0, 0.12), 'side': 'R', 'verge': 45.0, 'pave': 0, 'grav': (1.5, 41.0), 'wall': 0},
+            {'span': ('Ascari', 0.12, 0.4), 'side': 'R', 'verge': 8.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+            {'span': ('Ascari', 0.4, 0.6), 'side': 'R', 'verge': 10.0, 'pave': 4, 'grav': (4.0, 8.0), 'wall': 2},
+            {'span': ('Ascari', 0.6, 1.0), 'side': 'R', 'verge': 7.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+            # Back straight: armco + grass, green paint + sand on the outside of the Parabolica braking zone (L)
+            {'span': ('Rettifilo Centro', 0.0, 0.84), 'side': 'L', 'verge': 6.5, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+            {'span': ('Rettifilo Centro', 0.84, 1.0), 'side': 'L', 'verge': 15.0, 'pave': 8, 'grav': (8.0, 13.0), 'wall': 0},
+            {'span': ('Rettifilo Centro', 0.0, 0.9), 'side': 'R', 'verge': 6.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+            {'span': ('Rettifilo Centro', 0.9, 1.0), 'side': 'R', 'verge': 8.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+            # Parabolica: right-hander (L outside: green paint + wide sand + green wall), exit (blue/white low wall), pit wall (R)
+            {'span': ('Parabolica', 0.0, 0.1), 'side': 'L', 'verge': 14.0, 'pave': 8, 'grav': (8.0, 13.0), 'wall': 0},
+            {'span': ('Parabolica', 0.1, 0.62), 'side': 'L', 'verge': 38.0, 'pave': 3, 'grav': (3.0, 34.0), 'wall': 2},
+            {'span': ('Parabolica', 0.62, 0.85), 'side': 'L', 'verge': 18.0, 'pave': 3, 'grav': (3.0, 14.0), 'wall': 1},
+            {'span': ('Parabolica', 0.85, 1.0), 'side': 'L', 'verge': 7.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+            {'span': ('Parabolica', 0.0, 0.8), 'side': 'R', 'verge': 8.0, 'pave': 0, 'grav': (0, 0), 'wall': 0},
+            {'span': ('Parabolica', 0.8, 1.0), 'side': 'R', 'verge': 2.5, 'pave': 0, 'grav': (0, 0), 'wall': 2},
+        ],
         'grade': (0.06, 0.06),             # flat park: the DEM's tree-canopy noise must not make hills
         'h_sigma': 50,                     # profile smoothing (samples of 2 m)
         'verge': (6.0, 4.0),               # wide gravel / asphalt run-off

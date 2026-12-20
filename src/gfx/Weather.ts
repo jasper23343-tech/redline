@@ -33,7 +33,7 @@ export const WEATHER: Record<Weather, WeatherLook> = {
   clear: { label: 'Clear', cloud: 0.34, sun: 1, overcast: 0, deck: 1, fog: 1, wet: 0, rain: 0, puddle: 0, lightning: 0, wind: 1, gloom: 1 },
   cloudy: { label: 'Cloudy', cloud: 0.62, sun: 0.82, overcast: 0.12, deck: 1, fog: 1.15, wet: 0, rain: 0, puddle: 0, lightning: 0, wind: 1, gloom: 1 },
   overcast: { label: 'Overcast', cloud: 0.95, sun: 0.12, overcast: 0.82, deck: 0.85, fog: 1.7, wet: 0, rain: 0, puddle: 0, lightning: 0, wind: 1, gloom: 1 },
-  rain: { label: 'Rain', cloud: 1, sun: 0, overcast: 0.94, deck: 0.55, fog: 3.2, wet: 1, rain: 0.62, puddle: 0.75, lightning: 0, wind: 1, gloom: 1 },
+  rain: { label: 'Rain', cloud: 0.79, sun: 0.54, overcast: 0.51, deck: 0.61, fog: 2.15, wet: 0.9, rain: 0.62, puddle: 0.75, lightning: 0, wind: 1, gloom: 1 },
   storm: { label: 'Thunderstorm', cloud: 1, sun: 0, overcast: 1, deck: 0.36, fog: 4.2, wet: 1, rain: 1, puddle: 1, lightning: 1, wind: 2.4, gloom: 0.6 },
   fog: { label: 'Fog', cloud: 0.9, sun: 0.22, overcast: 0.7, deck: 0.9, fog: 9, wet: 0.35, rain: 0, puddle: 0, lightning: 0, wind: 1, gloom: 1 },
 };
@@ -44,12 +44,12 @@ const COUNT = 11000;
 const BOX = 36;      // m: side of the rain volume round the camera
 const HEIGHT = 22;   // m
 const FALL = 9.5;    // m/s
-const LEN = 0.55;    // m: streak length
+
 
 const VERT = /* glsl */ `
 attribute vec3 aSeed;
 uniform vec3 uCam;
-uniform vec3 uWind;
+uniform vec3 uWind, uMotion;
 uniform float uTime;
 uniform float uCount;
 varying float vA;
@@ -64,7 +64,9 @@ void main() {
 	p.y += uCam.y;
 	// the top vertex trails along the fall direction: a streak, not a dot
 	float top = position.y;
-	p += top * vec3( uWind.x * 0.04, ${LEN.toFixed(2)}, uWind.z * 0.04 );
+	// Relative drop velocity over a short, varying shutter interval.
+	float shutter = mix(0.014, 0.044, fract(id * 127.29));
+	p += top * (vec3(-uWind.x, 9.5, -uWind.z) + uMotion) * shutter;
 	vA = step( id, uCount ) * ( 1.0 - top * 0.7 );
 	vec4 mv = modelViewMatrix * vec4( p, 1.0 );
 	// fade the closest drops (they would be huge) and the far edge of the box
@@ -78,13 +80,15 @@ uniform vec3 uColor;
 varying float vA;
 void main() {
 	if ( vA < 0.01 ) discard;
-	gl_FragColor = vec4( uColor, vA * 0.5 );
+	gl_FragColor = vec4( uColor, vA * 0.69 );
 }`;
 
 /** Falling rain round the camera: line streaks wrapped in a box that moves with it. One draw call. */
 export class RainFx {
   readonly mesh: THREE.LineSegments;
+  private readonly delta = new THREE.Vector3();
   private readonly uniforms = {
+    uMotion: { value: new THREE.Vector3() },
     uCam: { value: new THREE.Vector3() },
     uWind: { value: new THREE.Vector3(1.2, 0, 0.6) },
     uTime: { value: 0 },
@@ -128,7 +132,12 @@ export class RainFx {
   update(dt: number, camera: THREE.Camera) {
     if (!this.mesh.visible) return;
     this.uniforms.uTime.value += dt;
-    camera.getWorldPosition(this.uniforms.uCam.value);
+    const u = this.uniforms;
+    camera.getWorldPosition(this.delta).sub(u.uCam.value);
+    if (dt > 0 && this.delta.lengthSq() < 10000 * dt * dt) {
+      u.uMotion.value.lerp(this.delta.multiplyScalar(1 / dt), 1 - Math.exp(-12 * dt));
+    } else u.uMotion.value.setScalar(0);
+    camera.getWorldPosition(u.uCam.value);
   }
 }
 

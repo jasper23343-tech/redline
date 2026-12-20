@@ -55,6 +55,31 @@ export function installAtmosphere() {
   installed = true;
   const chunks = THREE.ShaderChunk as unknown as Record<string, string>;
 
+  // Headlights are wide sources. Soften inverse-square falloff inside
+  // eight metres, preserving the beam's reach without a near-field hotspot.
+  chunks.lights_pars_begin = chunks.lights_pars_begin.replace(
+    'getDistanceAttenuation( lightDistance, spotLight.distance, spotLight.decay )',
+    'getDistanceAttenuation( sqrt(lightDistance * lightDistance + 64.0), spotLight.distance, spotLight.decay )'
+  );
+  // Bound local-light glints before temporal accumulation and bloom. The
+  // sun and environment are evaluated separately and keep their HDR range.
+  const sun = '#if ( NUM_SUN_LIGHTS > 0 ) && defined( RE_Direct )';
+  chunks.lights_fragment_begin = chunks.lights_fragment_begin.replace(sun, /* glsl */ `
+#if ( NUM_POINT_LIGHTS > 0 || NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )
+  reflectedLight.directSpecular = rlSoftPeak(reflectedLight.directSpecular, 1.25);
+  reflectedLight.directDiffuse = rlSoftPeak(reflectedLight.directDiffuse, 1.55);
+  #ifdef USE_CLEARCOAT
+    clearcoatSpecularDirect = rlSoftPeak(clearcoatSpecularDirect, 1.25);
+  #endif
+#endif
+` + sun);
+  chunks.lights_pars_begin += /* glsl */ `
+vec3 rlSoftPeak(vec3 rgb, float ceiling) {
+  float peak = max(rgb.r, max(rgb.g, rgb.b));
+  return rgb * (ceiling / (ceiling + peak));
+}
+`;
+
   chunks.fog_pars_vertex = /* glsl */ `
 #ifdef USE_FOG
 	varying float vFogDepth;

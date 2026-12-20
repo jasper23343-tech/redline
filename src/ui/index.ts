@@ -17,6 +17,13 @@ export function fmtTime(t: number | null, digits = 3): string {
 const fmtDelta = (d: number) => (d < 0 ? '−' : '+') + Math.abs(d).toFixed(2);
 const hint = (k: string, l: string) => `<span><kbd>${k}</kbd>${l}</span>`;
 
+/** a timing tower row as Race.board() gives it; the team fields come with race teams (game/Teams.ts) */
+interface TowerRow {
+  name: string; you: boolean; compound: string; penalty: number; color: string; gap: string;
+  /** team code, the player's team-mate, retired */
+  logo?: string; teamName?: string; short?: string; mate?: boolean; dnf?: boolean;
+}
+
 const ARC = { cx: 85, cy: 88, r: 70, a0: 135, a1: 405 };
 function arcPt(a: number, r = ARC.r): [number, number] {
   const rad = (a * Math.PI) / 180;
@@ -36,7 +43,6 @@ export class UI {
   private loading: HTMLElement; private hud: HTMLElement; private toasts: HTMLElement;
 
   private loadFrac = 0; private oDraw: SVGPathElement | null = null; private oDot: SVGGElement | null = null;
-  private oPts: [number, number][] = [];
 
   private h: Record<string, HTMLElement> = {};
   private hudVisible = false;
@@ -46,16 +52,33 @@ export class UI {
   private txt = new Map<string, string>();
   private cls = new Map<string, string>();
   private sp: [number, number] = [6500, 11900];
+  private pitLine: number[] = [];
+  private pitBox = [0,0];
   private mapPts: Float32Array = new Float32Array(0);
   private mapCtx: CanvasRenderingContext2D | null = null; private mapSize = 0; private mapDpr = 1;
   private lights: HTMLElement[] = [];
 
   constructor(o: { root: HTMLElement; settings: Settings }) {
     this.root = o.root; this.settings = { ...o.settings };
+    const venue = selectedCircuit();
+    const [course, title] = {
+      nordschleife: ['Nürburgring', 'Nordschleife'],
+      spa: ['Circuit de Spa', 'Francorchamps'],
+      monza: ['Autodromo Nazionale', 'Monza'],
+    }[venue.id];
     this.el = document.createElement('div');
     this.el.className = 'rl';
     this.el.innerHTML = `
       <div class="rl-hud" aria-hidden="true">
+        <div class="foot-hints plate rl-hints">${hint('WASD', 'Walk')}${hint('Shift', 'Jog')}${hint('Click', 'Mouse look')}${hint('Esc', 'Release')}${hint('C', 'Camera')}${hint('F', 'Get in')}</div>
+        <div class="hud-race plate" data-k="race" hidden>
+          <div><strong data-k="pos"></strong><span data-k="rlap"></span></div>
+          <div class="num"><span data-k="rclock"></span><span data-k="interval"></span></div>
+          <div class="tyres"><span data-k="tyreText">Tyres</span><b data-k="tyres"><i></i><i></i><i></i><i></i></b></div>
+        </div>
+        <aside class="race-tower plate" data-k="tower" hidden></aside>
+        <aside class="race-radio plate" data-k="radio" hidden><b data-k="flag"></b><span data-k="advice"></span></aside>
+        <div class="start-lights plate" data-k="startLights" hidden><i></i><i></i><i></i><i></i><i></i><b>GO</b></div>
         <div class="hud-loc plate"><div class="reg" data-k="reg">Nordschleife</div>
           <div class="row">${icon('pin')}<div class="name" data-k="sec">&nbsp;</div><div class="km num" data-k="km">km 0.0</div></div></div>
         <div class="hud-time plate" data-k="time">
@@ -65,7 +88,7 @@ export class UI {
             <div class="lb num"><b>LAST</b><span data-k="last">--:--.---</span><b>BEST</b><span class="pb" data-k="best">--:--.---</span></div></div>
           <div class="sec" data-k="secs">${[1, 2, 3].map((n) => `<div><i></i><span class="num">S${n}<em></em></span></div>`).join('')}</div>
         </div>
-        <div class="hud-map plate"><canvas data-k="map"></canvas></div>
+        <div class="pit-hint plate" data-k="pitHint" hidden></div><div class="hud-map plate"><canvas data-k="map"></canvas></div>
         <div class="hud-speed">
           <svg class="arc" viewBox="0 0 170 152"><path class="a-bg" d="${arcPath()}" pathLength="1000"/><path class="a-red" data-k="red" d="${arcPath()}" pathLength="1000"/>
             <path class="a-val" data-k="arc" d="${arcPath()}" pathLength="1000" stroke-dasharray="0 1000"/><g data-k="ticks"></g></svg>
@@ -92,9 +115,15 @@ export class UI {
       <div class="hud-toasts" data-k="toasts"></div>
       <div class="rl-loading" data-k="loading">
         <div class="wm">${wordmark()}</div>
-        <div class="chip">${selectedCircuit().trackName}<em>·</em>${selectedCircuit().km.toFixed(1)} km<em>·</em>${selectedCircuit().corners} corners</div>
+        <div class="location"><i class="${venue.id}"></i>${venue.place}</div>
+        <div class="brief">
+          <div class="series" data-k="stage">GT3 &nbsp; / &nbsp; Circuit guide</div>
+          <div class="course">${course}</div><strong>${title}</strong>
+          <div class="metrics"><span><b>${venue.km.toFixed(1)}</b> km</span><span><b>${venue.corners}</b> corners</span></div>
+          <div data-k="gridInfo" class="grid-info"></div>
+        </div>
         <div class="outline"><svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid meet" data-k="outline"></svg></div>
-        <div class="hints rl-hints">${hint('W', 'Drive')}${hint('A D', 'Steer')}${hint('S', 'Brake')}${hint('C', 'Camera')}${hint('L', 'Lights')}${hint('Esc', 'Menu')}</div>
+        <div class="hints rl-hints">${hint('W', 'Drive')}${hint('A D', 'Steer')}${hint('S', 'Brake')}${hint('C', 'Camera')}${hint('L', 'Lights')}${hint('F', 'Get out / in')}${hint('Esc', 'Menu')}</div>
         <div class="prog"><div class="row"><span class="lbl" data-k="lbl">Preparing the road</span><span class="pct num" data-k="pct">0%</span></div><div class="bar"><i data-k="bar"></i></div></div>
       </div>`;
     this.root.appendChild(this.el);
@@ -121,6 +150,16 @@ export class UI {
     const pts: number[] = [];
     for (let i = 0; i < track.n; i += stride) pts.push(track.x[i], track.z[i]);
     this.mapPts = new Float32Array(pts);
+    this.pitLine = [];
+    const pit = track.pit;
+    if (pit) {
+      for (let s=pit.s0; s<=pit.s3; s+=3) {
+        const p=track.worldPoint(s,pit.side*(track.halfWidth(s)+.62*track.apron(s,pit.side)));
+        this.pitLine.push(p.x,p.z);
+      }
+      const box = track.worldPoint(pit.box,pit.side*(track.halfWidth(pit.box)+pit.width-2.2));
+      this.pitBox=[box.x,box.z];
+    }
     const st = Math.max(1, Math.round(40 / track.step));
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
     for (let i = 0; i < track.n; i++) {
@@ -129,30 +168,34 @@ export class UI {
     }
     const k = Math.min(540 / (maxX - minX), 340 / (maxZ - minZ));
     const ox = 300 - ((minX + maxX) / 2) * k, oz = 200 - ((minZ + maxZ) / 2) * k;
-    this.oPts = [];
     let d = '';
     for (let i = 0; i < track.n; i += st) {
       const px = track.x[i] * k + ox, pz = track.z[i] * k + oz;
-      this.oPts.push([px, pz]);
       d += (d ? 'L' : 'M') + px.toFixed(1) + ' ' + pz.toFixed(1);
     }
     d += 'Z';
     const svg = this.h.outline;
     svg.innerHTML = `<path class="o-base" d="${d}"/><path class="o-draw" d="${d}" pathLength="1000" stroke-dasharray="1000" stroke-dashoffset="1000" style="transition:stroke-dashoffset .4s linear"/>
-      <g class="o-dotg" style="transition:transform .4s linear"><circle class="o-halo" r="9"/><circle class="o-dot" r="3.5"/></g>`;
+      <g class="o-dotg" style="offset-path:path('${d}');offset-anchor:0px 0px;transition:offset-distance .4s linear"><circle class="o-halo"  r="9"/><circle class="o-dot" r="3.5"/></g>`;
     this.oDraw = svg.querySelector('.o-draw'); this.oDot = svg.querySelector('.o-dotg');
     this.applyOutline();
   }
 
   private applyOutline(): void {
-    if (!this.oDraw || !this.oDot || !this.oPts.length) return;
+    if (!this.oDraw || !this.oDot) return;
     this.oDraw.setAttribute('stroke-dashoffset', String(1000 * (1 - this.loadFrac)));
-    const p = this.oPts[Math.min(this.oPts.length - 1, Math.floor(this.loadFrac * (this.oPts.length - 1)))];
-    this.oDot.style.transform = `translate(${p[0]}px,${p[1]}px)`;
+    this.oDot.style.offsetDistance = (this.loadFrac * 100) + '%';
+  }
+
+  private fadeTimer = 0;
+  gridBrief(car: string, details: string) {
+    this.h.stage.textContent = car;
+    this.h.gridInfo.textContent = details;
   }
 
   setLoading(label: string, frac: number): void {
     this.loadFrac = Math.max(0, Math.min(1, frac));
+    clearTimeout(this.fadeTimer);
     this.loading.classList.remove('out');
     this.h.lbl.textContent = label;
     this.h.pct.textContent = Math.round(this.loadFrac * 100) + '%';
@@ -161,7 +204,7 @@ export class UI {
   }
   hideLoading(): void {
     this.setLoading(this.h.lbl.textContent || '', 1);
-    window.setTimeout(() => this.loading.classList.add('out'), 250);
+    this.fadeTimer = window.setTimeout(() => this.loading.classList.add('out'), 250);
   }
 
   /** shows the panels a mode needs: lap plate for timed modes, drift or endurance panel */
@@ -173,6 +216,99 @@ export class UI {
     this.h.endu.hidden = !s?.endurance;
     this.txt.clear();
     if (s) this.setText('mname', s.mode.title + (s.drift ? (s.variant === 'attack' ? ' · Score attack' : ' · Freerun') : ''));
+  }
+
+  private race: import('../game/Race').Race | null = null;
+  /** the player's car in the race (tyre widget) */
+  private raceCar: import('../car/Vehicle').Vehicle | null = null;
+  setRace(race: import('../game/Race').Race | null) {
+    this.race = race;
+    this.raceCar = race?.racers.find(r => !r.ai)?.vehicle ?? null;
+    this.h.race.hidden = !race;
+    this.h.tower.hidden = !race;
+    this.h.radio.hidden = true;
+    this.h.tower.replaceChildren();
+    if (race) {
+      const head = document.createElement('header');
+      head.innerHTML = '<b>LIVE</b> Race order <span>Gap</span>';
+      this.h.tower.append(head);
+      for (const row of race.board()) {
+        const item = document.createElement('div');
+        item.innerHTML = '<b></b><u></u><span></span><small></small><i></i><em></em>';
+        this.h.tower.append(item);
+      }
+      this.h.tower.append(document.createElement('footer'));
+    }
+    this.h.startLights.hidden = !race;
+    this.updateRace();
+  }
+
+  /** the player's four tyres (Vehicle.tyreHealth: FL, FR, RL, RR; 0 = blown) */
+  private updateTyres() {
+    const hp = this.raceCar?.tyreHealth;
+    if (!hp) return;
+    const cells = this.h.tyres.children;
+    let blown = 0;
+    for (let k = 0; k < 4; k++) {
+      const h = hp[k];
+      if (h <= 0) blown++;
+      const state = h <= 0 ? 'blown' : h < 0.35 ? 'bad' : h < 0.7 ? 'worn' : 'ok';
+      const c = cells[k] as HTMLElement;
+      if (c.dataset.state !== state) c.dataset.state = state;
+    }
+    this.setText('tyreText', blown ? (blown > 1 ? blown + ' punctures' : 'Puncture') : 'Tyres');
+    this.h.tyreText.classList.toggle('alert', blown > 0);
+  }
+
+  updateRace() {
+    if (!this.race) return;
+    const v = this.race.view;
+    const d = this.race.director, tower = this.h.tower;
+    const write = (el: Element, s: string) => { if (el.textContent !== s) el.textContent = s; };
+    const rows: TowerRow[] = this.race.board();
+    rows.forEach((r, i) => {
+      const el = tower.children[i+1] as HTMLElement;
+      if (el.dataset.driver !== r.name) {
+        el.dataset.driver = r.name;
+        el.style.setProperty('--team', r.color);
+        const mark = el.children[1] as HTMLElement;
+        mark.style.backgroundImage = r.logo ? 'url("'+r.logo+'")' : '';
+        mark.style.backgroundColor = r.logo && /\/(bentley|ferrari)\.png$/.test(r.logo) ? '#153832' : '';
+        mark.title = r.teamName ?? 'Privateer';
+        mark.classList.toggle('team-logo',!!r.logo);
+      }
+      el.classList.toggle('player', r.you);
+      el.classList.toggle('mate', !!r.mate);
+      el.classList.toggle('dnf', !!r.dnf);
+      write(el.children[0], String(i + 1));
+      write(el.children[1], r.logo ? '' : r.short ?? '');
+      write(el.children[2], r.name);
+      write(el.children[3], r.dnf ? '' : r.penalty ? '+' + r.penalty + 's' : '');
+      write(el.children[4], r.compound[0].toUpperCase());
+      el.children[4].className = r.compound;
+      write(el.children[5], r.gap);
+    });
+    this.updateTyres();
+    write(tower.lastElementChild!, d.compound + ' · ' + Math.round((1 - d.wear) * 100) + '% left' + (d.penalty ? '  +' + d.penalty + 's' : ''));
+    tower.lastElementChild!.setAttribute('data-status', this.race.tow > .15 ? 'TOW ' + Math.round(this.race.tow*100)+'%' : d.due ? 'STOP DUE' : d.stops + ' STOP' + (d.stops===1 ? '' : 'S'));
+    const pending = this.race.classifiedIn;
+    const flag = pending ? 'Finish' : d.flag;
+    const msg = pending ? (d.due ? 'Missed stop · ' : 'Time penalty · ') + pending.toFixed(1) + 's remaining' : d.message;
+    this.h.radio.hidden = !flag && !msg;
+    this.h.radio.dataset.flag = flag;
+    this.setText('flag', flag || (d.service ? 'Pit crew' : 'Engineer'));
+    this.setText('advice', msg);
+    this.setText('pos', 'P' + v.position + ' / ' + v.total);
+    this.setText('rlap', 'Lap ' + v.lap + ' / ' + v.laps);
+    this.setText('rclock', fmtTime(v.clock, 1));
+    const gap = v.position === 1 ? v.behind : v.ahead;
+    this.setText('interval', !this.race.green ? 'Grid' : gap === null ? '' : (v.position === 1 ? 'Lead ' : 'Ahead ') + gap.toFixed(1) + 's');
+    const lights = this.h.startLights;
+    lights.hidden = v.clock > 1;
+    if (!lights.hidden) {
+      lights.classList.toggle('go', this.race.green);
+      for (let i = 0; i < 5; i++) lights.children[i].classList.toggle('lit', i < v.lights);
+    }
   }
 
   updateSession(s: Session): void {
@@ -202,6 +338,7 @@ export class UI {
 
   setHudVisible(v: boolean): void { this.hudVisible = v; this.hud.classList.toggle('on', v); }
   toggleHud(): void { this.setHudVisible(!this.hudVisible); }
+  setOnFoot(v: boolean): void { this.hud.classList.toggle('on-foot', v); }
 
   toast(msg: string): void {
     const t = document.createElement('div');
@@ -328,6 +465,31 @@ export class UI {
       const tr = this.track, sx = tr.x[0], sz = tr.z[0], nx = -tr.tz[0], nz = tr.tx[0], hh = 9 / k;
       ctx.beginPath(); ctx.moveTo(sx - nx * hh, sz - nz * hh); ctx.lineTo(sx + nx * hh, sz + nz * hh);
       ctx.strokeStyle = '#ff4a1c'; ctx.lineWidth = 3 / k; ctx.lineCap = 'butt'; ctx.stroke();
+    }
+    const pit = this.track?.pit;
+    if (pit && this.track) {
+      const tr = this.track, entry = tr.wrap(pit.s0-t.s);
+      const inLane = tr.pitU(t.s)>=0 && t.t*pit.side > tr.halfWidth(t.s);
+      const box = tr.wrap(pit.box-t.s+tr.length*.5)-tr.length*.5;
+      this.h.pitHint.hidden = !inLane && (entry>500 || t.s>tr.length-130 && t.speed<2 && !this.race?.view.clock);
+      const aligned = t.t * pit.side - tr.halfWidth(t.s) > pit.width - 4.3;
+      const park = aligned ? 'BOX · STOP' : pit.side > 0 ? 'BOX →' : '← BOX';
+      if (!this.h.pitHint.hidden) this.setText('pitHint', inLane
+        ? (box <= -3.6 ? 'PIT EXIT' : box < 3.6 ? park : 'BOX  '+Math.round(box)+' m')
+        : (pit.side>0?'PIT RIGHT':'PIT LEFT')+'  ·  '+Math.round(entry)+' m');
+      ctx.beginPath();
+      for (let i=0;i<this.pitLine.length;i+=2) ctx.lineTo(this.pitLine[i],this.pitLine[i+1]);
+      ctx.strokeStyle='#ffcb45';ctx.lineWidth=2/k;ctx.stroke();
+      ctx.save(); ctx.translate(this.pitBox[0],this.pitBox[1]);ctx.rotate(-th);ctx.scale(1/k,1/k);
+      ctx.fillStyle='#c6f135';ctx.fillRect(-6,-7,12,14);
+      ctx.fillStyle='#10151a';ctx.font='bold 11px Arial';ctx.textAlign='center';ctx.fillText('P',0,4);
+      ctx.restore();
+    }
+    if (this.race) for (const d of this.race.drivers) {
+      const pos = d.vehicle.telemetry.position;
+      ctx.beginPath(); ctx.arc(pos.x, pos.z, 3.5 / k, 0, Math.PI * 2);
+      ctx.fillStyle = '#b6fb49'; ctx.strokeStyle = '#12161c'; ctx.lineWidth = 1.4 / k;
+      ctx.fill(); ctx.stroke();
     }
     ctx.restore();
     ctx.save(); ctx.translate(R, R);

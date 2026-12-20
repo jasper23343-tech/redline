@@ -1,0 +1,539 @@
+diff --git a/src/game/AI.ts b/src/game/AI.ts
+index a80de4f..945f7b6 100644
+--- a/src/game/AI.ts
++++ b/src/game/AI.ts
+@@ -1,7 +1,9 @@
++import * as THREE from 'three';
+ import type { DriverInput } from '../core/types';
+ import type { TrackData } from '../world/TrackData';
+ import type { Car } from '../car/cars';
+ import { Vehicle } from '../car/Vehicle';
++import type { Entry } from './Teams';
+ import { makeBot, speedProfile, type Bot, type BotControl } from '../car/Bot';
+ 
+ /**
+@@ -23,6 +25,8 @@ export interface Racer {
+   car: Car;
+   vehicle: Vehicle;
+   ai: AiDriver | null;
++  /** team, number and livery (game/Teams.ts); unset outside a team race */
++  entry?: Entry;
+ }
+ 
+ export const HOLD: DriverInput = { throttle: 0, brake: 1, steer: 0, shiftUp: false, shiftDown: false, lookBack: false, lookLeft: false, lookRight: false };
+@@ -36,6 +40,12 @@ export class AiDriver {
+   /** the brake input of the last step (brake lights) */
+   brake = 0;
+   stuck = 0;
++  /** team, number and livery of this car (the body's paint); null: the car's own */
++  entry: Entry | null = null;
++  /** retired (a blown tyre): seconds stopped since, -1 while racing */
++  retired = -1;
++  /** retired and gone: not driven, not drawn, no contact */
++  out = false;
+   private bot!: Bot;
+   private profile!: Float64Array;
+ 
+@@ -153,6 +163,16 @@ const CIRCLE_OFF = 1.28;
+ const RESTITUTION = 0.15;
+ /** share of the contact impulse's yaw moment applied (the circles' contact points are rough) */
+ const YAW_SHARE = 0.5;
++/** closing speed (m/s) from which car-to-car contact can damage a tyre (the steward's heavy impact) */
++const TYRE_HIT = 5;
++
++const _hit = new THREE.Vector3();
++const _inv = new THREE.Quaternion();
++/** a hit at world (x, z) on `v`, in car space (x right, -z forward, origin under the car) */
++function hitTyre(v: Vehicle, x: number, z: number, speed: number) {
++  _hit.set(x - v.pos.x, 0, z - v.pos.z).applyQuaternion(_inv.copy(v.quat).invert());
++  v.hitTyre({ x: _hit.x + v.cg.x, z: _hit.z + v.cg.z }, speed);
++}
+ 
+ /**
+  * Car-to-car contact, once a frame: each car is two circles on the ground plane; overlapping pairs are
+@@ -206,6 +226,8 @@ export function collide(racers: Racer[], out: Float32Array, fault?: Float32Array
+       a.angVel.y += YAW_SHARE * (raz * -nx * jn - rax * -nz * jn) * a.invI.y;
+       b.angVel.y += YAW_SHARE * (rbz * nx * jn - rbx * nz * jn) * b.invI.y;
+       out[i] = Math.max(out[i], -vn); out[j] = Math.max(out[j], -vn);
++      // hard contact can blow the tyre nearest the touch on either car (Vehicle decides how much)
++      if (-vn >= TYRE_HIT) { hitTyre(a, cx, cz, -vn); hitTyre(b, cx, cz, -vn); }
+     }
+   }
+   return playerImpact;
+diff --git a/src/game/AiCars.ts b/src/game/AiCars.ts
+index b257e00..606e985 100644
+--- a/src/game/AiCars.ts
++++ b/src/game/AiCars.ts
+@@ -2,28 +2,40 @@ import * as THREE from 'three';
+ import type { WorldContext } from '../core/types';
+ import type { CarId } from '../car/cars';
+ import { CarModel } from '../car/Model';
++import { LIVERIES, DEFAULT_LIVERY } from '../car/livery';
+ import { lightState } from '../gfx/state';
+ import type { AiDriver } from './AI';
+ 
+ /**
+- * The AI cars' bodies: each car's exterior model (loaded once per car and kept), posed from its driver's
+- * Vehicle every frame, with a contact shadow. No cockpit, no camera rig, no tyre effects and no lights:
+- * a light added or removed changes every lit material's program, so their lamps are emissive only.
++ * The AI cars' bodies: exterior models posed from their drivers' Vehicles every frame, with a contact
++ * shadow. A body is kept for reuse: a race with two cars of one model (a team) has two bodies of it, each in
++ * its driver's team livery (repainted when a kept body changes hands). No cockpit, no camera rig, no tyre
++ * effects and no lights: a light added or removed changes every lit material's program, so their lamps are
++ * emissive only. A retired car that has been taken away (AiDriver.out) is not drawn.
+  */
+ 
+ interface Body {
+   model: CarModel;
+   object: THREE.Group;
+   driver: AiDriver | null;
++  car: CarId;
++  /** the LIVERIES key it wears */
++  look: string;
+ }
+ 
++/** the livery and body colour a driver's car wears: its team's, else the car's own */
++const lookOf = (d: AiDriver) => d.entry?.livery ?? d.car.model.livery ?? DEFAULT_LIVERY;
++const paintOf = (d: AiDriver) => d.entry?.paint ?? d.car.model.paint;
++
+ const _pos = new THREE.Vector3();
+ const _quat = new THREE.Quaternion();
+ const _cg = new THREE.Vector3();
+ 
+ export class AiCars {
+   readonly group = new THREE.Group();
+-  private readonly bodies = new Map<CarId, Body>();
++  private readonly bodies: Body[] = [];
++  /** the body each driver of the last load() drives */
++  private readonly assigned = new Map<AiDriver, Body>();
+   private readonly shadows = new Map<string, Promise<THREE.Texture | null>>();
+ 
+   constructor(private readonly ctx: WorldContext) {
+@@ -32,44 +44,64 @@ export class AiCars {
+     ctx.scene.add(this.group);
+   }
+ 
+-  /** loads the models the drivers need (once per car) and compiles their programs before they show */
++  /**
++   * A body for each driver: a kept one of its car already in its livery, else a kept one of its car
++   * repainted, else a new one (loaded in its livery, programs compiled before it shows).
++   */
+   async load(drivers: AiDriver[]): Promise<void> {
+     const base = import.meta.env.BASE_URL;
+     const fresh: THREE.Object3D[] = [];
+-    await Promise.all(drivers.map(async (d) => {
+-      if (this.bodies.has(d.car.id)) return;
+-      const model = new CarModel(d.car.model);
++    const free = new Set(this.bodies);
++    this.assigned.clear();
++    const take = (d: AiDriver, b: Body) => { this.assigned.set(d, b); free.delete(b); };
++    for (const d of drivers) {
++      const b = [...free].find(b => b.car === d.car.id && b.look === lookOf(d));
++      if (b) take(d, b);
++    }
++    for (const d of drivers) {
++      if (this.assigned.has(d)) continue;
++      const b = [...free].find(b => b.car === d.car.id);
++      if (!b) continue;
++      take(d, b);
++      b.look = lookOf(d);
++      b.model.repaint(paintOf(d), LIVERIES[b.look] ?? LIVERIES[DEFAULT_LIVERY]);
++    }
++    await Promise.all(drivers.filter(d => !this.assigned.has(d)).map(async (d) => {
++      const look = lookOf(d);
++      const model = new CarModel({ ...d.car.model, paint: paintOf(d), livery: look });
++      const body: Body = { model, object: new THREE.Group(), driver: null, car: d.car.id, look };
++      this.assigned.set(d, body);
+       await model.load(base, this.ctx.settings.shadows);
+-      const object = new THREE.Group();
++      const object = body.object;
+       object.name = 'ai-' + d.car.id;
+       object.matrixAutoUpdate = false;
+       object.add(model.root);
+       const shadow = await this.shadow(d.car.model.aoUrl, d.car.model.aoSize);
+       if (shadow) object.add(shadow);
+-      this.bodies.set(d.car.id, { model, object, driver: null });
++      this.bodies.push(body);
+       this.group.add(object);
+       fresh.push(object);
+     }));
+     if (fresh.length) {
+       const was = this.group.visible;
+       this.group.visible = true;
+-      for (const b of this.bodies.values()) b.object.visible = fresh.includes(b.object);
++      for (const b of this.bodies) b.object.visible = fresh.includes(b.object);
+       await this.ctx.renderer.compileAsync(this.group, this.ctx.camera, this.ctx.scene);
+       this.group.visible = was;
+     }
+     // the physics wheelbase comes from the model's wheel nodes, as for the player's car
+     for (const d of drivers) {
+-      const m = this.bodies.get(d.car.id)!.model;
++      const m = this.assigned.get(d)!.model;
+       if (m.wheelPos.length === 4) d.vehicle.layout(m.wheelPos);
+     }
+   }
+ 
+   /** shows a body for each driver (and hides the rest) */
+   show(drivers: AiDriver[]) {
+-    for (const b of this.bodies.values()) { b.driver = null; b.object.visible = false; }
++    for (const b of this.bodies) { b.driver = null; b.object.visible = false; }
+     for (const d of drivers) {
+-      const b = this.bodies.get(d.car.id);
+-      if (b) { b.driver = d; b.object.visible = true; }
++      const b = this.assigned.get(d);
++      if (b) { b.driver = d; b.object.visible = !d.out; }
+     }
+     this.group.visible = drivers.length > 0;
+     this.update(0);
+@@ -80,9 +112,10 @@ export class AiCars {
+   /** interpolated pose, wheels, brake and tail lamps */
+   update(dt: number) {
+     if (!this.group.visible) return;
+-    for (const b of this.bodies.values()) {
++    for (const b of this.bodies) {
+       const d = b.driver;
+       if (!d) continue;
++      if (d.out) { b.object.visible = false; continue; }
+       const v = d.vehicle, a = v.alpha;
+       _pos.copy(v.prev.pos).lerp(v.pos, a);
+       _quat.copy(v.prev.quat).slerp(v.quat, a);
+diff --git a/src/game/Race.ts b/src/game/Race.ts
+index 4ed91af..cf2c2f5 100644
+--- a/src/game/Race.ts
++++ b/src/game/Race.ts
+@@ -4,8 +4,9 @@ import * as THREE from 'three';
+ import type { DriverInput } from '../core/types';
+ import type { TrackData } from '../world/TrackData';
+ import type { Vehicle } from '../car/Vehicle';
+-import { CARS, type Car } from '../car/cars';
++import type { Car } from '../car/cars';
+ import { AiDriver, HOLD, collide, racecraft, type Racer } from './AI';
++import { buildField } from './Teams';
+ 
+ /**
+  * A race against AI opponents: a staggered grid behind the start line, a five-light start, N laps from the
+@@ -41,6 +42,13 @@ export interface Standing {
+   time: number;
+   gap: string;
+   best: number | null;
++  /** team name ('' for a privateer), its three-letter code and colour, the car's number */
++  team: string;
++  short: string;
++  color: string;
++  number: string;
++  /** retired (a blown tyre) */
++  dnf: boolean;
+ }
+ 
+ export interface RaceOptions {
+@@ -52,13 +60,18 @@ export interface RaceOptions {
+   rivals?: number;
+   /** grid slot the player starts in (0 = pole) */
+   playerSlot?: number;
+-  /** 0..1 scale on the grip the AI drives to; each driver varies a little around it */
++  /** 0..1 scale on the grip the AI drives to; each team's pace varies it (game/Teams.ts) */
+   skill?: number;
++  /** the player's team (a team running the player's car) or 'privateer' (game/Teams.ts) */
++  team?: string;
++  /** crash damage (blown tyres) for every car; default on */
++  damage?: boolean;
+ }
+ 
+-const DRIVERS = ['L. Moretti', 'J. Okafor', 'A. Lindqvist', 'K. Sato', 'M. Duarte', 'E. Brandt', 'R. Varga'];
+-/** each driver's skill, as a factor on the race's: a spread so the field strings out */
+-const SPREAD = [1.0, 0.985, 0.995, 0.975, 0.99, 0.98, 0.97];
++/** most AI cars on the grid */
++const MAX_RIVALS = 7;
++/** seconds a retired car sits stopped off the road before it is taken away (3 when it stopped on the road) */
++const RETIRE_GONE = 8;
+ 
+ /** the grid's front slot is this far before the line (the player's practice start) */
+ export const GRID_FRONT = 60;
+@@ -106,9 +119,12 @@ export class Race {
+       const split = a === undefined || b === undefined ? null : a+(b-a)*(marker-lower);
+       const interval = this.view.clock < 6 ? '+' + Math.round(gap) + 'm'
+         : '+' + (split === null ? gap/Math.max(10,r.vehicle.telemetry.speed) : Math.max(0,this.view.clock-split)).toFixed(2);
++      const dnf = this.dnf(i), team = this.player.entry?.team;
+       return { name: r.name, you: i === this.slot, compound: crew.compound, penalty: time !== null ? crew.totalPenalty : crew.penalty,
+-        color: '#' + r.car.model.paint.toString(16).padStart(6,'0'),
+-        gap: time !== null ? 'FIN' : crew.service ? crew.service.toFixed(1)+'s' : pit || r.vehicle.telemetry.pitLimiter ? 'PIT' : !rank ? 'Leader' : gap >= this.track.length ? '+' + Math.floor(gap / this.track.length) + 'L' : interval };
++        color: r.entry?.color ?? '#' + r.car.model.paint.toString(16).padStart(6,'0'),
++        short: r.entry?.short ?? '', number: r.entry?.number ?? '', dnf,
++        mate: !!team && r.entry?.team === team && i !== this.slot,
++        gap: dnf ? 'DNF' : time !== null ? 'FIN' : crew.service ? crew.service.toFixed(1)+'s' : pit || r.vehicle.telemetry.pitLimiter ? 'PIT' : !rank ? 'Leader' : gap >= this.track.length ? '+' + Math.floor(gap / this.track.length) + 'L' : interval };
+     });
+   }
+ 
+@@ -125,6 +141,9 @@ export class Race {
+   private readonly best: (number | null)[];
+   private readonly lapStart: Float64Array;
+   private readonly contact: Float32Array;
++  private readonly hits: Float32Array;
++  /** the side (+1 right) a retiring car pulls off to */
++  private readonly pullSide: Float32Array;
+   private readonly slot: number;
+   private phaseT = 0;
+   private hold: number;
+@@ -134,16 +153,16 @@ export class Race {
+     this.track = track;
+     this.director = new RaceDirector(player.vehicle, o);
+     this.laps = o.laps;
+-    const pool = CARS.filter(c => c.id !== player.car.id);
+-    for (let i=pool.length-1; i>0; i--) {
+-      const j = Math.floor(Math.random()*(i+1));
+-      [pool[i],pool[j]] = [pool[j],pool[i]];
+-    }
+-    const rivals = pool.slice(0, Math.min(DRIVERS.length, o.rivals ?? 5));
++    // the circuit's entry list: the player's team-mate, then whole teams, in grid order
++    const field = buildField(track.name, player.car, o.team, Math.min(MAX_RIVALS, o.rivals ?? 5));
+     const skill = o.skill ?? 0.95;
+-    this.drivers = rivals.map((c, i) => new AiDriver(c, track, skill * SPREAD[i % SPREAD.length]));
+-    this.player = { name: 'You', car: player.car, vehicle: player.vehicle, ai: null };
+-    const ais: Racer[] = this.drivers.map((d, i) => ({ name: DRIVERS[i % DRIVERS.length], car: d.car, vehicle: d.vehicle, ai: d }));
++    this.drivers = field.rivals.map((e) => {
++      const d = new AiDriver(e.car, track, Math.min(1, skill * e.pace));
++      d.entry = e;
++      return d;
++    });
++    this.player = { name: 'You', car: player.car, vehicle: player.vehicle, ai: null, entry: field.player };
++    const ais: Racer[] = this.drivers.map((d) => ({ name: d.entry!.driver, car: d.car, vehicle: d.vehicle, ai: d, entry: d.entry! }));
+     this.slot = Math.min(o.playerSlot ?? 3, ais.length);
+     // racers in grid order
+     this.racers = [...ais.slice(0, this.slot), this.player, ...ais.slice(this.slot)];
+@@ -158,6 +177,9 @@ export class Race {
+     this.progress = new Float64Array(n); this.lastS = new Float64Array(n); this.lapStart = new Float64Array(n);
+     this.finish = new Array(n).fill(null); this.best = new Array(n).fill(null);
+     this.contact = new Float32Array(n);
++    this.hits = new Float32Array(n);
++    this.pullSide = new Float32Array(n);
++    for (const r of this.racers) r.vehicle.damageOn = o.damage !== false;
+     this.hold = 0.4 + Math.random() * 1.2;
+     this.view = { phase: 'grid', lights: 0, clock: 0, position: this.slot + 1, total: n, lap: 1, laps: o.laps, ahead: null, behind: null, finished: false };
+   }
+@@ -181,6 +203,7 @@ export class Race {
+         placeAcross(r.vehicle, g.s, g.t);
+         r.ai.control.offset = g.t - this.track.racingLine(g.s);
+         r.ai.passing = null; r.ai.stuck = 0;
++        r.ai.retired = -1; r.ai.out = false;
+       }
+     });
+   }
+@@ -232,13 +255,20 @@ export class Race {
+     if (v.phase === 'racing') v.clock += dt;
+     const track = this.track;
+     // Once the player takes the flag, the stopped car cannot block rivals while the clock runs out.
+-    const field = this.classifiedIn ? this.racers.filter(r => r.ai) : this.racers;
++    // A retired car taken away is out of it: not driven, no contact.
++    const field = this.racers.filter(r => !r.ai?.out && (r.ai || !this.classifiedIn));
+     if (this.green) draft(field,dt);
+     for (let i = 0; i < this.racers.length; i++) {
+       const d = this.racers[i].ai;
+-      if (!d) continue;
++      if (!d || d.out) continue;
+       let input = HOLD;
+-      if (this.green) {
++      // a blown tyre ends its race: it pulls off the line to the side it is on
++      if (this.green && d.retired < 0 && this.finish[i] === null && d.vehicle.blownCount > 0) {
++        d.retired = 0; d.passing = null; d.stuck = 0;
++        this.pullSide[i] = d.vehicle.telemetry.t >= 0 ? 1 : -1;
++      }
++      if (this.green && d.retired >= 0) input = this.retire(d, i, dt);
++      else if (this.green) {
+         const pilot = this.pilots[this.drivers.indexOf(d)];
+         if (this.finish[i] === null && pilot.drive(dt, this.progress[i], this.laps*track.length-this.progress[i], this.laps, this.pilots)) continue;
+         racecraft(d, field, track, dt);
+@@ -249,17 +279,20 @@ export class Race {
+       d.vehicle.step(dt, input);
+       this.recover(d, i, dt);
+     }
+-    const playerImpact = collide(field, this.contact, this.fault);
++    const playerImpact = collide(field, this.hits, this.fault);
++    // contact per racer (a car taken away is not in `field`)
++    this.contact.fill(0);
++    for (let k = 0; k < field.length; k++) this.contact[this.racers.indexOf(field[k])] = this.hits[k];
+     if (this.green) for (let k=0; k<field.length; k++) {
+       const r = field[k], i = this.racers.indexOf(r);
+-      if (r.ai && this.finish[i] === null)
++      if (r.ai && this.finish[i] === null && r.ai.retired < 0)
+         this.crews[i].update(dt,v,this.laps*track.length-this.progress[i],this.fault[k],false);
+     }
+     if (this.green && this.finish[this.slot] === null) {
+       const here = this.player.vehicle.telemetry.s;
+       const hazard = this.racers.some((r, i) => {
+         const t = r.vehicle.telemetry;
+-        return r.ai && this.track.wrap(t.s - here) < 160 &&
++        return r.ai && !r.ai.out && this.track.wrap(t.s - here) < 160 &&
+           (this.contact[i] > 4 || r.vehicle.wallImpact > 4 || !t.onTrack || (v.clock > 6 && t.speed < 3 && !t.pitLimiter));
+       });
+       this.director.update(dt, v, this.laps * track.length - this.progress[this.slot], playerImpact, hazard);
+@@ -267,9 +300,32 @@ export class Race {
+     this.tally();
+   }
+ 
+-  /** a car stuck (spun into a wall, facing the wrong way, far off the road) goes back on the line */
++  /**
++   * A retiring car: slows, steers off the line to just past the road edge on its side, stops there and,
++   * RETIRE_GONE seconds later, is taken away (AiDriver.out).
++   */
++  private retire(d: AiDriver, i: number, dt: number): DriverInput {
++    const tl = d.vehicle.telemetry, tr = this.track;
++    if (tl.speed < 1.5 && d.control.vmax < 2) {
++      d.retired += dt;
++      // stopped on the road (spun in a crash): taken away as soon as recover() would have moved it
++      const onRoad = Math.abs(tl.t) < tr.halfWidth(tl.s) + 0.5;
++      if (d.retired > (onRoad ? 3 : RETIRE_GONE)) d.out = true;
++      return HOLD;
++    }
++    const want = this.pullSide[i] * (tr.halfWidth(tl.s) + 2.5) - tr.racingLine(tl.s);
++    const step = 1.8 * dt;
++    d.control.offset += Math.max(-step, Math.min(step, want - d.control.offset));
++    d.control.vmax = Math.max(0, Math.min(d.control.vmax, tl.speed) - 7 * dt);
++    return d.drive();
++  }
++
++  /** a retired car (it shows DNF) */
++  private dnf(i: number) { return (this.racers[i].ai?.retired ?? -1) >= 0; }
++
++  /** a car stuck (spun into a wall, facing the wrong way, far off the road) goes back on the line; never a retired one */
+   private recover(d: AiDriver, i: number, dt: number) {
+-    if (!this.green) return;
++    if (!this.green || d.retired >= 0) return;
+     const tl = d.vehicle.telemetry, tr = this.track;
+     tr.rightAt(tl.s, _f);
+     const fx = Math.cos(tl.heading), fz = Math.sin(tl.heading);
+@@ -331,14 +387,16 @@ export class Race {
+     v.lap = Math.max(1, Math.min(this.laps, Math.floor(pp / L) + 1));
+     const spd = Math.max(10, this.player.vehicle.telemetry.speed);
+     v.ahead = me > 0 && this.finish[order[me - 1]] === null ? (this.progress[order[me - 1]] - pp) / spd : null;
+-    v.behind = me < order.length - 1 ? (pp - this.progress[order[me + 1]]) / spd : null;
++    v.behind = me < order.length - 1 && !this.dnf(order[me + 1]) ? (pp - this.progress[order[me + 1]]) / spd : null;
+     if (this.finish[this.slot] !== null && !this.classifiedIn && !v.finished) { v.finished = true; this.results = this.standings(); }
+   }
+ 
+-  /** racer indices, leader first: finished cars by time, then by distance */
++  /** racer indices, leader first: finished cars by time, then by distance, retired cars last (by distance) */
+   private order(): number[] {
+     const idx = this.racers.map((_, i) => i);
+     return idx.sort((a, b) => {
++      const da = this.dnf(a), db = this.dnf(b);
++      if (da !== db) return da ? 1 : -1;
+       const fa = this.finish[a], fb = this.finish[b];
+       if (fa !== null || fb !== null) return fa === null ? 1 : fb === null ? -1 : fa - fb;
+       return this.progress[b] - this.progress[a];
+@@ -356,14 +414,20 @@ export class Race {
+       const avg = covered / Math.max(1, v.clock);
+       return v.clock + this.crews[i].penalty + (total - this.progress[i]) / Math.max(5, avg);
+     });
+-    // Cars still running can swap places on projected time once penalties are added.
+-    const idx = this.order().sort((a,b) => est[a]-est[b]);
++    // Cars still running can swap places on projected time once penalties are added; retired cars stay last.
++    const idx = this.order().sort((a,b) => {
++      const da = this.dnf(a), db = this.dnf(b);
++      if (da || db) return da && db ? this.progress[b] - this.progress[a] : da ? 1 : -1;
++      return est[a]-est[b];
++    });
+     const lead = idx[0];
+     return idx.map((i, k) => {
+-      const r = this.racers[i];
++      const r = this.racers[i], e = r.entry, dnf = this.dnf(i);
+       const down = Math.floor((total - this.progress[i]) / L);
+-      const gap = k === 0 ? fmtTime(est[i]) : this.finish[i] === null && down >= 1 ? `+${down} lap${down > 1 ? 's' : ''}` : `+${(est[i] - est[lead]).toFixed(1)}`;
+-      return { penalty: this.crews[i].totalPenalty, pos: k + 1, name: r.name, car: r.car.name, you: r.ai === null, time: est[i], gap: this.finish[i] === null && down < 1 ? '≈ ' + gap : gap, best: this.best[i] };
++      const gap = dnf ? 'DNF' : k === 0 ? fmtTime(est[i]) : this.finish[i] === null && down >= 1 ? `+${down} lap${down > 1 ? 's' : ''}` : `+${(est[i] - est[lead]).toFixed(1)}`;
++      return { penalty: this.crews[i].totalPenalty, pos: k + 1, name: r.name, car: r.car.name, you: r.ai === null, time: est[i],
++        gap: !dnf && this.finish[i] === null && down < 1 ? '≈ ' + gap : gap, best: this.best[i],
++        team: e?.team?.name ?? '', short: e?.short ?? '', color: e?.color ?? '', number: e?.number ?? '', dnf };
+     });
+   }
+ }
+diff --git a/src/game/RaceDirector.ts b/src/game/RaceDirector.ts
+index e4210a3..826d06e 100644
+--- a/src/game/RaceDirector.ts
++++ b/src/game/RaceDirector.ts
+@@ -73,13 +73,14 @@ export class RaceDirector {
+     const boxSoon = (this.due && remaining < track.length * 1.65 && remaining > track.length * .75) || remaining > 1500 && this.wear >= 0.6 &&
+       this.wear + remaining * COMPOUND[this.compound].wear / 42000 > 0.86;
+     this.hold = parked ? this.hold + dt : 0;
+-    if (this.hold >= 0.45 && !this.service && (this.wear > 0.01 || this.due)) {
++    // a blown tyre is always worth the stop
++    if (this.hold >= 0.45 && !this.service && (this.wear > 0.01 || this.due || car.blownCount > 0)) {
+       this.fitting = next;
+       this.service = 6;
+     }
+     if (this.service) {
+       this.service = Math.max(0, this.service - dt);
+-      if (!this.service) { this.compound = this.fitting; this.wear = 0; this.stops++; }
++      if (!this.service) { this.compound = this.fitting; this.wear = 0; this.stops++; car.repair(); }
+     }
+     car.gripScale = COMPOUND[this.compound].grip * (1 - 0.23 * this.wear ** 1.5);
+     const entry = pit ? track.wrap(pit.s0 - t.s) : Infinity;
+@@ -87,6 +88,7 @@ export class RaceDirector {
+     if (lane && pit && this.stops && this.wear < .005) advice = 'Tyres fitted. Watch the pit exit.';
+     else if (lane && pit) advice = box < -4 ? 'Box passed. Rejoin safely.' : box < 4 ? 'Stop in the outer pit box' : 'Pit box in ' + Math.round(box) + ' m · Move to the outer edge';
+     else if (outside) advice = 'Ease off and rejoin safely';
++    else if (car.blownCount > 0 && pit) advice = 'Puncture. Box this lap' + (entry < 2500 ? ' · Pit ' + (pit.side > 0 ? 'right' : 'left') + ' in ' + Math.round(entry) + ' m' : '');
+     else if (this.flag === 'Yellow') advice = 'Incident nearby. Slow down.';
+     else if (boxSoon && pit && entry < 2500) advice = 'Box for ' + next + 's · Pit ' + (pit.side > 0 ? 'right' : 'left') + ' in ' + Math.round(entry) + ' m';
+     else if (car.tow > .45) advice = 'In the tow. Stay tucked in.';
+diff --git a/src/game/Session.ts b/src/game/Session.ts
+index 29c587b..5324f15 100644
+--- a/src/game/Session.ts
++++ b/src/game/Session.ts
+@@ -260,7 +260,7 @@ export class Session {
+     const result = this.finish();
+     result.title = (race.director.realistic ? 'Realistic' : 'Arcade') + ' · ' + this.variant + ' · ' + race.laps + ' laps';
+     result.headline = ['Finish position', 'P' + race.view.position + ' / ' + race.view.total];
+-    result.lines = race.standings().map(r => [r.pos + '   ' + r.name + ' · ' + r.car + (r.penalty ? ' (+' + r.penalty + 's)' : ''), r.gap]);
++    result.lines = race.standings().map(r => [r.pos + '   ' + r.name + ' · ' + (r.team ? r.team + ' · ' : '') + r.car + (r.penalty && !r.dnf ? ' (+' + r.penalty + 's)' : ''), r.gap]);
+   }
+ 
+   /** ends the session (time up, distance done, out of fuel, or the player quit) and banks XP */
+diff --git a/work/ai/race-sim.mjs b/work/ai/race-sim.mjs
+index 0003814..532e7a6 100644
+--- a/work/ai/race-sim.mjs
++++ b/work/ai/race-sim.mjs
+@@ -1,7 +1,9 @@
+ // Headless race: the real Race (src/game/Race.ts) with the player's car driven by the bot too. From the repo root:
+ //   npx rolldown work/ai/race-sim.mjs -o <tmp>/race.mjs -p node && TRACK=monza node <tmp>/race.mjs
+ // Env: TRACK (folder under public/data), CAR (player's car), LAPS (3), RIVALS (5), SKILL (0.95 AI), PSKILL (player bot 1.0),
+-// SLOT (player's grid slot, 3). Prints the classification, contacts, AI resets and the per-car physics cost.
++// SLOT (player's grid slot, 3), TEAM (player's team id or 'privateer', game/Teams.ts), DAMAGE (0 = off),
++// BLOW=<k>@<s> (blow AI k's front-left tyre s seconds after the start: its retirement and DNF).
++// Prints the classification, contacts, AI resets and the per-car physics cost.
+ import fs from 'node:fs';
+ import { TrackData } from '../../src/world/TrackData.ts';
+ import { carById, CARS } from '../../src/car/cars.ts';
+@@ -13,7 +15,10 @@ const car = carById(process.env.CAR || 'redline') ?? CARS[0];
+ const me = new AiDriver(car, track, +(process.env.PSKILL || 1));
+ const race = new Race(track, { car, vehicle: me.vehicle }, {
+   laps: +(process.env.LAPS || 3), rivals: +(process.env.RIVALS || 5), skill: +(process.env.SKILL || 0.95), playerSlot: +(process.env.SLOT ?? 3),
++  team: process.env.TEAM, damage: process.env.DAMAGE !== '0',
+ });
++const blow = process.env.BLOW ? process.env.BLOW.split('@').map(Number) : null;
++console.log('field: ' + race.racers.map((r) => `${r.entry?.short ?? '---'} #${r.entry?.number ?? '?'} ${r.name} (${r.car.name}${r.ai ? ' ' + r.ai.skill.toFixed(3) : ''})`).join(' | '));
+ const DT = 1 / 60;
+ race.placeGrid(0);
+ const g = race.playerSlot;
+@@ -42,8 +47,15 @@ for (let k = 0; k < 60 * 60 * 20; k++) {
+     stepMs += performance.now() - c0;
+   } else me.vehicle.step(DT, HOLD);
+   const c1 = performance.now();
++  if (blow && race.green && race.view.clock >= blow[1] && !blow.done) {
++    const d = race.drivers[blow[0]];
++    d.vehicle.tyreHealth[0] = 0; blow.done = true;
++    console.log(`  BLOW ${d.entry?.short} ${race.racers.find((r) => r.ai === d).name} at ${race.view.clock.toFixed(1)} s, s=${d.vehicle.telemetry.s.toFixed(0)} v=${(d.vehicle.telemetry.speed * 3.6).toFixed(0)}`);
++  }
+   race.step(DT);
+   raceMs += performance.now() - c1; frames++;
++  for (const d of race.drivers) if (d.retired >= 0 && !d._logged) { d._logged = 1; console.log(`  retiring ${race.racers.find((r) => r.ai === d).name} at ${race.view.clock.toFixed(1)} s`); }
++  for (const d of race.drivers) if (d.out && d._logged === 1) { d._logged = 2; const tl = d.vehicle.telemetry; console.log(`  taken away ${race.racers.find((r) => r.ai === d).name} at ${race.view.clock.toFixed(1)} s, stopped at s=${tl.s.toFixed(0)} t=${tl.t.toFixed(1)} (half width ${track.halfWidth(tl.s).toFixed(1)})`); }
+   // the player's bot gets sim-test's stuck reset (a human would reverse out or press R)
+   if (race.green && me.vehicle.telemetry.speed < 2) pStuck += DT; else pStuck = 0;
+   if (pStuck > 4) { me.vehicle.reset(me.vehicle.telemetry.s); pStuck = 0; pResets++; }
+@@ -57,5 +69,5 @@ for (let k = 0; k < 60 * 60 * 20; k++) {
+ }
+ process.stdout.write(posLog);
+ console.log(`\nfinished=${race.view.finished} after ${race.view.clock.toFixed(1)} s, contact frames ${contacts} (hardest ${hardest.toFixed(1)} m/s), off-track ${offs}, AI resets ${resetCount()}, player resets ${pResets}`);
+-for (const s of race.standings()) console.log(`P${s.pos} ${s.you ? '*' : ' '} ${s.name.padEnd(13)} ${s.car.padEnd(18)} ${s.gap.padStart(9)}  best ${s.best ? s.best.toFixed(2) : '--'}`);
++for (const s of race.standings()) console.log(`P${s.pos} ${s.you ? '*' : ' '} ${(s.short || '---').padEnd(4)}${('#' + s.number).padEnd(4)} ${s.name.padEnd(15)} ${(s.team || 'Privateer').padEnd(21)} ${s.car.padEnd(14)} ${s.gap.padStart(9)}  best ${s.best ? s.best.toFixed(2) : '--'}`);
+ console.log(`physics+bot ${(stepMs / frames).toFixed(3)} ms/frame for the player car; race.step (${race.drivers.length} AI + contact) ${(raceMs / frames).toFixed(3)} ms/frame`);

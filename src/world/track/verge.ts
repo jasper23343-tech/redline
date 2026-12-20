@@ -97,7 +97,7 @@ export function computeVergeNormals(model: TrackModel): Float32Array {
 const KERB_TOP = [0, 0.1, 0.55, 0.98, 1.06];
 
 /**
- * Red/white kerbs wherever TrackData.hasKerb (nearest-sample rule, so each run spans +-step/2 around its
+ * Red/white kerbs wherever TrackData.hasKerb on that side (nearest-sample rule, so each run spans +-step/2 around its
  * samples), both sides except where that side is concrete bowl. Heights from surfaceHeight; a bevelled
  * outer lip drops to the verge. On circuit bridges the kerb stops short of the parapet.
  */
@@ -115,12 +115,12 @@ export function buildKerbGeometry(model: TrackModel, c: Chunk): THREE.BufferGeom
   for (const side of [-1, 1] as const) {
     let k = c.i0;
     while (k <= c.i1) {
-      if (!model.hasKerbK(k) || model.concreteK(k, side)) { k++; continue; }
+      if (!model.hasKerbK(k, side) || model.concreteK(k, side)) { k++; continue; }
       let b = k;
-      while (b + 1 <= c.i1 && model.hasKerbK(b + 1) && !model.concreteK(b + 1, side)) b++;
+      while (b + 1 <= c.i1 && model.hasKerbK(b + 1, side) && !model.concreteK(b + 1, side)) b++;
       // run [k..b]; extend half a step at true ends
-      const startCap = !(k === c.i0 && model.hasKerbK(k - 1) && !model.concreteK(k - 1, side));
-      const endCap = !(b === c.i1 && model.hasKerbK(b + 1) && !model.concreteK(b + 1, side));
+      const startCap = !(k === c.i0 && model.hasKerbK(k - 1, side) && !model.concreteK(k - 1, side));
+      const endCap = !(b === c.i1 && model.hasKerbK(b + 1, side) && !model.concreteK(b + 1, side));
       const sList: number[] = [];
       const half = model.step * 0.49;
       if (startCap) sList.push(model.sAt(k) - half);

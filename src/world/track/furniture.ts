@@ -315,6 +315,8 @@ function startGantry(cx: Ctx) {
 export function buildCatchFences(model: TrackModel, parts: PartsRegistry) {
   const T = model.track;
   const H = 3.0, CRANK = 0.5, LEAN = 0.45, BEYOND = 1.5;
+  // a circuit fenced all the way round (barriers.ts buildBarrierFences) needs no second fence behind it
+  if (circuitOf(T.name).catchFence) return;
   for (const name of circuitOf(T.name).fences) {
     const sec = T.sections.find((q) => q.name === name);
     if (!sec) continue;

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { hash2, rng } from '../../gfx/noise';
+import { getNoiseTexture, hash2, rng } from '../../gfx/noise';
+import { FOREST } from '../../core/palette';
 import type { Heightfield, Landcover } from './data';
 import { ATLAS_H, ATLAS_W, CELL_ASPECT, type TreeAtlas } from './TreeAtlas';
 
@@ -36,7 +37,10 @@ uniform float uTime;
 uniform vec2 uWind;
 uniform vec2 uFade;
 uniform vec3 uViewPos;
+uniform vec3 uFirTint;
+uniform vec3 uBroadTint;
 #ifdef TREE_LIT
+varying vec2 vCrown;
 varying vec3 vTint;
 varying float vTransl;
 varying vec3 vTreeW;
@@ -47,7 +51,7 @@ const TRANSLUCENT = /* glsl */ `#include <lights_fragment_end>
 	{
 		vec3 tView = normalize( vTreeW - cameraPosition );
 		float tBack = pow( clamp( dot( tView, uSunDirW ), 0.0, 1.0 ), 4.0 );
-		reflectedLight.indirectDiffuse += diffuseColor.rgb * uSunLight * ( tBack * vTransl * 0.45 );
+		reflectedLight.indirectDiffuse += diffuseColor.rgb * uSunLight * ( tBack * vTransl * 0.24 );
 	}`;
 
 // ---------------------------------------------------------------------------------------------
@@ -97,10 +101,11 @@ float tA0 = tK0 * 6.2831853 * tG.z + iPos.w, tA1 = tK1 * 6.2831853 * tG.z + iPos
 vImpFrame = vec4( cos( tA0 ), sin( tA0 ), cos( tA1 ), sin( tA1 ) );
 vImpB = vec3( smoothstep( 0.2, 0.8, tF - tK0 ), tSp, tQ.y );
 #ifdef TREE_LIT
+vCrown = vec2(position.x, iSize.w);
 float tR = fract( iSize.w * 7.31 ), tL = fract( iSize.w * 3.17 );
-vec3 tA = tSp < 0.5 ? vec3( 0.62, 0.74, 0.86 ) : tSp < 1.5 ? vec3( 0.84, 0.98, 0.72 ) : vec3( 0.86, 0.95, 0.9 );
-vec3 tB = tSp < 0.5 ? vec3( 0.8, 0.88, 0.9 ) : tSp < 1.5 ? vec3( 1.02, 1.1, 0.8 ) : vec3( 1.05, 1.08, 0.92 );
-vTint = mix( tA, tB, tR ) * ( 0.82 + 0.3 * tL );
+vec3 tA = tSp < 0.5 ? vec3( 0.62, 0.74, 0.86 ) : tSp < 1.5 ? vec3( 0.57, 0.76, 0.78 ) : vec3( 0.86, 0.95, 0.9 );
+vec3 tB = tSp < 0.5 ? vec3( 0.8, 0.88, 0.9 ) : tSp < 1.5 ? vec3( 0.82, 0.94, 0.88 ) : vec3( 1.05, 1.08, 0.92 );
+vTint = mix( tA, tB, tR ) * ( 0.72 + 0.31 * tL ) * ( tSp < 0.5 ? uFirTint : tSp < 1.5 ? uBroadTint : vec3( 1.0 ) );
 vTransl = ( tSp < 0.5 ? 0.3 : tSp < 1.5 ? 0.65 : 0.45 ) * ( 0.3 + 0.7 * position.y );
 vTreeW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
 #endif
@@ -131,6 +136,8 @@ float impDither( vec2 p ) {
 `;
 
 const IMP_FRAG_LIT_PRE = /* glsl */ `
+uniform sampler2D uCanopyDetail;
+varying vec2 vCrown;
 uniform sampler2D uImpN0;
 uniform sampler2D uImpN1;
 uniform sampler2D uImpN2;
@@ -140,7 +147,10 @@ varying vec3 vTint;
 varying float vTransl;
 varying vec3 vTreeW;
 vec3 impNormalW( float sp, vec2 uv, vec2 dx, vec2 dy, vec2 cs ) {
-	vec3 n = ( sp < 0.5 ? textureGrad( uImpN0, uv, dx, dy ) : sp < 1.5 ? textureGrad( uImpN1, uv, dx, dy ) : textureGrad( uImpN2, uv, dx, dy ) ).xyz * 2.0 - 1.0;
+	vec4 packedNormal = ( sp < 0.5 ? textureGrad( uImpN0, uv, dx, dy ) : sp < 1.5 ? textureGrad( uImpN1, uv, dx, dy ) : textureGrad( uImpN2, uv, dx, dy ) );
+	// Atlas backgrounds are transparent black. Decode after dividing by coverage,
+	// otherwise filtered silhouettes acquire downward-facing normals.
+	vec3 n = clamp(packedNormal.xyz / max(.05,packedNormal.a),0.,1.) * 2.0 - 1.0;
 	// baked in that view's camera frame: right = ( cos a, 0, -sin a ), up, toward camera = ( sin a, 0, cos a )
 	return n.x * vec3( cs.x, 0.0, - cs.y ) + vec3( 0.0, n.y, 0.0 ) + n.z * vec3( cs.y, 0.0, cs.x );
 }
@@ -163,13 +173,22 @@ float iW = vImpB.x;
 	vec2 iTs = impSize( vImpB.y );
 	vec2 a = iDx * iTs, b = iDy * iTs;
 	float iMip = max( 0.0, 0.5 * log2( max( dot( a, a ), dot( b, b ) ) ) );
-	iAl.a *= 1.0 + iMip * 0.3;
+	// Empty atlas texels are black. Undo the loss of light as the GPU averages
+    // them into branch edges, and keep some gaps between distant boughs.
+    // Limit compensation at the silhouette to avoid a glowing yellow rim.
+    iAl.rgb /= max(.53, mix(1., iAl.a, .66));
+    iAl.a *= 1.0 + min(iMip,4.) * .135;
 }
 diffuseColor = vec4( iAl.rgb, iAl.a );
 `;
 
 const IMP_LIT_COLOR = IMP_SAMPLE + /* glsl */ `
-diffuseColor.rgb *= vTint * mix( 0.5, 1.0, smoothstep( 0.0, 0.45, vImpB.z ) );
+// Tree-local branching detail survives the change between atlas views.
+vec2 canopyUV = vec2(vCrown.x,vImpB.z) + vec2(vCrown.y*9.,vCrown.y*13.);
+vec4 canopy = texture2D(uCanopyDetail,canopyUV * vec2(.29,.62));
+float bough = smoothstep(.28,.72,.76*canopy.r+.24*canopy.a);
+diffuseColor.rgb *= mix(.55,1.22,bough);
+diffuseColor.rgb *= vTint * mix( vec3(.32,.38,.33), vec3(.79,.93,.94), smoothstep( 0.0, 0.82, vImpB.z ) );
 `;
 
 const IMP_LIT_NORMAL = /* glsl */ `#include <normal_fragment_begin>
@@ -182,7 +201,11 @@ const IMP_LIT_NORMAL = /* glsl */ `#include <normal_fragment_begin>
 #endif
 	// a little rounded-crown volume under the baked detail, so the far side is not flat black
 	vec3 toCam = normalize( vec3( cameraPosition.x - vTreeW.x, 0.0, cameraPosition.z - vTreeW.z ) );
-	wN = normalize( normalize( wN ) * 0.75 + toCam * 0.25 + vec3( 0.0, 0.12, 0.0 ) );
+	// Bend the lighting normal around the silhouette and down under each bough.
+    float arc = clamp(vCrown.x * 2.6, -.96, .96);
+    vec3 side = vec3(toCam.z,0.,-toCam.x);
+    vec3 crown = toCam * sqrt(1.-arc*arc) + side * arc;
+    wN = normalize( normalize(wN)*.5 + crown*.55 + vec3(0.,.07+.34*bough,0.) );
 	normal = normalize( ( viewMatrix * vec4( wN, 0.0 ) ).xyz );
 	nonPerturbedNormal = normal;
 }`;
@@ -222,7 +245,7 @@ vec3 transformed = tp + iPos.xyz;
 int tKind = int( iSize.z + 0.5 );
 vec3 tA = tKind == 0 ? vec3( 0.8, 0.88, 0.92 ) : tKind == 1 ? vec3( 0.86, 0.94, 0.72 ) : vec3( 0.84, 0.9, 0.74 );
 vec3 tB = tKind == 0 ? vec3( 1.04, 1.08, 1.02 ) : tKind == 1 ? vec3( 1.18, 1.12, 0.86 ) : vec3( 1.16, 1.1, 0.84 );
-vTint = mix( tA, tB, fract( iSize.w * 7.31 ) ) * ( 0.84 + 0.26 * fract( iSize.w * 3.17 ) );
+vTint = mix( tA, tB, fract( iSize.w * 7.31 ) ) * ( 0.76 + 0.38 * fract( iSize.w * 3.17 ) );
 vTransl = ( tKind == 0 ? 0.22 : 0.6 ) * ( 0.25 + 0.75 * position.y );
 vTreeW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
 #endif
@@ -285,11 +308,14 @@ export class Forest {
       uViewPos: { value: new THREE.Vector3() },
       uSunDirW: { value: o.sunDirW },
       uSunLight: { value: o.sunLight },
+      uFirTint: { value: new THREE.Vector3(...FOREST.fir) },
+      uBroadTint: { value: new THREE.Vector3(...FOREST.broad) },
     };
     const U = this.uniforms;
 
     if (imp) {
       Object.assign(U, {
+        uCanopyDetail: { value: getNoiseTexture() },
         uImpGrid: { value: imp.map((s) => new THREE.Vector4(s.meta.views, s.meta.variants.length, 1 / s.meta.views, 1 / s.meta.variants.length)) },
         uImpA0: { value: imp[0].albedo }, uImpA1: { value: imp[1].albedo }, uImpA2: { value: imp[2].albedo },
         uImpN0: { value: imp[0].normal }, uImpN1: { value: imp[1].normal }, uImpN2: { value: imp[2].normal },
@@ -350,7 +376,7 @@ export class Forest {
           .replace('#include <begin_vertex>', CARD_BEGIN);
         sh.fragmentShader = sh.fragmentShader
           .replace('#include <common>', '#include <common>\n' + CARD_FRAG_PRE)
-          .replace('#include <map_fragment>', CARD_ALPHA_MIP + '\ndiffuseColor.rgb *= vTint;')
+          .replace('#include <map_fragment>', CARD_ALPHA_MIP + '\ndiffuseColor.rgb *= vTint * mix(vec3(.52,.6,.52),vec3(1.09,1.05,.94),smoothstep(.0,.6,vTransl));')
           // cards are double sided but the bent normal must not flip on back faces
           .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n\tnormal = normalize( vNormal );\n\tnonPerturbedNormal = normal;')
           .replace('#include <lights_fragment_end>', TRANSLUCENT);
@@ -468,7 +494,7 @@ function canopyCovers(hf: Heightfield, x: number, z: number, h: number): boolean
 function cardPlacer(hf: Heightfield, lc: Landcover): Placer {
   return (x, z, kind, scale, seed) => {
     let h: number, w: number;
-    const j = 0.92 + 0.16 * hash2(Math.floor(x * 10), Math.floor(z * 10), 5);
+    const j = 0.82 + 0.36 * hash2(Math.floor(x * 10), Math.floor(z * 10), 5);
     if (kind === KIND_SPRUCE) { h = 25 * scale * j; w = h * 0.38; }
     else if (kind === KIND_BEECH) { h = 19.5 * scale * j; w = h * 0.62; }
     else if (kind === KIND_BUSH) { h = 2.2 * scale * j; w = h * CELL_ASPECT[2] * (0.8 + 0.4 * seed); }
@@ -493,10 +519,10 @@ function impostorPlacer(hf: Heightfield, lc: Landcover, imp: ImpostorSet): Place
     let sp: number, variant: number, h: number, squash: number;
     if (kind === KIND_SPRUCE) {
       sp = SP_FIR; variant = r2 < 0.1 ? 0 : r2 < 0.55 ? 1 : 2;
-      h = THREE.MathUtils.clamp(25 * scale * j, 16, 34); squash = 0.84;
+      h = THREE.MathUtils.clamp(25 * scale * j, 16, 34); squash = 0.72 + 0.25 * seed;
     } else if (kind === KIND_BEECH) {
       sp = SP_BROAD; variant = 0;
-      h = THREE.MathUtils.clamp(19.5 * scale * j, 13, 26); squash = 0.86;
+      h = THREE.MathUtils.clamp(19.5 * scale * j, 13, 26); squash = 0.73 + 0.26 * seed;
     } else if (kind === KIND_BUSH) {
       sp = SP_SAPLING; variant = Math.floor(r2 * 3);
       h = 1.5 + 2.5 * THREE.MathUtils.clamp((scale - 0.6) / 0.8, 0, 1) * j; squash = 1.15;
@@ -516,7 +542,7 @@ function impostorPlacer(hf: Heightfield, lc: Landcover, imp: ImpostorSet): Place
       if (h < 1.2) return null;
     }
     if (canopyCovers(hf, x, z, h)) return null;
-    return { x, z, y: hf.heightAt(x, z) - 0.25, w, h, code: sp * 4 + Math.min(variant, m.variants.length - 1), rot: seed * Math.PI * 2, seed };
+    return { x, z, y: hf.heightAt(x, z) - Math.max(.32, h * .042), w, h, code: sp * 4 + Math.min(variant, m.variants.length - 1), rot: seed * Math.PI * 2, seed };
   };
 }
 

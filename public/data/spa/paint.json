@@ -1,0 +1,20 @@
+{
+ "ds": 0.5,
+ "de": 0.25,
+ "E": 36.0,
+ "rows": 289,
+ "cols": 14001,
+ "segCols": 8192,
+ "classes": [
+  "unknown",
+  "asphalt",
+  "grass",
+  "gravel",
+  "green",
+  "red",
+  "yellow",
+  "white",
+  "dark"
+ ],
+ "source": "orthophoto, tools/ortho_classify.py"
+}

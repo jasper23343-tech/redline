@@ -159,7 +159,7 @@ export class CameraRig {
         _v.x += nx * vib * 0.5;
         cam.position.copy(_v.applyQuaternion(quat).add(pos));
         // head stays a little more level than the car: counter part of the body roll
-        _e.set(-0.03 + ny * vib * 0.6 - this.head.z * 0.4 + this.mousePitch, this.cornerYaw + this.lookYaw + this.mouseYaw, -this.head.x * 0.9, 'YXZ');
+        _e.set(-0.11 + ny * vib * 0.6 - this.head.z * 0.4 + this.mousePitch, this.cornerYaw + this.lookYaw + this.mouseYaw, -this.head.x * 0.9, 'YXZ');
         cam.quaternion.copy(quat).multiply(_q.setFromEuler(_e));
       }
     } else {

@@ -8,6 +8,8 @@
     { "name": "redline-monza", "runtimeExecutable": "npx", "runtimeArgs": ["vite", "preview", "--outDir", "dist-monza", "--port", "5191", "--strictPort", "--bypass-lock"], "port": 5191 },
     { "name": "redline-scenery", "runtimeExecutable": "npx", "runtimeArgs": ["vite", "preview", "--outDir", "dist-scenery", "--port", "5193", "--strictPort", "--bypass-lock"], "port": 5193 },
     { "name": "redline-cars", "runtimeExecutable": "npx", "runtimeArgs": ["vite", "preview", "--outDir", "dist-cars", "--port", "5195", "--strictPort", "--bypass-lock"], "port": 5195 },
+    { "name": "redline-gfx", "runtimeExecutable": "npx", "runtimeArgs": ["vite", "preview", "--outDir", "dist-gfx", "--port", "5196", "--strictPort", "--bypass-lock"], "port": 5196 },
+    { "name": "redline-gfx-base", "runtimeExecutable": "npx", "runtimeArgs": ["vite", "preview", "--outDir", "dist-gfx-base", "--port", "5197", "--strictPort", "--bypass-lock"], "port": 5197 },
     { "name": "redline-scenery-before", "runtimeExecutable": "npx", "runtimeArgs": ["vite", "preview", "--outDir", "dist-scenery-before", "--port", "5194", "--strictPort", "--bypass-lock"], "port": 5194 }
   ]
 }

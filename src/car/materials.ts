@@ -2,6 +2,14 @@ import * as THREE from 'three';
 import {
   type Livery, type LiveryAtlas, liveryAtlas, liveryUniforms, LIVERY_FRAG_DECL, LIVERY_FRAG_COLOR, BANNER_FRAG_DECL, BANNER_FRAG_COLOR, type BannerShape,
 } from './livery';
+import { probeMaterials } from '../gfx/Probe';
+
+/** paint and glass reflect the live scenery probe around the car (gfx/Probe.ts) when it runs */
+function reflectsProbe<T extends THREE.MeshStandardMaterial>(m: T): T {
+  probeMaterials.add(m);
+  m.addEventListener('dispose', () => probeMaterials.delete(m));
+  return m;
+}
 
 /**
  * Procedural surface detail for the car (no downloads): carbon twill, alcantara, stitched
@@ -285,7 +293,7 @@ vec3 flakeHash(vec3 p) {
 }`);
   };
   m.customProgramCacheKey = () => (lv ? 'redline-paint-livery' : 'redline-paint-flake') + (opts.inner ? '-inner' : '');
-  return m;
+  return reflectsProbe(m);
 }
 
 /**
@@ -320,7 +328,7 @@ gl_FragColor = vec4( outgoingLight + totalSpecular * ( 1.0 / max( diffuseColor.a
   const entry = { m, opacity, env: m.envMapIntensity };
   cabinGlass.add(entry);
   m.addEventListener('dispose', () => cabinGlass.delete(entry));
-  return m;
+  return reflectsProbe(m);
 }
 
 /**
