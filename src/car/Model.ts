@@ -6,7 +6,7 @@ import type { ModelConfig } from './config';
 import type { Vehicle } from './Vehicle';
 import { paintMaterial, glassMaterial, suedeMaterial } from './materials';
 import { cabinFaceMask, cabinCutMask } from './cabinTrim';
-import { LIVERIES, DEFAULT_LIVERY, liveryAtlas, liveryUniforms, type Livery, type LiveryAtlas } from './livery';
+import { LIVERIES, DEFAULT_LIVERY, liveryAtlas, liveryUniforms, liveryImage, type Livery, type LiveryAtlas } from './livery';
 import { tyreSag, tyreWobble } from './Damage';
 
 type Vec3 = [number, number, number];
@@ -128,6 +128,20 @@ export class CarModel {
     if (cfg.tailLens !== undefined) this.tailLensFromGlass(cfg.tailLens, mats);
     this.headMat = mats.head;
     this.findHeadlamps(scene, mats.head);
+    if(cfg.endurance){
+      const housing=new THREE.MeshStandardMaterial({color:0x15191c,roughness:.36});
+      const lens=new THREE.MeshBasicMaterial({color:0xffdf7b});
+      for(const side of [-1,1]){
+        const pod=new THREE.Mesh(new THREE.BoxGeometry(.324,.088,.19),housing);
+        pod.position.set(side*.343,.28,this.noseZ+.062);
+        for(let j=0;j<6;j++){
+          const light=new THREE.Mesh(new THREE.BoxGeometry(.039,.052,.012),lens);
+          light.position.set((j-2.5)*.049,0,-.098);
+          pod.add(light);
+        }
+        this.root.add(pod);
+      }
+    }
 
     // wheels: wrap each wheel node in a pivot at its centre
     for (let i = 0; i < 4; i++) {
@@ -438,11 +452,22 @@ export class CarModel {
    * A team's colours and livery on this body: the paint's livery uniforms take the new colours and the
    * decal atlas and windscreen banner textures are redrawn in place, so no new shader program compiles.
    * `paint` is the body colour of a material without a livery field (the livery colours rule otherwise).
+   * `hiRes`: a painted livery loads its 4096 picture (the player's car) rather than the 2048 one.
    */
-  repaint(paint: number, livery: Livery): void {
+  repaint(paint: number, livery: Livery, hiRes = false): void {
     this.livery = livery;
     const u = this.lvU;
     if (!u) { this.paint.color.setHex(paint); return; }
+    // a painted livery takes over once its picture is in; until then the colour field stands in
+    u.lvAtlas.value = this.atlas?.texture ?? null;
+    u.lvUseAtlas.value = this.atlas ? 1 : 0;
+    if (livery.image) {
+      liveryImage(livery.image, hiRes).then((tex) => {
+        if (this.livery !== livery) return;
+        u.lvAtlas.value = tex;
+        u.lvUseAtlas.value = 2;
+      }, (err) => console.warn('[car] livery image failed', err));
+    }
     const nu = liveryUniforms(livery, null) as unknown as Record<string, THREE.IUniform>;
     for (const k of ['lvBase', 'lvPrimary', 'lvBand', 'lvAccent', 'lvPin', 'lvLower', 'lvSweep', 'lvZones', 'lvTail']) {
       (u[k].value as THREE.Color | THREE.Vector4).copy(nu[k].value);

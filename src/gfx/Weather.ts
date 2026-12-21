@@ -48,11 +48,13 @@ const FALL = 9.5;    // m/s
 
 const VERT = /* glsl */ `
 attribute vec3 aSeed;
+uniform mat4 uClub;
 uniform vec3 uCam;
 uniform vec3 uWind, uMotion;
 uniform float uTime;
 uniform float uCount;
 varying float vA;
+varying vec3 vLocal;
 void main() {
 	// each drop falls through a box that follows the camera, wrapping round it, so the box never empties
 	float id = aSeed.z;
@@ -68,7 +70,8 @@ void main() {
 	float shutter = mix(0.014, 0.044, fract(id * 127.29));
 	p += top * (vec3(-uWind.x, 9.5, -uWind.z) + uMotion) * shutter;
 	vA = step( id, uCount ) * ( 1.0 - top * 0.7 );
-	vec4 mv = modelViewMatrix * vec4( p, 1.0 );
+	vLocal = (uClub * vec4(p, 1.0)).xyz;
+    vec4 mv = modelViewMatrix * vec4( p, 1.0 );
 	// fade the closest drops (they would be huge) and the far edge of the box
 	float d = length( mv.xyz );
 	vA *= smoothstep( 0.6, 2.2, d ) * ( 1.0 - smoothstep( ${(BOX * 0.32).toFixed(1)}, ${(BOX * 0.5).toFixed(1)}, d ) );
@@ -78,8 +81,12 @@ void main() {
 const FRAG = /* glsl */ `
 uniform vec3 uColor;
 varying float vA;
+varying vec3 vLocal;
 void main() {
 	if ( vA < 0.01 ) discard;
+    // Clip each fragment so wind-blown streaks stop exactly at the roof and windows.
+    if (vLocal.z > -6.08 && vLocal.z < 7.15 && vLocal.x < 11.12 &&
+        ((vLocal.x > -8.12 && vLocal.y < 4.7) || (vLocal.x > -23.15 && vLocal.y < .12))) discard;
 	gl_FragColor = vec4( uColor, vA * 0.69 );
 }`;
 
@@ -88,6 +95,7 @@ export class RainFx {
   readonly mesh: THREE.LineSegments;
   private readonly delta = new THREE.Vector3();
   private readonly uniforms = {
+    uClub: { value: new THREE.Matrix4().makeTranslation(0,1e6,0) },
     uMotion: { value: new THREE.Vector3() },
     uCam: { value: new THREE.Vector3() },
     uWind: { value: new THREE.Vector3(1.2, 0, 0.6) },
@@ -120,6 +128,9 @@ export class RainFx {
     this.mesh.visible = false;
   }
 
+  shelter(world:THREE.Matrix4){
+    this.uniforms.uClub.value.copy(world).invert();
+  }
   /** amount 0..1 of the full rain; color follows the ambient light so drops are not lit in a dark scene */
   set(amount: number, light: THREE.Color, wind = 1) {
     this.uniforms.uCount.value = amount;

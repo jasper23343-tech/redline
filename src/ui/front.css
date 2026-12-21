@@ -494,6 +494,8 @@
 .hangar .makes small{letter-spacing:.06em;font-size:.58em;margin-top:.4em}
 .hangar .makes i{width:.24em;height:1.8em}
 .hangar .makes img{width:2.2em;height:1.55em;object-fit:contain}
+.hangar .makes i.logo{width:1.5em;height:1.25em;flex:none;background:currentColor;-webkit-mask:var(--logo) center/contain no-repeat;mask:var(--logo) center/contain no-repeat;opacity:.85}
+.hangar .makes button.on i.logo{opacity:1}
 .hangar .makes em{color:#8f9baa;font-size:.71em}
 .hangar button.foc:not(.ax-cta),.hangar button:hover:not(.ax-cta){box-shadow:inset 0 0 0 1px #ffffff66}
 .hangar .makes button.on{background:#c5f7361a;color:var(--lime);border-left:3px solid var(--lime)}

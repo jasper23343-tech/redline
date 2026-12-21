@@ -1,0 +1,28 @@
+.club{position:fixed;inset:0;z-index:31;color:#fff;font:600 clamp(13px,1vw,18px) 'Barlow Semi Condensed',sans-serif;cursor:grab;user-select:none;touch-action:none;background:linear-gradient(#090d1559,transparent 19%,transparent 76%,#070c16a8)}
+.club [hidden],.club[hidden],.club.in-race>:not([data-c=score]){display:none}
+.club.in-race{pointer-events:none;background:none}
+.club button,.club select,.club input{border:1px solid #ffffff28;background:#0a0f16de;color:white;border-radius:5px;font:inherit;padding:.66em 1em;cursor:pointer}
+.club button:hover,.club .unread,.club [data-c=use],.club [data-action=start],.club [data-action=join]{background:#caf43a;color:#101315}
+.club kbd{font:inherit;opacity:.72;border:1px solid currentColor;padding:.05em .32em;border-radius:3px}
+.club-top,.club footer,.club-use{position:absolute;display:flex;align-items:center;gap:.65em;left:3vw;right:3vw}
+.club-top{top:4vh}.club-top>div{margin-right:auto;text-shadow:0 1px 8px #111}.club-top b{font:italic 700 2em/.98 'Barlow Semi Condensed'}.club-top i{color:#caff35}
+.club-top small{display:block;letter-spacing:.16em;text-transform:uppercase;margin-top:.43em}
+.club footer{bottom:4vh;justify-content:center;flex-wrap:wrap}.club footer span{margin-right:1.2em;text-shadow:0 1px 4px black}
+.club-use{bottom:13vh;justify-content:center;font-size:1.13em}.club-use button{font-style:italic;text-transform:uppercase;font-weight:700}
+.club-side{position:absolute;z-index:1;right:3vw;top:13vh;width:min(350px,85vw);background:#10151bf7;backdrop-filter:blur(14px);padding:1.2em;max-height:76vh;overflow:auto;border:1px solid #ffffff33;box-sizing:border-box;border-radius:7px}
+.club-side header{display:flex;align-items:center;justify-content:space-between;font:italic 700 1.32em 'Barlow Semi Condensed';margin-bottom:.45em}
+.club-side small{color:#b8c3ce}.club-side input{width:100%;box-sizing:border-box;cursor:text;user-select:text}
+.club [data-c=close]{padding:.1em .5em}.club [data-c=event]{display:flex;gap:.5em;align-items:center;margin:.6em 0}
+.club [data-c=roster],.club [data-c=history]{white-space:pre-wrap;overflow-wrap:anywhere;margin:.75em 0 1.1em;line-height:1.55;max-height:16vh;overflow:auto}
+.club [data-c=history]{color:#d1ef86;font:500 .96em/1.6 'Inter Variable'}
+.club [data-c=note]:not(:empty),.club.in-race [data-c=score]{position:absolute;top:14vh;left:50%;transform:translateX(-50%);background:#0f151ddd;white-space:pre-line;overflow-wrap:anywhere;padding:.75em 1.4em;border-radius:.3em;border-left:3px solid #caff35}
+.club.in-race [data-c=score]{top:3vh;font:italic 700 1.23em/1.4 'Barlow Semi Condensed'}
+@media(max-width:700px){.club-top button{padding:.55em}.club-top b{font-size:1.25em}.club footer span{display:none}.club-use{bottom:17vh}}
+
+.club [data-c=spotify]{color:#ffe2ab;border-color:#d6ab6f80;background:#152720ee}
+.club [data-c=spotify]:hover{background:#ffe2ab;color:#14251e}
+@media(max-width:700px){.club-top{flex-wrap:wrap;justify-content:flex-end}.club-top>div{flex:1 0 100%}}
+
+.club-use{flex-wrap:wrap}
+.club-use select{max-width:min(78vw,25em);border-color:#b4be8a;background:#111818}
+.club-use select:disabled{opacity:.65}

@@ -21,6 +21,7 @@ import { buildTreeAtlas } from './TreeAtlas';
 
 export interface Environment extends Updatable {
   /** bilinear ground height (m) of the terrain grid; cheap, valid anywhere (clamped at the edges) */
+  shelter(world:THREE.Matrix4):void;
   heightAt(x: number, z: number): number;
   sun: THREE.DirectionalLight;
   applySettings(s: Settings): void;
@@ -34,7 +35,7 @@ function safe<T>(what: string, p: Promise<T>, fallback: T): Promise<T> {
 }
 
 /** Builds terrain, forest, buildings, roads, sky, sun, fog and IBL into ctx.scene. Progress 0.05 .. 0.70. */
-export async function buildEnvironment(ctx: WorldContext): Promise<Environment> {
+export async function buildEnvironment(ctx: WorldContext, light = false): Promise<Environment> {
   const t0 = performance.now();
   const timings: Record<string, number> = {};
   let tl = t0;
@@ -50,11 +51,11 @@ export async function buildEnvironment(ctx: WorldContext): Promise<Environment> 
   const man = await loadManifest();
   const photoP = man ? safe('ground photo', loadTerrainPhoto(man, low ? 512 : 1024, aniso), null) : Promise.resolve(null);
   const impScale = low ? 0.5 : ctx.settings.quality === 'medium' ? 0.75 : 1; // ~280 MB of atlases at full size
-  const impP = man ? safe('impostors', loadImpostors(man, aniso, impScale), null) : Promise.resolve(null);
+  const impP = man && !light ? safe('impostors', loadImpostors(man, aniso, impScale), null) : Promise.resolve(null);
   const hdriName = 'kloppenheim_06_puresky';
-  const hdrP = man?.hdris[hdriName] ? safe('hdri', loadHDR(man.hdris[hdriName]), null) : Promise.resolve(null);
+  const hdrP = !light && man?.hdris[hdriName] ? safe('hdri', loadHDR(man.hdris[hdriName]), null) : Promise.resolve(null);
   const bldP = man ? safe('building photo', loadBuildingPhoto(man, low ? 256 : 512, aniso), null) : Promise.resolve(null);
-  const dressP = man ? safe('dressing', loadDressingModels(man), []) : Promise.resolve([]);
+  const dressP = man && !light ? safe('dressing', loadDressingModels(man), []) : Promise.resolve([]);
   const data = await loadEnvData(ctx.dataBase);
   const { hf, lc } = data;
   lap('fetch+decode');
@@ -98,8 +99,9 @@ export async function buildEnvironment(ctx: WorldContext): Promise<Environment> 
   const treeLabel = `Planting ${nTrees.toLocaleString('en-US')} trees`;
   ctx.progress(treeLabel, 0.3);
   await yieldFrame();
+  const inClub = ctx.track.clubFootprint();
   const forest = await buildForest(
-    { hf, lc, trees: data.trees, atlas, impostors, sunDirW: lighting.sunDirW, sunLight: lighting.sunLight },
+    { hf, lc, inClub, trees: data.trees, atlas, impostors, sunDirW: lighting.sunDirW, sunLight: lighting.sunLight },
     (f) => ctx.progress(treeLabel, 0.3 + 0.28 * f),
   );
   ctx.scene.add(forest.group);
@@ -109,7 +111,7 @@ export async function buildEnvironment(ctx: WorldContext): Promise<Environment> 
   await yieldFrame();
   const dressModels = await dressP;
   let dressing: Dressing | null = null;
-  try { if (dressModels.length) dressing = new Dressing(dressModels, hf, lc); } catch (e) { console.warn('[env] dressing failed', e); }
+  try { if (dressModels.length) dressing = new Dressing(dressModels, hf, lc, inClub); } catch (e) { console.warn('[env] dressing failed', e); }
   if (dressing) ctx.scene.add(dressing.group);
   lap('dressing');
 
@@ -205,6 +207,7 @@ export async function buildEnvironment(ctx: WorldContext): Promise<Environment> 
 
   const env: Environment & { stats: Record<string, unknown>; mirror: RoadMirror; lightning: Lightning; lighting: SunLighting } = {
     sun: lighting.sun,
+    shelter: world=>rain.shelter(world),
     heightAt: (x, z) => hf.heightAt(x, z),
     applySettings(s: Settings) {
       const b = budget(s.quality);

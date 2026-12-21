@@ -268,8 +268,10 @@ function startGantry(cx: Ctx) {
   const T = model.track;
   const s = 0;
   const fr = frame(model, s);
-  // legs clear of the armco on each side (the left one also spans the pit lane)
-  const offOf = (side: number) => model.vergeBarrier(s, side) + 0.9;
+  // At T13 the gantry lands on the pit divider, clear of the clubhouse.
+  const offOf = (side: number) => T.pit && T.clubOpening(s,side)
+    ? T.halfWidth(s)+(T.pit.wall[0]+T.pit.wall[1])*.5
+    : model.vergeBarrier(s, side) + 0.9;
   const yRoad = T.surfaceHeight(s, 0);
   const p = parts.get(0);
   const steel = col(0x2b3035), lamp = col(0x121314);
@@ -279,7 +281,9 @@ function startGantry(cx: Ctx) {
     const g = model.groundHeight(s, t);
     const base = fr.c.clone().addScaledVector(fr.r, t);
     const bot = g - 0.4;
-    p.structure.box(new THREE.Vector3(base.x, (bot + beamTop) / 2, base.z), fr.f, UP, 0.38, (beamTop - bot) / 2, 0.38, steel);
+    const radius = T.clubOpening(s, side) ? .21 : .38;
+    p.structure.box(new THREE.Vector3(base.x, (bot + beamTop) / 2, base.z), fr.f, UP, radius, (beamTop - bot) / 2, radius, steel);
+    if(T.clubOpening(s,side))continue;
     p.concrete.box(new THREE.Vector3(base.x, g + 0.1, base.z), fr.f, UP, 0.75, 0.5, 0.75);
   }
   const mid = fr.c.clone().addScaledVector(fr.r, (offOf(1) - offOf(-1)) / 2); mid.y = (beamBot + beamTop) / 2;

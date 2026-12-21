@@ -27,7 +27,7 @@ export class LapTimer {
   private sectorStart = 0;
 
   /** `recordKey` names the car and circuit the best lap belongs to (car/cars.ts) */
-  constructor(private track: TrackData, recordKey: string) {
+  constructor(private track: TrackData, recordKey: string, private onValidLap?: (seconds:number)=>void) {
     this.L = track.length;
     this.key = 'redline.best.v1.' + recordKey;
     this.splits = sectorSplits(track);
@@ -147,6 +147,7 @@ export class LapTimer {
         this.bestSamples = this.samples.slice();
       }
       this.save();
+      this.onValidLap?.(total);
     }
     st.lap += 1; st.current = 0; st.sector = 0; st.sectorTimes = [null, null, null];
     st.invalid = false; st.invalidReason = null; st.delta = null; st.distance = s;

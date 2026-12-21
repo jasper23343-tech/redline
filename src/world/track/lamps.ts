@@ -41,6 +41,7 @@ export class TrackLamps {
       const s = i * SPACING + 12;
       if (T.isBridge(s) || T.isBridge(s + 6) || T.isBridge(s - 6)) continue;
       const side = i % 2 === 0 ? 1 : -1;
+      if(T.clubOpening(s,side,1.6))continue;
       const off = model.vergeBarrier(s, side) + 1.4;
       const t = side * off;
       const base = T.worldPoint(s, t, new THREE.Vector3());

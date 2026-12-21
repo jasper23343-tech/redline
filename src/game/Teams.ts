@@ -49,23 +49,36 @@ export const PRIVATEER = 'privateer';
 const sweep = (slope: number, offset: number, band: number, dots = true) => ({ slope, offset, band, pin: 0.05, dots });
 
 // Cross-season photo references. The second seat shares the lead car's design.
-const racePaint: Record<string, {event:string; layout:number; base:number; primary:number; door:string; bonnet:string; banner:string; sill:string; quarter:string}> = {
+// image: a painted livery in public/liveries/<key>.webp (tools/livery) replaces the shader layout once loaded.
+const racePaint: Record<string, {event:string; layout:number; base:number; primary:number; door:string; bonnet:string; banner:string; sill:string; quarter:string; image?:boolean}> = {
   // https://www.fordracing.com/articles/series/road-racing/2026/5/sro-gtwce-monza
-  mustang:{event:'Monza 2026',layout:1,base:0x103b94,primary:0x061732,door:'Allianz',bonnet:'Allianz',banner:'GT WORLD',sill:'FORD PERFORMANCE',quarter:'ROWE'},
-  // https://www.porschesport.com/news/two-porsche-911-gt3-r-finish-on-the-nrburgring-podium-after-24-hours
-  porsche:{event:'Nürburgring 24h',layout:2,base:0xedff04,primary:0x17b637,door:'KÜS',bonnet:'KÜS',banner:'GRAN TURISMO',sill:'MANTHEY',quarter:'VELTINS'},
+  mustang:{event:'Monza 2026',layout:1,base:0x103b94,primary:0x061732,door:'Allianz',bonnet:'Allianz',banner:'GT WORLD',sill:'FORD PERFORMANCE',quarter:'ROWE',image:true},
+  // Manthey #911 "Grello" 30-year special, Nürburgring 24h 2026 (work/liveries/porsche/notes.md)
+  porsche:{event:'Nürburgring 24h 2026',layout:2,base:0xedff04,primary:0x17b637,door:'KÜS',bonnet:'KÜS',banner:'GRAN TURISMO',sill:'MANTHEY',quarter:'VELTINS',image:true},
   // https://www.as-web.jp/sports-car/1095019/attachment/asimg_322_8566799b6d2571b
-  bmw:{event:'Spa 2024',layout:3,base:0xf6f8ff,primary:0xf11831,door:'SKECHERS',bonnet:'SKECHERS',banner:'FANATEC',sill:'M Motorsport',quarter:'FANATEC'},
+  bmw:{event:'Spa 2024',layout:3,base:0xf6f8ff,primary:0xf11831,door:'SKECHERS',bonnet:'SKECHERS',banner:'FANATEC',sill:'M Motorsport',quarter:'FANATEC',image:true},
   // https://www.endurance-info.com/auto/article/105992-cinq-tres-beaux-equipages-chez-sainteloc-racing
-  audi:{event:'GT World 2023',layout:4,base:0x154deb,primary:0x10131c,door:'SAINTÉLOC',bonnet:'Audi Sport',banner:'FANATEC',sill:'MOTUL',quarter:'Audi Sport'},
+  audi:{event:'GT World 2023',layout:4,base:0x154deb,primary:0x10131c,door:'SAINTÉLOC',bonnet:'Audi Sport',banner:'FANATEC',sill:'MOTUL',quarter:'Audi Sport',image:true},
   // https://www.bentleymedia.com/en/heritage-collection/2019-continental-gt3
-  bentley:{event:'Bathurst 2020',layout:5,base:0x39c009,primary:0x102329,door:'Mobil 1',bonnet:'BENTLEY',banner:'BENTLEY',sill:'M-SPORT',quarter:'PIRELLI'},
+  bentley:{event:'Bathurst 2020',layout:5,base:0x39c009,primary:0x102329,door:'Mobil 1',bonnet:'BENTLEY',banner:'LIQUI MOLY',sill:'M-SPORT',quarter:'PIRELLI',image:true},
   // https://www.gt-world-challenge-europe.com/news/615/bentley-team-m-sport-reveals-new-livery
-  classic:{event:'Blancpain 2016',layout:6,base:0xf3f4ef,primary:0x02352d,door:'Mobil 1',bonnet:'BENTLEY',banner:'BLANCPAIN',sill:'@BentleyRacing',quarter:'PIRELLI'},
+  classic:{event:'Blancpain 2016',layout:6,base:0xf3f4ef,primary:0x02352d,door:'Mobil 1',bonnet:'BENTLEY',banner:'BLANCPAIN',sill:'@BentleyRacing',quarter:'PIRELLI',image:true},
   // https://www.gt-world-challenge-europe.com/news/1498/grasser-racing-confirms-full-season-blancpain-gt-series-assault-with-new-lamborghini
-  huracan:{event:'Blancpain 2019',layout:7,base:0x52be04,primary:0xff6900,door:'ORANGE1',bonnet:'ORANGE1',banner:'BLANCPAIN',sill:'GRT',quarter:'brose'},
+  huracan:{event:'Blancpain 2019',layout:7,base:0x52be04,primary:0xff6900,door:'ORANGE1',bonnet:'ORANGE1',banner:'BLANCPAIN',sill:'GRT',quarter:'brose',image:true},
   // https://www.thesupercarblog.com/toyota-gr-gt3-makes-its-racing-debut-in-striking-eneos-livery/
-  gr:{event:'Motegi 2026',layout:8,base:0xff4803,primary:0x121317,door:'ENEOS',bonnet:'ENEOS',banner:'SUPER GT',sill:'BRIDGESTONE',quarter:'AISIN'},
+  gr:{event:'Motegi 2026',layout:8,base:0xff4803,primary:0x121317,door:'ENEOS',bonnet:'ENEOS',banner:'seven  seven',sill:'BRIDGESTONE',quarter:'AISIN',image:true},
+  // Garage 59 #159 720S GT3 Evo in Gulf/ROFGO colours, GT World Challenge Nürburgring 2024 (work/liveries/mclaren/notes.md)
+  mclaren:{event:'Nürburgring 2024',layout:9,base:0x131a30,primary:0x2a8fdc,door:'ROFGO',bonnet:'Gulf',banner:'FANATEC',sill:'GARAGE 59',quarter:'Gulf',image:true},
+  // GetSpeed #3 "Beast of the Green Hell" art car, Nürburgring 24h 2023 (work/liveries/amg/notes.md)
+  amg:{event:'Nürburgring 24h 2023',layout:10,base:0x2f9f25,primary:0x2a2d31,door:'RAVENOL',bonnet:'AMG',banner:'GRAN TURISMO',sill:'GETSPEED',quarter:'DEKRA',image:true},
+  // AF Corse - Francorchamps Motors #51 296 GT3, GT World Challenge 2025 (work/liveries/ferrari/notes.md)
+  ferrari:{event:'GT World 2025',layout:11,base:0xc80f19,primary:0x16171a,door:'Shell',bonnet:'AF CORSE',banner:'GT WORLD',sill:'AF CORSE',quarter:'FANATEC',image:true},
+  // Pratt Miller Corvette #3 Z06 GT3.R, IMSA 2025 (work/liveries/corvette/notes.md)
+  corvette:{event:'IMSA 2025',layout:12,base:0xe3a200,primary:0x1a1b1e,door:'Mobil 1',bonnet:'CORVETTE',banner:'CORVETTE',sill:'CORVETTE RACING',quarter:'MICHELIN',image:true},
+  // KCMG #18 EVISU GT-R, FIA GT World Cup Macau 2018: denim blue, red roof/bonnet/haunches (work/liveries/gtr/notes.md)
+  gtr:{event:'Macau 2018',layout:13,base:0xf4f5f7,primary:0x1557d4,door:'EVISU',bonnet:'KCMG',banner:'SJM',sill:'KCMG',quarter:'NISMO',image:true},
+  // Black Falcon #9, Nürburgring 24h 2013 winner: white with a red lower swoosh
+  sls:{event:'Nürburgring 24h 2013',layout:14,base:0xf3f3f1,primary:0xd31b24,door:'porta',bonnet:'porta',banner:'GRAN TURISMO',sill:'BLACK-FALCON.COM',quarter:'ZURICH',image:true},
 };
 function reference(id:string) {
   return id.startsWith('gt-') ? racePaint[id.slice(3)] : undefined;
@@ -80,14 +93,14 @@ export const GT_ENTRIES: Team[] = ([
   ['mustang','HRT Ford Racing','HRT',0x2647cc,'64'],
   ['bmw','Team WRT','WRT',0xf33647,'32'],
   ['porsche','Manthey Racing','MNT',0xc0ec21,'911'],
-  ['amg','GetSpeed','GSP',0x00c5aa,'9'],
-  ['sls','Black Falcon','BLF',0xba81fa,'4'],
+  ['amg','GetSpeed','GSP',0x00c5aa,'3'],
+  ['sls','Black Falcon','BLF',0xba81fa,'9'],
   ['bentley','Bentley Team M-Sport','MSP',0x20985b,'7'],
   ['corvette','Corvette Racing','COR',0xffc400,'3'],
   ['gtr','KCMG','KCM',0x79d4ff,'18'],
-  ['ferrari','AF Corse','AFC',0xe43320,'50'],
+  ['ferrari','AF Corse','AFC',0xe43320,'51'],
   ['huracan','Grasser Racing Team','GRT',0x64ce35,'63'],
-  ['mclaren','Garage 59','G59',0xff7829,'59'],
+  ['mclaren','Garage 59','G59',0xff7829,'159'],
 ] as const).map(([car,name,short,chip,num]) => ({
   id:'gt-'+car, car, name, short, chip, pace:1, numbers:[num,String(+num+1)],
   drivers:['J. Okafor','L. Moretti'], words:{brand:name.toUpperCase(),door:short,quarter:'APEX'},
@@ -222,8 +235,9 @@ export function liveryKey(t: Team, number: string): string {
     const l = teamLivery(t.name, t.colors, number, t.words, t.look);
     const ref = reference(t.id);
     if (ref) {
-      const {layout,event: _event,...marks} = ref;
+      const {layout,event: _event,image,...marks} = ref;
       l.layout = layout;
+      if (image) l.image = 'liveries/'+t.id.slice(3);
       l.text = {...l.text,...marks,bannerSub:'',rear:marks.sill,fender:'PIRELLI'};
       l.metalness = .23;
     }
@@ -301,6 +315,7 @@ function write(s: Saved) {
 /** the team picked for `car` (default: the works team, or PRIVATEER for a car no team runs) */
 export function savedTeam(car: string): string {
   const pick = read().team[car];
+  if(!pick && (car.endsWith('24h')||['solis','valen','arden','z4'].includes(car)))return PRIVATEER;
   if (pick === PRIVATEER) return PRIVATEER;
   const t = teamById(pick);
   return t && t.car === car ? t.id : teamsFor(car)[0]?.id ?? PRIVATEER;

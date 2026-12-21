@@ -32,9 +32,42 @@ function aim(frame:T.Group,bone:T.Object3D,direction:T.Vector3,weight:number){
 }
 const ease = T.MathUtils.smoothstep;
 type Motion = (time:number,v:Vehicle)=>void;
+// Shared Blender geometry. Each bay supplies its own paint and live service board.
+let station: Promise<T.Group> | undefined;
+function equipment(){
+  station ??= new GLTFLoader().loadAsync(import.meta.env.BASE_URL+'assets/club/pit_station.glb')
+    .then(file=>file.scene).catch(error=>{station=undefined;throw error});
+  return station;
+}
+function display(){
+  const canvas=document.createElement('canvas');
+  canvas.width=512;
+  canvas.height=256;
+  const texture=new T.CanvasTexture(canvas);
+  texture.colorSpace=T.SRGBColorSpace;
+  const material=new T.MeshBasicMaterial({map:texture});
+  let last='';
+  return {material,update(title:string,detail:string,color:string){
+    if(last===title+detail+color)return;
+    last=title+detail+color;
+    const c=canvas.getContext('2d')!;
+    c.fillStyle='#071116';c.fillRect(0,0,512,256);
+    c.fillStyle=color;c.fillRect(0,0,512,12);
+    c.font='bold 36px Arial';c.fillText(title,23,62,464);
+    c.fillStyle='white';c.font='italic 900 87px Arial';c.fillText(detail,20,163,467);
+    for(let j=0;j<4;j++){
+      c.fillStyle='#27353e';c.fillRect(24+j*119,201,106,19);
+      c.fillStyle=color;c.fillRect(24+j*119,201,95-j%2*6,19);
+    }
+    texture.needsUpdate=true;
+  }};
+}
+
 export class PitLane {
   readonly root = new T.Group();
-  private bays: {g:T.Group;label:T.MeshBasicMaterial;paint:T.MeshStandardMaterial;crew:T.Group;animate:Motion[]}[]=[];
+  private workLight=new T.PointLight(0xe2eeff,52,7);
+  private fillLight=new T.PointLight(0xffedd9,29,7);
+  private bays: {g:T.Group;label:T.MeshBasicMaterial;paint:T.MeshStandardMaterial;crew:T.Group;screens:ReturnType<typeof display>[];animate:Motion[]}[]=[];
   constructor(private tr:TrackData,scene:T.Scene) {
     this.root.name='Pit garages'; scene.add(this.root);
     this.root.visible=false;
@@ -46,20 +79,33 @@ export class PitLane {
       this.root.add(g,crew);
       const paint=new T.MeshStandardMaterial(), label=new T.MeshBasicMaterial({side:T.DoubleSide});
       const S=p.side;
-      // Recessed dark work area, cabinets and overhead tyre gantry on the garage side.
-      block(g,rubber,2.36*S,1.51,0,.16,3.02,6.78);
-      block(g,paint,2.03*S,.46,0,.55,.92,2.6);
-      for (const z of [-3.27,3.27]) block(g,paint,2.09*S,1.51,z,.22,3.02,.19);
-      for (const z of [-2.16,2.16]) for(let j=0;j<3;j++)
-        spare(g).position.set(1.95*S,.15+.30*j,z);
-      block(g,paint,1.36*S,3.04,0,2.03,.14,6.74);
-      block(g,new T.MeshBasicMaterial({color:0xfff5e4}),.46*S,2.94,0,.08,.06,6.52);
+      const screens=[display(),display()];
+      for(const [j,screen] of screens.entries()){
+        const panel=new T.Mesh(new T.PlaneGeometry(1.18,.59),screen.material);
+        panel.position.set(2.12*S,1.69,j===0?-.69:.69);
+        panel.rotation.y=-S*Math.PI/2;
+        g.add(panel);
+      }
+      void equipment().then(template=>{
+        const station=template.clone();
+        station.scale.x=S;
+        station.traverse(o=>{
+          if(o instanceof T.Mesh && o.material.name==='Team enamel')o.material=paint;
+        });
+        g.add(station);
+      }).catch(()=>{
+        block(g,rubber,2.36*S,1.51,0,.16,3.02,6.78);
+        block(g,paint,1.36*S,3.04,0,2.03,.14,6.74);
+      });
+      for(const z of [-2.82,2.82]){
+        for(const x of [-1.23,1.23])block(g,paint,x,.045,z,.64,.015,.09);
+      }
       const board=new T.Mesh(new T.PlaneGeometry(6.48,.84),label);
       board.rotation.y=-S*Math.PI/2;
       board.position.set(.35*S,3.45,0);g.add(board);
       for (const x of [-1.86,1.86]) block(g,paint,x,.034,0,.13,.025,6.32);
       for (const z of [-3.12,3.12]) block(g,paint,0,.038,z,3.82,.026,.11);
-      this.bays.push({g,crew,paint,label,animate:[]});
+      this.bays.push({g,crew,paint,label,screens,animate:[]});
     }
     const b=this.bays[i], s=p.box+offset;
     b.g.position.copy(this.tr.worldPoint(s,p.side*(this.tr.halfWidth(s)+p.width-2.2)));
@@ -67,14 +113,25 @@ export class PitLane {
     b.g.rotation.y=Math.atan2(-r.z,r.x);
     const ahead=this.tr.worldPoint(s+2,p.side*(this.tr.halfWidth(s+2)+p.width-2.2));
     b.g.rotateX(Math.atan2(ahead.y-b.g.position.y,2));
+    if(e.you){
+      // Share the two work lights across sessions, regardless of starting grid size.
+      b.g.add(this.workLight,this.fillLight);
+      this.workLight.position.set(.35*p.side,2.78,1.68);
+      this.fillLight.position.set(-1.55*p.side,2.75,-1.9);
+    }
     b.paint.color.set(e.color);
+    const dark=Math.max(b.paint.color.r,b.paint.color.g,b.paint.color.b)<.09;
+    const accent=dark?'#c6ef39':e.color;
+    b.paint.emissive.copy(b.paint.color).multiplyScalar(.19);
+    b.screens[0].update('CAR  /  '+e.short,'#'+e.number,accent);
+    b.screens[1].update('PIT CREW','READY','#6eecc2');
     const c=document.createElement('canvas'); c.width=1024;c.height=132;
     const ctx=c.getContext('2d')!;
     ctx.fillStyle='#10151b';ctx.fillRect(0,0,1024,132);
-    ctx.fillStyle=e.color;ctx.fillRect(0,0,18,132);ctx.fillRect(0,120,1024,12);
+    ctx.fillStyle=accent;ctx.fillRect(0,0,18,132);ctx.fillRect(0,120,1024,12);
     ctx.font='italic 900 68px Arial';ctx.textBaseline='middle';
-    ctx.fillStyle='white';ctx.fillText((e.team?.name??'PRIVATEER').toUpperCase(),40,65,777);
-    ctx.fillStyle=e.color;ctx.fillText('#'+e.number,844,65,165);
+    ctx.fillStyle='white';ctx.fillText((e.team?.name??e.car.name).toUpperCase(),40,65,777);
+    ctx.fillStyle=accent;ctx.fillText('#'+e.number,844,65,165);
     b.label.map?.dispose(); b.label.map=new T.CanvasTexture(c); b.label.map.colorSpace=T.SRGBColorSpace;b.label.needsUpdate=true;
     b.g.visible=true;b.crew.visible=false;
   }
@@ -88,9 +145,12 @@ export class PitLane {
       b.crew.add(man);man.add(body);
       body.scale.setScalar(1.15);
       body.traverse(o=>{if(o instanceof T.Mesh){o.material=b.paint;o.frustumCulled=false;o.castShadow=true;}});
-      const helmet=new T.Mesh(lid,rubber),glass=new T.Mesh(lid,visor);
+      const helmet=new T.Mesh(lid,b.paint),glass=new T.Mesh(lid,visor);
       glass.scale.set(1.08,.48,1.17); glass.position.z=.049;
-      helmet.add(glass);man.add(helmet);
+      const stripe=new T.Mesh(new T.TorusGeometry(.178,.014,6,24),new T.MeshBasicMaterial({color:0xe4e7ea}));
+      stripe.rotation.x=Math.PI/2;
+      stripe.position.y=.054;
+      helmet.add(glass,stripe);man.add(helmet);
       const head=body.getObjectByName('Skeleton_neck_joint_2')!;
       const mixer=new T.AnimationMixer(body);
       mixer.clipAction(file.animations[0]).play();
@@ -136,6 +196,8 @@ export class PitLane {
   service(i:number,left:number,v:Vehicle) {
     const b=this.bays[i]; if(!b)return;
     b.crew.visible=left>0;
+    if(left>0)b.screens[1].update(left>4?'JACK UP':left>1?'WHEELS':'RELEASE',left.toFixed(1)+' s',left>1?'#ffb748':'#69efaa');
+    else b.screens[1].update('PIT CREW','READY','#6eecc2');
     if(!left)return;
     if(!b.animate.length) {void this.staff(i);return;}
     const t=v.telemetry;
@@ -147,8 +209,8 @@ export class PitLane {
     const p=this.tr.pit!,t=v.telemetry;
     const target=this.tr.worldPoint(t.s,t.t);
     const right=this.tr.rightAt(t.s);
-    camera.position.copy(target).addScaledVector(right,-4.9*p.side).add(new T.Vector3(-right.z,0,right.x).multiplyScalar(3.95));
-    camera.position.y+=2.52;
-    target.y+=.89;camera.lookAt(target);
+    camera.position.copy(target).addScaledVector(right,-5.65*p.side).add(new T.Vector3(-right.z,0,right.x).multiplyScalar(3.55));
+    camera.position.y+=2.66;
+    target.y+=1.29;camera.lookAt(target);
   }
 }

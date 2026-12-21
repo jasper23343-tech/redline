@@ -4,6 +4,9 @@ import { paintLabel, badge, PRIVATEER, teamById, teamsFor, TEAMS } from '../game
 const brand=(car:Car)=>car.name.startsWith('Mercedes')?'Mercedes':car.name.split(' ')[0];
 const makes=[...new Set(CARS.map(brand))].sort();
 const hex=(n:number)=>'#'+n.toString(16).padStart(6,'0');
+/** monochrome make logo (public/assets/brands, Simple Icons, CC0), drawn in the row's text colour.
+ * Absolute: a url() inside a custom property resolves against the stylesheet that uses it. */
+const logo=(make:string)=>make==='Apex'?'<i aria-hidden="true">A/</i>':`<i class="logo" style="--logo:url('${new URL((import.meta.env?.BASE_URL ?? '/')+'assets/brands/'+make.toLowerCase()+'.svg',document.baseURI).href}')"></i>`;
 export function hangarMenu(car:Car,byTeam:boolean,title:string,action:string,loading:boolean,pick:string){
   const team=teamById(pick);
   const stats=carStats(car.spec), models=CARS.filter(c=>brand(c)===brand(car));
@@ -15,7 +18,7 @@ export function hangarMenu(car:Car,byTeam:boolean,title:string,action:string,loa
   }):makes.map(make=>{
     const cs=CARS.filter(c=>brand(c)===make), active=make===brand(car);
     return `<button data-nav data-id="make-${cs[0].id}" data-car="${active?car.id:cs[0].id}" class="${active?'on':''}">
-    <span>${make}</span><em>${String(cs.length).padStart(2,'0')}</em></button>`;
+    ${logo(make)}<span>${make}</span><em>${String(cs.length).padStart(2,'0')}</em></button>`;
   });
   const options=teamsFor(car.id);
   const replicas=options.filter(t=>paintLabel(t.id)!=='Custom');

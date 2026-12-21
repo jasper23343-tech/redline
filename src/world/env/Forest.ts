@@ -272,6 +272,7 @@ varying vec3 vTreeW;
 // ---------------------------------------------------------------------------------------------
 
 export interface ForestOptions {
+  inClub: (x:number,z:number)=>boolean;
   hf: Heightfield;
   lc: Landcover;
   trees: Float32Array;
@@ -581,7 +582,8 @@ export async function buildForest(o: ForestOptions, progress: (f: number) => voi
   const forest = new Forest(o);
   const { hf, lc, trees } = o;
   const imp = forest.mode === 'impostor' && o.impostors;
-  const place = imp ? impostorPlacer(hf, lc, imp) : cardPlacer(hf, lc);
+  const makeTree = imp ? impostorPlacer(hf, lc, imp) : cardPlacer(hf, lc);
+  const place: Placer = (x,z,kind,scale,seed) => o.inClub(x,z) ? null : makeTree(x,z,kind,scale,seed);
   const insts: TreeInst[] = [];
   const n = trees.length >> 2;
   for (let i = 0; i < n; i++) {

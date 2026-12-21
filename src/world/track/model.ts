@@ -180,10 +180,11 @@ export class TrackModel {
   hasKerbK(k: number, side = 0) { return this.track.kerbAtK(k, side); }
   /** barrier type to draw at sample k on one side: 0 armco, 1 concrete wall, 2 painted wall (see paintedWalls) */
   wallType(k: number, side: number): number {
+    if(this.track.clubOpening(this.sAt(k),side))return -1;
     const w = this.track.wallTypeAtK(k, side);
     return w === 2 && !this.paintedWalls ? 0 : w;
   }
-  isWall(k: number, side: number) { return this.wallType(k, side) !== 0; }
+  isWall(k: number, side: number) { return this.wallType(k, side) > 0; }
   /** concrete bowl on this side at sample k */
   concreteK(k: number, side: number) {
     const c = this.concrete[((k % this.n) + this.n) % this.n];

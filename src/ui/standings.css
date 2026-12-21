@@ -1,0 +1,31 @@
+.ax-rank{margin:auto;width:min(960px,94vw);max-height:92dvh;box-sizing:border-box;background:#11151a;color:#f5f6f2;padding:0;border:1px solid #ffffff25;font:500 14px/1.45 'Inter Variable',sans-serif;--accent:#c6f135;--heading:italic 800 1em/1 'Barlow Semi Condensed',sans-serif;color-scheme:dark}
+.ax-rank::backdrop{background:#05080bd9;backdrop-filter:blur(9px)}
+.ax-rank header,.rank-filter{display:flex;align-items:center;gap:6px}
+.ax-rank header{padding:10px 3%;background:#090c0e;justify-content:space-between}
+.ax-rank strong,.ax-rank h2,.ax-rank h3{font:var(--heading);text-transform:uppercase;font-size:24px;margin:0;overflow-wrap:anywhere}
+.ax-rank h2{font-size:clamp(32px,5vw,56px);margin-bottom:20px}
+.ax-rank h3{font-size:30px;margin:12px 0 18px}
+.ax-rank i,.ax-rank small,.ax-rank .mine{color:var(--accent)}
+.ax-rank small,.ax-rank th{font-weight:800;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.rank-layout{display:grid;grid-template-columns:32% 68%}
+.ax-rank aside,.ax-rank section{padding:clamp(15px,3vw,32px);min-width:0}
+.ax-rank aside{background:linear-gradient(155deg,#252b30,#171b20)}
+.ax-rank p,.ax-rank label{display:block;font-size:13px;color:#bac1c9;margin:14px 0}
+.ax-rank [role=alert]{color:#ffa992}
+.ax-rank button,.ax-rank input,.ax-rank select{border:1px solid #ffffff24;border-radius:4px;padding:10px;font:inherit;background:#0c0f13;color:white;cursor:pointer}
+.ax-rank button{font:var(--heading);font-size:16px;text-transform:uppercase;padding:12px 16px}
+.ax-rank button:hover{border-color:var(--accent)}
+.ax-rank button:disabled{opacity:.5}
+.ax-rank aside button,.ax-rank input{width:100%;margin-top:6px;box-sizing:border-box}
+.ax-rank input{cursor:text}
+.ax-rank select{margin-right:auto;min-width:0}
+.ax-rank .primary,.ax-rank [aria-pressed=true]{background:var(--accent);color:#0e1317}
+.rank-table{overflow:auto;height:min(37vh,340px);background:#0c0f13}
+.ax-rank table{border-collapse:collapse;width:100%;text-align:left;font-variant-numeric:tabular-nums;font-size:13px}
+.ax-rank td,.ax-rank th{padding:11px 9px;border-bottom:1px solid #ffffff15}
+.ax-rank th{position:sticky;top:0;background:#242a31;color:#bfc6cd}
+.ax-rank td:last-child,.ax-rank th:last-child{text-align:right;font-weight:800;white-space:nowrap}
+.ax-rank td:nth-child(2){overflow-wrap:anywhere;font-weight:700}
+.ax-rank td:nth-child(3){color:#abb3bb}
+.rank-table p{text-align:center;margin:30px 8px}
+@media(max-width:720px){.rank-layout{display:flex;flex-direction:column-reverse}.ax-rank button{padding:11px}.rank-table{height:26vh}.ax-rank td{padding:7px 4px}}

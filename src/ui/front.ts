@@ -1,3 +1,4 @@
+import { standings } from './standings';
 import { hangarMenu } from './hangarMenu';
 import { fleet } from '../car/fleet';
 import type { CameraMode } from '../core/types';
@@ -16,6 +17,7 @@ import { paintLabel, badge, teamById, PRIVATEER, savedDamage, saveDamage, savedT
 export type Screen = 'play' | 'garage' | 'records' | 'settings';
 
 export type FrontEvent =
+  | { type: 'club' }
   | { type: 'start'; mode: ModeId; variant: string }
   | { type: 'resume' }
   | { type: 'restart' }
@@ -187,6 +189,12 @@ export class FrontEnd {
     this.render();
   }
 
+  clubRace() {
+    this.choosing={mode:'race',variant:'club'};
+    this.weatherPick=undefined;this.tyreOverride=null;
+    this.raceSetup.team=savedTeam(this.car.id);
+    this.layer='race';this.el.classList.add('on');this.render();
+  }
   private selectCar(mode?:ModeId, variant = '') {
     this.fromLobby = this.inLobby;
     if(mode==='race'){this.weatherPick=undefined;this.tyreOverride=null;}
@@ -199,7 +207,7 @@ export class FrontEnd {
   private lobby() {
     return `<section class="grid-home">
       <div class="home-brand">APEX<i></i>CIRCUIT</div>
-      <nav>${['play','garage','records','settings','credits'].map(k=>`<button data-id="home-${k}" data-nav data-home="${k}">${k}${icon('arrow')}</button>`).join('')}</nav>
+      <nav>${['play','garage','leaderboard','account','records','settings','credits'].map(k=>`<button data-id="home-${k}" data-nav data-home="${k}">${k}${icon('arrow')}</button>`).join('')}</nav>
       <footer><b>${this.car.name}</b> <span>${this.circuit.short} &nbsp; / &nbsp; GT3</span></footer>
     </section>`;
   }
@@ -666,7 +674,9 @@ export class FrontEnd {
     const start = t.closest<HTMLElement>('[data-start]');
     if (t.closest('[data-lobby]')) return this.showLobby();
     const home = t.closest<HTMLElement>('[data-home]')?.dataset.home;
+    if (home==='account'||home==='leaderboard') return standings(this.circuit.id,home==='account');
     if (home === 'credits') { this.layer = 'credits'; this.render(); return; }
+    if (home==='play') return this.emit({type:'club'});
     if (home==='garage') return this.selectCar();
     if (home) return this.showMenu(home as Screen);
     if (t.closest('[data-garage-picker]')) return this.selectCar();
@@ -745,6 +755,7 @@ export class FrontEnd {
   }
 
   private onKey(e: KeyboardEvent) {
+    if(document.querySelector('.ax-rank'))return;
     if (!this.layer) return;
     const eat = () => { e.preventDefault(); e.stopImmediatePropagation(); };
     const f = this.focus;

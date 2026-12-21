@@ -79,3 +79,5 @@ These [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) models were opti
 - [mclaren](https://static.wixstatic.com/media/5605b8_95b3ec5c244043658aa3c079844c9448%7Emv2.png/v1/fill/w_192%2Ch_192%2Clg_1%2Cusm_0.66_1.00_0.01/5605b8_95b3ec5c244043658aa3c079844c9448%7Emv2.png)
 - [Grasser Racing Team](https://www.grasser-racing.com/wp-content/uploads/2025/02/GRT_Favicon-150x150.png)
 - KCMG uses a custom text badge.
+
+Make logos in the hangar (`public/assets/brands/`) are from [Simple Icons](https://simpleicons.org) (CC0); the brands are trademarks of their owners. The painted replica liveries (`public/liveries/`) were traced from press and race photos and use sponsor logos from Wikimedia Commons and brand media kits; each livery's sources are listed in `work/liveries/<key>/notes.md`.
