@@ -11,7 +11,8 @@ import { fleet } from './fleet';
 import { FERRARI_PLACEHOLDER, GT3_SPEC, type CarSpec, type ModelConfig } from './config';
 import { PORSCHE, AMG, HURACAN, MCLAREN, CORVETTE, BMW, FERRARI, type Gt3Body } from './models';
 
-export type CarId = typeof fleet[number]['id'] | 'redline' | 'porsche' | 'amg' | 'huracan' | 'mclaren' | 'corvette' | 'bmw' | 'ferrari';
+const endurance = ['audi','gtr','mustang','bentley','mp650','sls','huracan','porsche','bmw'] as const;
+export type CarId = 'solis' | 'valen' | 'arden' | `${typeof endurance[number]}24h` | typeof fleet[number]['id'] | 'redline' | 'porsche' | 'amg' | 'huracan' | 'mclaren' | 'corvette' | 'bmw' | 'ferrari';
 
 export interface Car {
   id: CarId;
@@ -195,6 +196,35 @@ for (const f of fleet) {
   const spec = { ...donor.spec, mass:f.mass, wheelPos:wheels, wheelRadius:radius,
     gearbox:{...donor.spec.gearbox, final:donor.spec.gearbox.final * donor.spec.wheelRadius / radius} };
   CARS.push({id:f.id, name:f.name, layout:f.layout, tagline:f.tagline, model, spec});
+}
+
+// Club-built GTs. Dimensions match the hubs and body profiles in tools/club_racers.py.
+for (const [id,name,base,axle,nose,tail,eyeY,eyeZ,color] of [
+  ['solis','Apex Solis GT3','mclaren',1.32,-2.29,2.25,1.01,-.18,0xff6217],
+  ['valen','Apex Valen GT3','amg',1.41,-2.41,2.30,1.14,.36,0x046b58],
+  ['arden','Apex Arden GT3','porsche',1.27,-2.23,2.19,1.16,.14,0x3f53c3],
+] as const){
+  const donor=CARS.find(c=>c.id===base)!;
+  const wheelPos:CarSpec['wheelPos']=[[-.839,.341,-axle],[.839,.341,-axle],[-.839,.341,axle],[.839,.341,axle]];
+  const model:ModelConfig={...donor.model,url:'models/'+id+'.glb',paint:color,livery:id,
+    tyreRadius:.341,eye:[-.36,eyeY,eyeZ],bonnetEye:[0,.91,nose+1.12],tailLens:undefined,
+    aoSize:[2.5,tail-nose+.6],liveryFit:[1.1,4.523/(tail-nose),(nose+tail)/2],headZ:nose+1,
+    hull:donor.model.hull.map(([x,y,z])=>[x,y,z*(tail-nose)/(donor.model.aoSize[1]-.6)])};
+  const spec={...donor.spec,wheelPos,wheelRadius:.341,
+    gearbox:{...donor.spec.gearbox,final:donor.spec.gearbox.final*donor.spec.wheelRadius/.341}};
+  CARS.push({id,name,model,spec,layout:donor.layout,tagline:'Apex Club original · '+donor.layout});
+}
+
+// Independent records and setup for the long-distance packages.
+for(const base of endurance){
+  const car=CARS.find(c=>c.id===base)!;
+  const id=`${base}24h` as const;
+  const {aero,gearbox}=car.spec;
+  CARS.push({...car,id,name:car.name+' · Club 24H',
+    tagline:'Club endurance build. Taller gearing, low-drag aero and auxiliary lamps.',
+    model:{...car.model,livery:id,paint:0x152234,endurance:true},
+    spec:{...car.spec,mass:car.spec.mass+12,gearbox:{...gearbox,final:gearbox.final*.965},
+      aero:{...aero,cda:aero.cda*.966,cla:aero.cla*.938}}});
 }
 
 export const carById = (id: string): Car | undefined => CARS.find((c) => c.id === id);

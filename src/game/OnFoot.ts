@@ -1,9 +1,10 @@
+import type { Garage } from '../club/Garage';
 import * as THREE from 'three';
 import type { KeyboardInput } from '../car/Input';
 import type { DriverInput, WorldContext } from '../core/types';
 import type { TrackWorld } from '../world/track';
 
-function driver() {
+export function driver() {
   const body = new THREE.Group();
   body.name = 'walking-driver';
   body.visible = false;
@@ -72,10 +73,16 @@ export class OnFoot {
     });
   }
 
+  /** the next circuit's world after an in-place switch (main.ts); the pointer listeners stay this object's */
+  setWorld(world: TrackWorld) { this.world = world; }
+
   get locked() { return document.pointerLockElement === this.ctx.renderer.domElement; }
   unlock() { if (this.locked) document.exitPointerLock(); }
 
-  enter(car: THREE.Object3D, s: number) {
+  private garage?: Garage;
+  private normal=new THREE.Vector3();
+  enter(car: THREE.Object3D, s: number, garage?:Garage) {
+    this.garage=garage;
     this.input.releaseAll();
     this.active = true;
     this.p.set(-1.65, 0, 0.1).applyQuaternion(car.quaternion).add(car.position);
@@ -124,6 +131,12 @@ export class OnFoot {
     p.y = Math.abs(q.t) > track.halfWidth(q.s) + track.vergeWidth(q.s, q.t < 0 ? -1 : 1) + 6
       ? this.ctx.terrainHeight!(p.x, p.z) : this.world.groundHeight(q.s, q.t);
 
+    if(this.garage){
+      const depth=this.garage.contact(p,this.normal);
+      if(depth>0)p.addScaledVector(this.normal,depth+.01);
+      const floor=this.garage.ground(p,this.normal);
+      if(Number.isFinite(floor))p.y=floor;
+    }
     const { body, limbs } = this.avatar;
     const distance = Math.sqrt((p.x - oldX) ** 2 + (p.z - oldZ) ** 2);
     this.phase += distance * (jog ? 3.3 : 4.6);

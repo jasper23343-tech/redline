@@ -1,0 +1,8 @@
+Studio paddock with sharp neutral panels and team paint. Track, car and session strip lead, with team updates on the right. Turntable drift, short tab slides and one-time completion feedback.
+Read state, drive interface, paint, facts and legacy UI. Preserve drive CSS separately. Verify with Edge on 5188.
+Implemented index, hub modules, career.css and extracted drive.css. tsc initially only reported road.ts. Python binding unavailable, using Python cases with Node Playwright bridge and headless Edge.
+Pass one: Team shader duplicate panelPos, oversized Formula car, weak heading sizes. Cloned decorated materials, reframed camera and corrected CSS specificity.
+Pass two: clean browser console and keyboard to stub. Tightened Driver, settings, offers and R&D rows for 1024x640. Checking final overflow and navigation.
+Pass three: 1024 tree fits. Reduced last few pixels of overflow in Driver and Teams and added table keyboard scrolling. Concurrent Vite reload interrupted the 1920 pass. Disabled the test tab HMR socket, then reran both requested sizes successfully.
+Pass four: corrected modal stacking above status. Final screenshots under final/ at 1280, 1920 and 2560. Phone tabs overlapped, fixed by preventing shrink and centering active tab. See small/ for corrected 390 and 1024. No browser errors in final.log or small.log. Long tables intentionally scroll.
+Keyboard Enter from Weekend through team call and practice reached the session stub and returned. Tab keys, research, rush, repair, AI, sprint tyres, grid lock, promotion and upgrade checkpoint removal passed. TypeScript only reported 17 drive.ts errors (types.txt). Live completion and physical controller unverified. No race number in state. Next check live drives after session.ts implementation lands.

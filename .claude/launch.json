@@ -30,6 +30,7 @@
         "--port",
         "5190",
         "--strictPort",
+        "--bypass-lock",
         "--bypass-lock"
       ],
       "port": 5190
@@ -45,6 +46,7 @@
         "--port",
         "5192",
         "--strictPort",
+        "--bypass-lock",
         "--bypass-lock"
       ],
       "port": 5192
@@ -60,6 +62,7 @@
         "--port",
         "5191",
         "--strictPort",
+        "--bypass-lock",
         "--bypass-lock"
       ],
       "port": 5191
@@ -75,6 +78,7 @@
         "--port",
         "5193",
         "--strictPort",
+        "--bypass-lock",
         "--bypass-lock"
       ],
       "port": 5193
@@ -90,6 +94,7 @@
         "--port",
         "5195",
         "--strictPort",
+        "--bypass-lock",
         "--bypass-lock"
       ],
       "port": 5195
@@ -105,6 +110,7 @@
         "--port",
         "5196",
         "--strictPort",
+        "--bypass-lock",
         "--bypass-lock"
       ],
       "port": 5196
@@ -120,6 +126,7 @@
         "--port",
         "5197",
         "--strictPort",
+        "--bypass-lock",
         "--bypass-lock"
       ],
       "port": 5197
@@ -145,6 +152,7 @@
         "--port",
         "5194",
         "--strictPort",
+        "--bypass-lock",
         "--bypass-lock"
       ],
       "port": 5194
@@ -160,9 +168,42 @@
         "--port",
         "5190",
         "--strictPort",
+        "--bypass-lock",
         "--bypass-lock"
       ],
       "port": 5190
+    },
+    {
+      "name": "redline-hangar",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "preview",
+        "--outDir",
+        "dist-hangar",
+        "--port",
+        "5198",
+        "--strictPort",
+        "--bypass-lock",
+        "--bypass-lock"
+      ],
+      "port": 5198
+    },
+    {
+      "name": "redline-hangar-before",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "preview",
+        "--outDir",
+        "C:/Users/soups/AppData/Local/Temp/claude/s/860564482294/scratchpad/before-wt/dist-before",
+        "--port",
+        "5199",
+        "--strictPort",
+        "--bypass-lock",
+        "--bypass-lock"
+      ],
+      "port": 5199
     }
   ]
 }

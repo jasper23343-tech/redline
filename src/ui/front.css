@@ -442,7 +442,7 @@
 .home-brand { display:flex; align-items:center; gap:.17em; font:italic 800 min(6.1vw,10vh)/1 var(--display); letter-spacing:-.035em; }
 .home-brand i { background:var(--lime); height:.8em; width:.12em; transform:skew(-18deg); }
 .grid-home nav { margin:auto 0; display:grid; gap:.5vh; width:min(29vw,39vh); }
-.grid-home button { display:flex; align-items:center; justify-content:space-between; text-transform:uppercase; font:italic 800 min(2.4vw,4.2vh)/1 var(--display); padding:.34em .65em; color:#ebececd9; border-bottom:1px solid #ffffff22; }
+.grid-home button { display:flex; align-items:center; justify-content:space-between; text-transform:uppercase; font:italic 800 min(2.4vw,3.55vh)/1 var(--display); padding:.34em .65em; color:#ebececd9; border-bottom:1px solid #ffffff22; }
 .grid-home button svg { opacity:0; width:.9em; height:.9em; }
 .grid-home button.foc,.grid-home button:hover { background:var(--lime); clip-path:polygon(0 0,100% 0,95% 100%,0 100%); color:#0d1116; }
 .grid-home button.foc svg { opacity:1; margin-right:.5em; }

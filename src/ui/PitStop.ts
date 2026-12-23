@@ -23,7 +23,10 @@ export class PitStop {
   private player=0;
   private wheels: import('three').Object3D[]=[];
   private last='';
-  constructor(readonly lane:PitLane){
+  /** replaced when the world moves to another circuit (main.ts switchCircuit); the key listener stays this object's */
+  lane:PitLane;
+  constructor(lane:PitLane){
+    this.lane=lane;
     this.panel.className='pit-menu'; this.panel.hidden=true;
     document.body.append(this.panel);
     this.panel.onclick=e=>{

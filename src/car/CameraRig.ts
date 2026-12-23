@@ -60,7 +60,10 @@ export class CameraRig {
   /** chase camera height, 0 = low and close, 1 = high and far; mouse wheel in chase view, saved */
   chaseLevel = 0.45;
 
-  constructor(private readonly camera: THREE.PerspectiveCamera, private readonly track: TrackData, eye: Vec3, bonnet: Vec3) {
+  /** the track under the chase camera; main.ts points it at the next circuit's (the rig owns window listeners, so it is kept) */
+  track: TrackData;
+  constructor(private readonly camera: THREE.PerspectiveCamera, track: TrackData, eye: Vec3, bonnet: Vec3) {
+    this.track = track;
     this.eye = new THREE.Vector3(...eye);
     this.bonnet = new THREE.Vector3(...bonnet);
     const saved = Number(localStorage.getItem(CHASE_KEY));

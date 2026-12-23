@@ -8,6 +8,7 @@
 export type Vec3 = [number, number, number];
 
 export interface ModelConfig {
+  endurance?: boolean;
   /** GLB path relative to import.meta.env.BASE_URL */
   url: string;
   /** soft contact-shadow texture under the car (optional) */

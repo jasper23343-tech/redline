@@ -1,6 +1,7 @@
 /**
  * The circuits the game can load. Each one is a folder under public/data built by tools/build_world.py
- * (config in tools/tracks.py). The player's pick is saved on this device; switching reloads the page.
+ * (config in tools/tracks.py). The player's pick is saved on this device; switching rebuilds the world in place
+ * (main.ts switchCircuit).
  */
 import { FOREST, PALETTE } from '../core/palette';
 
@@ -117,10 +118,39 @@ export function saveCircuit(id: CircuitId) {
 
 export const circuitDataBase = (c: Circuit) => `${import.meta.env.BASE_URL}data/${c.id}/`;
 
-// The page loads one circuit (switching reloads): its ground colours go into the shared palette before the
-// terrain and the verges read it.
-if (typeof location !== 'undefined') {
-  const c = selectedCircuit();
-  Object.assign(PALETTE, c.ground ?? {});
-  Object.assign(FOREST, c.forest ?? {});
+const BASE_PALETTE = { ...PALETTE };
+const BASE_FOREST = { fir: [...FOREST.fir] as [number, number, number], broad: [...FOREST.broad] as [number, number, number] };
+/** A circuit's ground colours go into the shared palette before the terrain and the verges read it. */
+export function useCircuitPalette(c: Circuit) {
+  Object.assign(PALETTE, BASE_PALETTE, c.ground ?? {});
+  Object.assign(FOREST, { fir: [...BASE_FOREST.fir], broad: [...BASE_FOREST.broad] }, c.forest ?? {});
+}
+if (typeof location !== 'undefined') useCircuitPalette(selectedCircuit());
+
+/** every file a circuit's world reads from data/<id>/ (env/data.ts, TrackData, track/paintmap.ts) */
+const CIRCUIT_FILES = ['track.json', 'paint.json', 'paint.png', 'terrain.json', 'terrain.bin',
+  'landcover.json', 'landcover.png', 'trees.bin', 'buildings.json', 'roads.json'];
+
+/**
+ * The only files another circuit needs that this one did not are its data/<id>/ folder (3-12 MB). Once the game is up, fetch those for the other circuits one by one
+ * at low priority, so a switch later builds straight from the browser cache instead of downloading.
+ * The worlds are not built ahead: three worlds at once would triple GPU memory and the start-up time.
+ */
+export function prefetchOtherCircuits(current: CircuitId): void {
+  if (typeof fetch === 'undefined') return;
+  const conn = (navigator as { connection?: { saveData?: boolean } }).connection;
+  if (conn?.saveData) return;
+  const urls = CIRCUITS.filter((c) => c.id !== current)
+    .flatMap((c) => CIRCUIT_FILES.map((f) => circuitDataBase(c) + f));
+  const idle = (fn: () => void) => ('requestIdleCallback' in window)
+    ? requestIdleCallback(fn, { timeout: 4000 }) : setTimeout(fn, 1500);
+  const next = () => {
+    const url = urls.shift();
+    if (!url) return;
+    fetch(url, { priority: 'low' } as RequestInit)
+      .then((r) => r.arrayBuffer()) // read the body so the whole file lands in the cache
+      .catch(() => { /* a failed prefetch only means that circuit downloads when picked */ })
+      .finally(() => idle(next));
+  };
+  idle(next);
 }

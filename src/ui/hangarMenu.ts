@@ -6,7 +6,7 @@ const makes=[...new Set(CARS.map(brand))].sort();
 const hex=(n:number)=>'#'+n.toString(16).padStart(6,'0');
 /** monochrome make logo (public/assets/brands, Simple Icons, CC0), drawn in the row's text colour.
  * Absolute: a url() inside a custom property resolves against the stylesheet that uses it. */
-const logo=(make:string)=>`<i class="logo" style="--logo:url('${new URL((import.meta.env?.BASE_URL ?? '/')+'assets/brands/'+make.toLowerCase()+'.svg',document.baseURI).href}')"></i>`;
+const logo=(make:string)=>make==='Apex'?'<i aria-hidden="true">A/</i>':`<i class="logo" style="--logo:url('${new URL((import.meta.env?.BASE_URL ?? '/')+'assets/brands/'+make.toLowerCase()+'.svg',document.baseURI).href}')"></i>`;
 export function hangarMenu(car:Car,byTeam:boolean,title:string,action:string,loading:boolean,pick:string){
   const team=teamById(pick);
   const stats=carStats(car.spec), models=CARS.filter(c=>brand(c)===brand(car));

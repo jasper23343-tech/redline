@@ -44,6 +44,10 @@ uniform mat4 uBodyFlow;
 uniform mat4 uToBody;
 uniform vec3 uBodyMin;
 uniform vec3 uBodyMax;
+uniform float uGround;
+uniform int uOthers;
+uniform mat4 uOtherTo[8];
+uniform mat4 uOtherFlow[8];
 uniform vec2 uTexel;
 uniform vec2 uSrcTexel;
 uniform vec2 uJitter;
@@ -114,12 +118,23 @@ void main() {
   vec4 local = uToBody * clip;
   vec3 lp = local.xyz / local.w;
   bool body = z < 1.0 && all(greaterThan(lp, uBodyMin)) && all(lessThan(lp, uBodyMax));
+  // road under and just around a moving car: its shadow travels with the car, so old frames would drag it behind
+  vec3 gMin = vec3(uBodyMin.x - 0.7, -0.4, uBodyMin.z - 0.9), gMax = vec3(uBodyMax.x + 0.7, uBodyMin.y + 0.01, uBodyMax.z + 0.9);
+  bool shaded = uGround > 0.0 && z < 1.0 && !body && all(greaterThan(lp, gMin)) && all(lessThan(lp, gMax));
   vec4 prev = (body ? uBodyFlow : uWorldFlow) * clip;
+  // other cars of the same shape (career grids)
+  if (!body && z < 1.0) for (int i = 0; i < 8; i++) {
+    if (i >= uOthers) break;
+    vec4 l = uOtherTo[i] * clip;
+    vec3 q = l.xyz / l.w;
+    if (all(greaterThan(q, uBodyMin)) && all(lessThan(q, uBodyMax))) { body = true; prev = uOtherFlow[i] * clip; break; }
+    if (uGround > 0.0 && all(greaterThan(q, gMin)) && all(lessThan(q, gMax))) shaded = true;
+  }
   vec2 was = vUv - (steady - (prev.xy / prev.w * 0.5 + 0.5));
   // without history, a smooth (bilinear, de-jittered) sample beats the blocky nearest one
   vec3 smoothNow = scene(vUv + uJitter);
 
-  float keep = uHistory;
+  float keep = uHistory * (shaded ? 1.0 - uGround : 1.0);
   if (prev.w <= 0.0 || was.x < 0.0 || was.x > 1.0 || was.y < 0.0 || was.y > 1.0) keep = 0.0;
 
   vec3 old = history(was);
@@ -138,7 +153,7 @@ void main() {
   float fresh = keep > 0.0 ? (1.0 - keep) * min(1.0, near * 1.37) : 1.0;
   vec3 resolved = mix(old, keep > 0.0 ? now : smoothNow, fresh);
   // Reproject opaque scenery only. Cap exposure in pixels, reject nearer silhouettes.
-  if (!body && keep > 0.0 && uShutter > 0.0 && z < 1.0) {
+  if (!body && !shaded && keep > 0.0 && uShutter > 0.0 && z < 1.0) {
     vec2 flow = (was - vUv) * uShutter;
     float pixels = length(flow / uTexel);
     if (pixels > 1.25) {
@@ -191,6 +206,8 @@ export class TaaPass extends Pass {
   /** highest share of history in the blend; 0 turns the pass into a plain copy */
   strength = 0.94;
   shutter = 0;
+  /** 0..1, how much history to drop on the ground next to moving cars; 0 leaves it alone */
+  ground = 0;
   /** where the scene was drawn (may be smaller than the output); null = the composer's read buffer */
   source: THREE.WebGLRenderTarget | null = null;
   /** an occlusion factor (red) multiplied into the scene as it is gathered; null = none */
@@ -204,6 +221,9 @@ export class TaaPass extends Pass {
   private valid = false;
   private frame = 0;
   private body: THREE.Object3D | null = null;
+  /** more moving objects with the body's bounds, nearest first; at most eight are tracked */
+  others: THREE.Object3D[] = [];
+  private seen = new Map<THREE.Object3D, THREE.Matrix4>();
 
   private readonly steadyProjection = new THREE.Matrix4();
   private readonly steadyInverse = new THREE.Matrix4();
@@ -224,6 +244,7 @@ export class TaaPass extends Pass {
         tColor: { value: null }, tDepth: { value: null }, tHistory: { value: null }, tOcc: { value: null }, uOccOn: { value: 0 },
         uWorldFlow: { value: new THREE.Matrix4() }, uBodyFlow: { value: new THREE.Matrix4() },
         uToBody: { value: this.toBody },
+        uGround: { value: 0 }, uOthers: { value: 0 }, uOtherTo: { value: Array.from({ length: 8 }, () => new THREE.Matrix4()) }, uOtherFlow: { value: Array.from({ length: 8 }, () => new THREE.Matrix4()) },
         uBodyMin: { value: new THREE.Vector3(1, 1, 1) }, uBodyMax: { value: new THREE.Vector3(-1, -1, -1) },
         uTexel: { value: new THREE.Vector2(1, 1) }, uSrcTexel: { value: new THREE.Vector2(1, 1) },
         uJitter: { value: new THREE.Vector2() }, uHistory: { value: 0 }, uShutter: { value: 0 },
@@ -288,6 +309,21 @@ export class TaaPass extends Pass {
       (u.uBodyFlow.value as THREE.Matrix4).multiplyMatrices(this.lastViewProjection, this.lastBody).multiply(this.toBody);
       this.lastBody.copy(this.body.matrixWorld);
     }
+    if (this.others.length || this.seen.size) {
+      const now = new Map<THREE.Object3D, THREE.Matrix4>();
+      let n = 0;
+      for (const o of this.others) {
+        o.updateWorldMatrix(true, false);
+        const was = this.seen.get(o);
+        if (n < 8 && was) {
+          const to = (u.uOtherTo.value as THREE.Matrix4[])[n].copy(o.matrixWorld).invert().multiply(this.fromClip);
+          (u.uOtherFlow.value as THREE.Matrix4[])[n++].multiplyMatrices(this.lastViewProjection, was).multiply(to);
+        }
+        now.set(o, (was ?? new THREE.Matrix4()).copy(o.matrixWorld));
+      }
+      this.seen = now;
+      u.uOthers.value = n;
+    }
     this.lastViewProjection.copy(this.viewProjection);
 
     // ndc.x = -(e0 * x) / z - e8, so lowering e8 by d moves the whole image by +d in NDC (same for e9 and y)
@@ -322,6 +358,7 @@ export class TaaPass extends Pass {
     u.tOcc.value = this.occlusion;
     u.uOccOn.value = this.occlusion ? 1 : 0;
     u.uShutter.value = this.shutter;
+    u.uGround.value = this.ground;
     u.uHistory.value = this.valid ? this.strength : 0;
     this.quad.material = this.resolve;
     renderer.setRenderTarget(after);

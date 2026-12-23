@@ -1,3 +1,4 @@
+import type { Garage } from '../club/Garage';
 import { standingWater } from '../world/water';
 import * as THREE from 'three';
 import type { TrackData, Surface } from '../world/TrackData';
@@ -148,6 +149,7 @@ const _e1 = new THREE.Vector3(), _e2 = new THREE.Vector3(), _cv = new THREE.Vect
 const _ct = new THREE.Vector3(), _cr = new THREE.Vector3(), _cp = new THREE.Vector3(), _cn = new THREE.Vector3();
 
 export class Vehicle {
+  garage?: Garage;
   readonly spec: CarSpec;
   readonly tyre: TyreModel;                 // front slick
   readonly tyreR: TyreModel;                // rear slick (wider)
@@ -297,7 +299,7 @@ export class Vehicle {
     this.telemetry.s = s; this.telemetry.t = t;
   }
 
-  reset(s: number) {
+  reset(s: number, parked = false) {
     this.tow = 0;
     this.repair();
     const tr = this.track;
@@ -308,6 +310,11 @@ export class Vehicle {
     // car-space origin on the road surface, CG above it
     this.pos.copy(this.cg).applyQuaternion(this.quat).add(fr.pos);
     this.pos.addScaledVector(fr.up, 0.01);
+    if(parked && this.garage){
+      this.quat.copy(this.garage.rotation);
+      this.pos.copy(this.cg).applyQuaternion(this.quat).add(this.garage.spawn);
+      this.pos.y+=.01;
+    }
     this.vel.set(0, 0, 0);
     this.angVel.set(0, 0, 0);
     this.hint = -1;
@@ -448,6 +455,12 @@ export class Vehicle {
       if (over > -1.5) thr = Math.min(thr, clamp(-over / 1.5, 0, 1));
       if (over > 1) brk = Math.max(brk, clamp(over / 6, 0, 0.8));
     }
+    // Keep full keyboard pedal travel usable within a few metres of the doors.
+    if(this.garage?.manoeuvring(this.pos)){
+      const over=Math.abs(vFwd)-4;
+      thr=Math.min(thr,clamp(-over,0,.55));
+      if(over>0)brk=Math.max(brk,Math.min(.65,over*.4));
+    }
     this.thr = thr; this.brk = brk;
 
     const st = this.spec.steering;
@@ -579,7 +592,8 @@ export class Vehicle {
       const pr = projectTrack(tr, w.hard.x, w.hard.z, w.hint >= 0 ? w.hint : this.hint, _proj);
       w.hint = pr.i; w.s = pr.s; w.t = pr.t;
       const s = pr.s, t = pr.t;
-      w.surface = tr.surfaceAt(s, t);
+      const floor = this.garage?.ground(w.hard,w.n) ?? NaN;
+      w.surface = Number.isFinite(floor) ? "asphalt" : tr.surfaceAt(s, t);
       w.grip = SURF_GRIP[w.surface] * this.gripScale * (w.front ? 1 : this.rearGrip) * (1 - this.wetness * WET_LOSS[w.surface]);
       // A tyre has less time to clear water as speed rises. Apply per wheel
       // so straddling a pool also affects the car's balance.
@@ -590,7 +604,7 @@ export class Vehicle {
         w.grip *= 1 - .17 * speed * speed * water * this.wetness;
       }
       w.grip *= this.damage.grip[w.index]; // a deflated tyre / bare rim (1 while sound)
-      const h0 = this.groundNormal(s, t, w.n) + surfaceTexture(w.surface, s, t);
+      const h0 = Number.isFinite(floor) ? floor : this.groundNormal(s, t, w.n) + surfaceTexture(w.surface, s, t);
       const dist = (w.hard.y - h0) * w.n.y;
       const cosA = w.n.dot(_up);
       w.cosA = cosA;
@@ -961,13 +975,15 @@ export class Vehicle {
       const p = projectTrack(tr, _cp.x, _cp.z, this.hint, _proj);
       const side = p.t < 0 ? -1 : 1;
       let pen = Math.abs(p.t) - tr.barrierOffset(p.s, side), dir = -side; // back toward the track
+      const garageDepth=this.garage?.contact(_cp,_cn) ?? -1;
+      if(garageDepth>=0)pen=garageDepth;
       if (pen <= 0 && nearWall && side === P!.side && tr.pitWallAt(p.s)) {
         const e = Math.abs(p.t) - tr.halfWidth(p.s);
         if (eC < wallMid) pen = e - P!.wall[0];
         else { pen = P!.wall[1] - e; dir = side; }
       }
       if (pen <= 0) continue;
-      tr.rightAt(p.s, _cn).multiplyScalar(dir);
+      if(garageDepth<=0)tr.rightAt(p.s, _cn).multiplyScalar(dir);
       const v = this.contact(_cr, _cn, 0.2, 0.35, 0.3);
       this.wallImpact = Math.max(this.wallImpact, v);
       if (v > this.frameImpact) this.frameImpact = v;
@@ -986,7 +1002,8 @@ export class Vehicle {
       _cr.copy(fl).applyQuaternion(this.quat);
       _cp.copy(_cr).add(this.pos);
       const p = projectTrack(tr, _cp.x, _cp.z, this.hint, _proj);
-      const h = this.groundNormal(p.s, p.t, _cn);
+      const floor = this.garage?.ground(_cp,_cn) ?? NaN;
+      const h = Number.isFinite(floor) ? floor : this.groundNormal(p.s, p.t, _cn);
       const pen = (h - _cp.y) * _cn.y;     // depth along the surface normal
       if (pen <= 0) continue;
       const v = this.contact(_cr, _cn, 0.05, 0.45, 1);

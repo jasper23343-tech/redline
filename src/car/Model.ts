@@ -128,6 +128,20 @@ export class CarModel {
     if (cfg.tailLens !== undefined) this.tailLensFromGlass(cfg.tailLens, mats);
     this.headMat = mats.head;
     this.findHeadlamps(scene, mats.head);
+    if(cfg.endurance){
+      const housing=new THREE.MeshStandardMaterial({color:0x15191c,roughness:.36});
+      const lens=new THREE.MeshBasicMaterial({color:0xffdf7b});
+      for(const side of [-1,1]){
+        const pod=new THREE.Mesh(new THREE.BoxGeometry(.324,.088,.19),housing);
+        pod.position.set(side*.343,.28,this.noseZ+.062);
+        for(let j=0;j<6;j++){
+          const light=new THREE.Mesh(new THREE.BoxGeometry(.039,.052,.012),lens);
+          light.position.set((j-2.5)*.049,0,-.098);
+          pod.add(light);
+        }
+        this.root.add(pod);
+      }
+    }
 
     // wheels: wrap each wheel node in a pivot at its centre
     for (let i = 0; i < 4; i++) {

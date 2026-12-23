@@ -758,3 +758,13 @@ for (const f of fleet) {
   LIVERIES[f.id] = team(f.name, {base:f.paint,primary:f.primary,band:f.accent,accent:f.accent,pin:0xf7f7f4,lower:0x101216},
     f.number, {brand:f.name.split(' ')[0].toUpperCase(), door:'APEX CIRCUIT', quarter:'RACEWORKS'});
 }
+
+for(const [i,id] of ['solis','valen','arden','audi24h','gtr24h','mustang24h','bentley24h',
+  'mp65024h','sls24h','huracan24h','porsche24h','bmw24h'].entries()){
+  const accent=[0xff6217,0x046b58,0x3f53c3,0xfe5757,0xcaf42b,0x12c5ff,0xead2a1,0xff8133,
+    0x1cdfb5,0xb878ff,0xe6468a,0x79aaff][i];
+  LIVERIES[id]=team('Apex Club '+id,{base:i<3?accent:0x152234,primary:i<3?0x12181f:accent,
+    band:0xe9edf2,accent,pin:0x111520,lower:0x111520},String(71+i),
+    {brand:'APEX',door:i<3?id.toUpperCase():'CLUB 24H',quarter:'CIRCUIT'},
+    {sweep:{slope:i%2?1.4:-1.65,offset:(i%3-1)*.55,band:.26,pin:.036,dots:false},metalness:.54});
+}

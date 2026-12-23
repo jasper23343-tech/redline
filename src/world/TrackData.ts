@@ -149,6 +149,27 @@ export class TrackData {
     if (this.pit) for (let i = 0; i < n; i++) this.apronK[i] = this.pitApronAt(i * this.step);
   }
 
+  // Centreline station for the playable garage. All exterior geometry uses this opening.
+  get clubS(){return this.pit ? this.pit.box+(this.pit.side>0?28:13) : 0}
+  // Project scatter points into the straight building footprint, even on curved pit lanes.
+  clubFootprint(){
+    const pit=this.pit;
+    if(!pit)return () => false;
+    const s=this.clubS, edge=this.worldPoint(s,pit.side*(this.halfWidth(s)+pit.width));
+    const outward=this.rightAt(s).multiplyScalar(pit.side);
+    return (x:number,z:number)=>{
+      const dx=x-edge.x,dz=z-edge.z;
+      const depth=dx*outward.x+dz*outward.z;
+      return depth>-2 && depth<23 && Math.abs(dx*outward.z-dz*outward.x)<29;
+    };
+  }
+  clubOpening(s:number,side:number,margin=0){
+    if(!this.pit||side!==this.pit.side)return false;
+    const d=this.wrap(s-this.clubS+this.length*.5)-this.length*.5;
+    const x=d*side;
+    return x>=-24-margin && x<=11+margin;
+  }
+
   /** metres along the pit lane from where it leaves the circuit, or -1 outside it */
   pitU(s: number): number {
     const P = this.pit;

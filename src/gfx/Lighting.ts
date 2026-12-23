@@ -250,6 +250,15 @@ export class SunLighting {
     this.envRT = rt;
   }
 
+  /** GPU state outside the scene graph (the scene's meshes and lights are removed by whoever owns the scene) */
+  dispose() {
+    if (this.scene.environment === this.envRT?.texture) this.scene.environment = null;
+    this.envRT?.dispose(); this.envRT = null;
+    this.pmrem.dispose();
+    this.sky.dispose();
+    this.sun.shadow.map?.dispose();
+  }
+
   private readonly flashBase = { hemi: 0, exposure: 1, deck: new THREE.Vector3(), overcast: 0 };
   private readonly flashDeck = new THREE.Vector3();
   /** lightning: brighten the fill, the cloud deck and the exposure by f (0..1) without rebuilding the sky */

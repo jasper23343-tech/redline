@@ -1,0 +1,14 @@
+import fs from 'node:fs';
+import * as S from '../src/career/state.ts';
+import { Heat, Road, wrap } from '../src/career/sim.ts';
+import { pilot } from '../src/career/pilot.ts';
+const [tier, round, ai, nerve = 0.95] = process.argv.slice(3).map(Number);
+const routes = JSON.parse(fs.readFileSync('public/career/routes.json', 'utf8'));
+const c = S.start('Bot', 'India', 0, 1);
+Object.assign(c, { tier, round, ai, seed: 420, tyre: 0 }); if (S.rain(c)) c.tyre = 2; c.grid = Math.ceil(S.count(c) / 2);
+const h = new Heat(c, new Road(S.venue(c), routes), 'race'), L = h.road.L, a = h.you;
+const old = h.contact.bind(h);
+h.contact = (x: number) => { const cool = a.cool; if (cool <= 0 && x > 1.6) { const near = h.field.filter((b) => b !== a && Math.abs(wrap(b.s - a.s + L / 2, L) - L / 2) < 14).map((b) => `#${b.id} ds${(wrap(b.s - a.s + L / 2, L) - L / 2).toFixed(1)} t${b.t.toFixed(1)} v${b.v.toFixed(0)} vt${b.vt.toFixed(1)}`);
+  const i = h.road.index(a.s); console.log(h.clock.toFixed(1), 'sev', x.toFixed(1), 's', wrap(a.s, L).toFixed(0), 't', a.t.toFixed(1), 'v', a.v.toFixed(0), 'rec', h.recommended().toFixed(0), 'vt', a.vt.toFixed(1), 'line', h.road.line[i].toFixed(1), 'wall', h.road.wall[0][i].toFixed(1), h.road.wall[1][i].toFixed(1), 'slide', h.slide.toFixed(2), 'st', h.steer.toFixed(2), near.join(' | ')); } old(x); };
+while (!h.finished && h.clock < 900) h.step(1 / 60, pilot(h, nerve));
+console.log('P', h.position(), 'dmg', h.damage.toFixed(0), 'clock', h.clock.toFixed(0));

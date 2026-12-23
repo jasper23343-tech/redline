@@ -1,0 +1,5 @@
+import { S, career, heat, roadOf, run } from './lib.ts';
+console.log('--- pit geometry: boxes must be inside the lane');
+for (let t = 0; t < 5; t++) for (let r = 0; r < S.calendars[t].length; r++) { const c = career(t, r), rd = roadOf(c), h = heat(c); const b = h.field.map((q: any) => h.boxAt(q.id)); const lo = Math.min(...b), hi = Math.max(...b); if (-lo > rd.pitIn - 3 || hi > rd.pitOut - 3 || process.argv[2]) console.log(t, S.venue(c), 'L', rd.L | 0, 'in', rd.pitIn.toFixed(0), 'out', rd.pitOut.toFixed(0), 'boxes', lo, hi); }
+console.log('--- dry sprints: AI stops');
+for (const [t, r] of [[3, 1], [3, 3], [3, 6], [4, 1], [4, 5], [4, 13]]) for (const d of [0, 2]) { const c = career(t, r, { wet: false, distance: d, seed: 420 }); const h = run(heat(c, 'sprint')); console.log(S.venue(c), S.isSprint(c), 'dist', d, 'laps', S.laps(c, true), 'AI that stopped', h.field.filter((q: any) => q !== h.you && q.stops).length, '/', h.field.length - 1, 'P', h.position(), 'my stops', h.you.stops, 'result', h.results().findIndex((q: any) => q.id === h.you.id) + 1); }
