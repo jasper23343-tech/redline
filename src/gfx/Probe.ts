@@ -50,7 +50,7 @@ export class CarProbe {
   }
 
   /** tag the road meshes for the probe cameras (the track is built once, before the post chain) */
-  private tag() {
+  tag() {
     this.scene.traverse((o) => { if (PROBE_PROPS.has(o.name)) o.layers.enable(PROBE_LAYER); });
   }
 

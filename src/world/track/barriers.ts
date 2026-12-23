@@ -173,7 +173,6 @@ export function buildPosts(model: TrackModel, c: Chunk, mat: THREE.Material): TH
     T.centerAt(s, _c); T.rightAt(s, _r);
     const fx = _r.z, fz = -_r.x; // forward = up x right ... (right = (-tz,0,tx) => forward = (tx,0,tz))
     for (const side of [-1, 1]) {
-      if(T.clubOpening(s,side))continue;
       if (model.isWall(k, side) && model.isWall(k - 1, side)) continue; // inside a concrete wall run
       const off = model.vergeBarrier(s, side);
       Z.copy(_r).multiplyScalar(side);
@@ -324,7 +323,7 @@ export function buildBarrierFences(model: TrackModel, parts: PartsRegistry, H: n
   };
   const nn = new THREE.Vector3();
   for (const side of [-1, 1]) {
-    const seg = (k: number) => !T.clubOpening(model.sAt(k),side)&&!model.isBridgeK(k) && !model.isBridgeK(k + 1);
+    const seg = (k: number) => !model.isBridgeK(k) && !model.isBridgeK(k + 1);
     let u = 0;
     let a = point(0, side);
     for (let k = 0; k < n; k++) {

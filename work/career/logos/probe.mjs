@@ -1,0 +1,9 @@
+// Which likely file names exist on Commons: node probe.mjs "Name" ...  or cat:<Category>
+const h = { 'user-agent': 'logo-fetch/1.0 (personal, low volume)' }, wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
+export async function api(p) { for (let i = 0; i < 8; i++) { const r = await fetch('https://commons.wikimedia.org/w/api.php', { method: 'POST', headers: { ...h, 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ format: 'json', ...p }) }); if (r.ok) return r.json(); const w = +(r.headers.get('retry-after') ?? 10); console.error(r.status, 'wait', w); await wait(w + 1); } return {}; }
+if (process.argv[1].endsWith('probe.mjs')) {
+  const a = process.argv.slice(2), names = a.filter((x) => !x.startsWith('cat:'));
+  for (const c of a.filter((x) => x.startsWith('cat:'))) { const r = await api({ action: 'query', list: 'categorymembers', cmtitle: 'Category:' + c.slice(4), cmlimit: 500, cmtype: 'file|subcat' }); console.log('##', c.slice(4), (r.query?.categorymembers ?? []).map((x) => x.title.replace('File:', '')).filter((t) => /svg$|^Category/i.test(t)).join(' | ')); await wait(1); }
+  const T = names.flatMap((n) => ['X logo', 'X Logo', 'X-logo', 'X-Logo', 'Logo X', 'Logo of X', 'X', 'X wordmark', 'Logo-X', 'X (logo)', 'X company logo', 'X logo (2024)', 'X logo 2023', 'X logo 2024', 'X logo 2025', 'X new logo', 'X logo black', 'X brand logo'].map((f) => 'File:' + f.replace('X', n) + '.svg'));
+  for (let k = 0; k < T.length; k += 50) { const r = await api({ action: 'query', titles: T.slice(k, k + 50).join('|'), prop: 'imageinfo', iiprop: 'size' }); for (const p of Object.values(r.query?.pages ?? {})) if (p.imageinfo) console.log(p.title.slice(5), p.imageinfo[0].size, (p.imageinfo[0].width / p.imageinfo[0].height).toFixed(1)); await wait(1.2); }
+}

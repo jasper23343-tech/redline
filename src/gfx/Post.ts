@@ -283,7 +283,7 @@ class GradeOutputPass extends Pass {
 
 export class PostFX {
   private readonly renderer: THREE.WebGLRenderer;
-  private readonly composer: EffectComposer;
+  readonly composer: EffectComposer;
   private readonly renderPass: RenderPass;
   private readonly scenePass: ScenePass;
   private readonly bloom: UnrealBloomPass;

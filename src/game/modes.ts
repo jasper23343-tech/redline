@@ -60,7 +60,7 @@ export const MODES: ModeDef[] = [
     rules: { lapTimer: false, racingLine: false },
   },
   { id: 'formula', title: 'Formula', tag: 'Open-wheel racing', playable: false, art: 'formula', variants: [], rules: { lapTimer: true } },
-  { id: 'career', title: 'Career', tag: 'From juniors to the top', playable: false, art: 'career', variants: [], rules: { lapTimer: true } },
+  { id: 'career', title: 'Career', tag: 'Karting to F1', playable: true, art: 'career', variants: [{id:'driver',label:'Drive'}], rules: { lapTimer: true } },
   { id: 'karting', title: 'Karting', tag: 'Pure racing, pure skill', playable: false, art: 'karting', variants: [], rules: { lapTimer: true } },
   { id: 'rally', title: 'Rally', tag: 'Tarmac, gravel, snow', playable: false, art: 'rally', variants: [], rules: { lapTimer: true } },
 ];

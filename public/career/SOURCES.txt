@@ -1,0 +1,52 @@
+Apex Circuit / Career
+Racing kart (class0.glb and karts/): original geometry, see tools/racing_kart.py and
+tools/kart_shells.py. No third party model is part of it. Team colours, suit, helmet
+graphics and number boards are added at runtime in Three.js.
+
+Formula cars: see "Car models" below.
+
+Prior version used Kenney Car Kit 3.1 (CC0) wheelsets.
+https://github.com/Arslan12216775/kenney_car-kit/tree/main/Models
+See Kenney.txt.
+
+Circuit outlines resampled from Tomislav Bacinger's f1-circuits, under the MIT licence.
+https://github.com/bacinger/f1-circuits
+See Circuits.txt. Season order in the junior classes, regulations and events are partly fictional.
+This simulation is unofficial.
+
+Additional changes to the above CC BY assets:
+Custom procedural team, helmet, suit, gloves and wing graphics in Three.js.
+
+Menu typeface: Saira by Omnibus-Type, SIL Open Font License 1.1 (npm @fontsource-variable/saira).
+driver.glb, driver-skin.webp, driver-detail.webp, driver-strands.webp: original, made by tools/career_driver.py.
+driver-lod.bin: original, lighter triangle lists for the kart driver (tools/kart-lod.mjs, meshoptimizer).
+
+Car models added on 2026-12-22
+F4 (class1):
+This work is based on "F4 Tatuus T014 chasis" (https://sketchfab.com/3d-models/f4-tatuus-t014-chasis-d61ce2f877fb4bf29da381cfa4f0f3d7) by RoyalBlond (https://sketchfab.com/Oriol-Plazas) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Changes: resized, decimated, new wheels, wings, halo, driver and steering wheel, new UVs.
+
+F1 (class4, class4-lod):
+This work is based on "2026 Formula 1 Car" (https://sketchfab.com/3d-models/2026-formula-1-car-900b2d93db1b4fd7bfce436067e25287) by Abu Saif (https://sketchfab.com/abuhossain844) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Changes: resized, hidden parts removed, decimated, nose shortened, new wheels, driver and steering wheel, new UVs.
+
+F2 (class3) and F3 (class2): models supplied by the owner of this project, converted for the game.
+
+Team and sponsor logos (logos/brands.json)
+Vectors from Wikimedia Commons, simple-icons (CC0) and gilbarbara/logos (CC0). Most Commons files are in the public domain. These need a credit:
+- Android | vector | Android 2023 3D logo and wordmark.svg, https://commons.wikimedia.org/wiki/File:Android_2023_3D_logo_and_wordmark.svg by Android | CC BY 3.0
+- Bitdefender | vector | Bitdefender logo.svg, https://commons.wikimedia.org/wiki/File:Bitdefender_logo.svg by Wikirem92 | CC BY-SA 4.0
+- Globant | vector | Globant Logo.svg, https://commons.wikimedia.org/wiki/File:Globant_Logo.svg by Globant | CC BY-SA 4.0
+- OKX | vector | OKX Logo.svg, https://commons.wikimedia.org/wiki/File:OKX_Logo.svg by OKX | CC BY-SA 4.0
+- Shell | vector | Shell.svg, https://commons.wikimedia.org/wiki/File:Shell.svg by unknown | CC BY-SA 3.0
+
+Sounds added on 2026-12-22 (audio/)
+Engines are synthesised for this game. Recorded sounds are CC0, from archive.org:
+"Designer's Choice UCS Collection" by Nicholas A. Judy (rain, stones, crowds, tools, clicks): https://archive.org/details/Designers-Choice-Collection-Rain and its sister collections Rocks, Crowds, Tools, Communications.
+"SSE Library", USC / Sunset Editorial (wind, water, tyres, crowds, helicopter, air, engines, crashes): https://archive.org/details/SSE_Library_WIND and its sister collections WATER, VEHICLES, CROWDS, AIRCRAFT, AIR, MOTORS, DESTRUCTION.
+
+Landmarks (built into the program)
+Buildings, water and roads: OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright
+Heights: Terrain Tiles (Terrarium), AWS Open Data, https://registry.opendata.aws/terrain-tiles/ (see its attribution list for the underlying surveys).
+
+Team, driver, sponsor and series names and marks belong to their owners. Unofficial fan project, not connected with any of them.

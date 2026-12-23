@@ -22,6 +22,7 @@ const P_SHIRT = 0, P_SKIN = 1, P_HAIR = 2, P_TROU = 3, P_SLEEVE = 4, P_HAND = 5,
 // ---------- base geometry (a figure facing +z, y up, origin on the tread, seated: lap at y 0.47)
 
 class Base {
+  indices: number[] = [];
   pos: number[] = []; nrm: number[] = []; part: number[] = [];
   /** an axis-aligned box; part per face (+x -x +y -y +z -z; -1 skips the face); lift weight at its bottom / top; arm side */
   box(cx: number, cy: number, cz: number, sx: number, sy: number, sz: number,
@@ -68,7 +69,68 @@ class Base {
       aPart: new THREE.Float32BufferAttribute(this.part, 4),
     };
   }
-  get tris() { return this.pos.length / 9; }
+  get tris() { return this.indices.length ? this.indices.length / 3 : this.pos.length / 9; }
+}
+
+// Small indexed surfaces of revolution. Smooth elliptical rings share vertices
+// across seams. The shaded shoulders and crown are visible from a low kart cam.
+function spectator(close: boolean) {
+  const b = new Base();
+  type Ring = [y: number, halfWidth: number, depth: number, z: number, normalY: number, lift?: number];
+  function loft(sides: number, part: number, x: number, arm: number, rings: Ring[]) {
+    for (let j = 0; j < rings.length; j++) {
+      const [y, rx, rz, z, up, lift = 1] = rings[j];
+      const start = b.pos.length / 3;
+      for (let i = 0; i < sides; i++) {
+        const phi = i * Math.PI * 2 / sides, u = Math.sin(phi), v = Math.cos(phi);
+        b.pos.push(x + u * rx, y, z + v * rz);
+        b.nrm.push(u * rz / rx, up, v);
+        b.part.push(part, arm, lift, 0);
+        if (!j) continue;
+        const a = start + i, c = start + (i + 1) % sides;
+        b.indices.push(a - sides, c - sides, c, a - sides, c, a);
+      }
+    }
+  }
+  if (close) {
+    // Fixed bench beneath each occupied place, also visible as a fan rises.
+    loft(4, P_TROU, 0, 0, [[.005,.235,.19,0,0,0],[.453,.235,.19,0,.5,0],[.453,.001,.001,0,2,0]]);
+    for (const side of [-1, 1]) {
+      loft(5, P_TROU, .095 * side, 0, [
+        [.02,.065,.09,.34,-.3,0], [.39,.086,.105,.32,.1,.15],
+        [.49,.094,.245,.14,.8], [.545,.08,.17,.09,1.5],
+      ]);
+    }
+    loft(8, P_SHIRT, 0, 0, [
+      [.435,.18,.137,0,-.45], [.67,.16,.113,0,0],
+      [.95,.211,.135,.01,.15], [1.023,.195,.097,.017,.8], [1.076,.063,.064,.033,2.5],
+    ]);
+    loft(6, P_SKIN, 0, 0, [[1.042,.055,.055,.035,0], [1.157,.061,.061,.044,0]]);
+    loft(8, P_SKIN, 0, 0, [
+      [1.098,.044,.052,.073,-.8], [1.178,.09,.111,.049,0], [1.257,.088,.099,.04,.4],
+    ]);
+    loft(8, P_HAIR, 0, 0, [
+      [1.233,.094,.11,.036,-.05], [1.289,.091,.102,.029,.62], [1.336,.001,.001,.024,3],
+    ]);
+    for (const side of [-1, 1]) {
+      loft(5, P_SLEEVE, .208*side, side, [
+        [.803,.056,.058,.025,-.15], [.958,.065,.082,.006,.15], [1.022,.006,.006,.01,1.5],
+      ]);
+      loft(5, P_HAND, .208*side, side, [
+        [.546,.012,.012,.23,-.7], [.595,.04,.044,.212,0], [.727,.05,.053,.038,0],
+        [.823,.047,.052,.021,.15],
+      ]);
+    }
+  } else {
+    loft(5, P_TROU, 0, 0, [[.12,.145,.095,.29,-.2,0],[.51,.187,.24,.15,.7]]);
+    loft(6, P_SHIRT, 0, 0, [[.45,.17,.127,0,0],[.965,.227,.138,0,.2],[1.09,.06,.06,.04,2]]);
+    loft(5, P_SKIN, 0, 0, [[1.07,.049,.06,.055,-.6],[1.238,.095,.107,.043,.1]]);
+    loft(5, P_HAIR, 0, 0, [[1.238,.095,.107,.043,.1],[1.33,.019,.019,.03,2]]);
+    for (const side of [-1,1]) loft(3, P_SLEEVE, .204*side, side, [
+      [.595,.04,.04,.17,-.2], [.97,.069,.074,.023,.5],
+    ]);
+  }
+  return b;
 }
 
 const N = -1;
@@ -143,6 +205,14 @@ vec3 fanP = position;
 		st = max( st, w ); armsUp = max( armsUp, w );
 	}
 	if ( fTrait > 2.5 ) armsUp = 1.0;
+#ifdef CAREER_FANS
+	// Keep seated groups in the crowd even at race speed.
+	float response = fract( fPhase * 13.19 );
+	if ( fTrait < 0.5 ) {
+		st *= step( .53, response );
+		armsUp *= smoothstep( .26, .63, response );
+	}
+#endif
 	float excite = max( armsUp, st * 0.6 );
 	float bounce = excite * abs( sin( uTime * 6.5 + fPhase * 40.0 ) ) * 0.045;
 	float idle = sin( uTime * 1.3 + fPhase * 30.0 );
@@ -150,11 +220,26 @@ vec3 fanP = position;
 	vec3 n = normal;
 	float side = aPart.y;
 	if ( side != 0.0 ) {
+#ifdef CAREER_FANS
+		// Swing forward around the shoulder, then out slightly. A side-to-side
+		// windmill would pass through the person in the next seat.
+		float wave = sin( uTime * ( 4.0 + 2.0 * fRnd ) + fPhase * 31. + side );
+		float extend = side > 0. ? 1. : step( .51, fract( fPhase * 7.3 ) );
+		float lift = .08 + .32 * fRnd + armsUp * extend * ( 2.3 + .24 * wave );
+		vec2 shoulder = vec2(.961, .012);
+		p.yz = shoulder + fanRot( p.yz - shoulder, -lift );
+		n.yz = fanRot( n.yz, -lift );
+		float tilt = side * ( .035 + armsUp * .24 * wave );
+		vec2 pivot = vec2(.208 * side, .961);
+		p.xy = pivot + fanRot( p.xy - pivot, tilt );
+		n.xy = fanRot( n.xy, tilt );
+#else
 		float mine = side > 0.0 ? 1.0 : step( 0.45, fract( fPhase * 7.3 ) );
 		float a = 0.1 + 0.05 * idle + armsUp * mine * ( 2.55 + 0.3 * sin( uTime * 8.0 + fPhase * 50.0 + side ) );
 		vec2 piv = vec2( 0.26 * side, 1.04 );
 		p.xy = piv + fanRot( p.xy - piv, side * a );
 		n.xy = fanRot( n.xy, side * a );
+#endif
 	}
 	if ( aPart.x > 6.5 ) {      // flag cloth
 		float u = aPart.w;
@@ -162,6 +247,14 @@ vec3 fanP = position;
 		p.y -= u * u * 0.07;
 	}
 	float lw = aPart.z;
+#ifdef CAREER_FANS
+	if ( aPart.x < 6. ) {
+		if ( aPart.x == 3. && (lw > 0. || position.y < .04 && p.z > .19) ) p.z *= 1. - .83 * st;
+		p.z += ( .05 + .054 * idle ) * smoothstep( .43, 1.32, position.y );
+		p.x *= .84 + .19 * fract( fPhase * 4.03 );
+		p.y += max(0., p.y - .46) * ( -.14 + .21 * fract( fRnd * 8.4 ) );
+	}
+#endif
 	p.y += ( st * 0.42 + bounce ) * lw;
 	p.x += idle * 0.012 * lw * ( 1.0 - st );
 	p.z += sin( uTime * 0.8 + fPhase * 17.0 ) * 0.01 * lw;
@@ -188,6 +281,24 @@ vec3 fanP = position;
 	// seats and the row in front shade the lower body
 	float ao = mix( 0.5, 1.0, smoothstep( 0.0, 0.7, position.y ) );
 	vFanCol = col * mix( 1.0, ao, part < 6.5 ? 1.0 : 0.0 );
+#ifdef CAREER_FANS
+	if (part < 6.) {
+		float h = position.y;
+		// Soft occlusion under the roof, chin and seat backs.
+		float shade = mix(.47, .83, smoothstep(.23, 1.0, h));
+		if (part == 0.) {
+			float collar = (1. - smoothstep(.035, .153, abs(position.x))) * smoothstep(.92, 1.06, h);
+			shade *= 1. - .51 * collar;
+		}
+		if (part == 1.) {
+			if (h < 1.16) shade *= .64;
+			if (h > 1.17 && normal.z < -.01) vFanCol = fanLin(iCol2.rgb);
+		}
+		if (part == 4. && fRnd > .64) vFanCol = mix(vFanCol, vec3(.041,.048,.059), .78);
+		if (part == 5. && fRnd < .32) vFanCol = fanLin(iCol.rgb);
+		vFanCol *= shade;
+	}
+#endif
 }
 `;
 
@@ -250,7 +361,7 @@ export class Crowd {
   private tri: number[];
   private flagTris: number;
 
-  constructor(stands: StandRec[], private hf: Heightfield) {
+  constructor(stands: StandRec[], private hf: Pick<Heightfield, "heightAt">, private career = false) {
     this.group.name = 'crowd';
     const mat = new THREE.MeshLambertMaterial();
     mat.name = 'crowd';
@@ -265,12 +376,14 @@ export class Crowd {
         .replace('#include <common>', '#include <common>\nvarying vec3 vFanCol;')
         .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vFanCol;');
     };
-    mat.customProgramCacheKey = () => 'redline-crowd-2';
+    if (career) mat.defines = { CAREER_FANS: 1 };
+    mat.customProgramCacheKey = () => career ? 'career-fans-1' : 'redline-crowd-2';
     this.material = mat;
 
-    const bases = [figure(0), figure(1), figure(2), figure(3)];
+    const bases = [career ? spectator(true) : figure(0), career ? spectator(false) : figure(1), figure(2), figure(3)];
     this.tri = [bases[0].tris, bases[1].tris, bases[2].tris, bases[3].tris];
     this.geos = bases.map((b) => { const g = new THREE.BufferGeometry(); for (const [k, v] of Object.entries(b.attrs())) g.setAttribute(k, v); return g; });
+    bases.forEach((b, i) => { if (b.indices.length) this.geos[i].setIndex(b.indices); });
     const fb = flagFigure();
     this.flagTris = fb.tris;
     this.flagGeo = new THREE.BufferGeometry();
@@ -290,6 +403,7 @@ export class Crowd {
 
   private makeMesh(base: THREE.BufferGeometry, inst: Inst, name: string, shared?: THREE.InstancedBufferAttribute[]) {
     const g = new THREE.InstancedBufferGeometry();
+    if (base.index) g.setIndex(base.index);
     for (const k of ['position', 'normal', 'aPart']) g.setAttribute(k, base.getAttribute(k));
     const a = shared ?? [
       new THREE.InstancedBufferAttribute(new Float32Array(inst.pos), 3),
@@ -309,7 +423,7 @@ export class Crowd {
 
   private addStand(st: StandRec, si: number) {
     const R = rng(Math.floor(st.seed * 1e6) + si * 7919 + 13);
-    const base = 0.66 + R() * 0.2;                      // how full this stand is
+    const base = this.career ? .60 + R() * .26 : 0.66 + R() * 0.2;
     const nSeat = Math.max(1, Math.floor((st.a1 - st.a0 - 1.2) / SEAT));
     const nChunk = Math.max(1, Math.ceil((st.a1 - st.a0) / CHUNK_LEN));
     const chunks: Inst[] = Array.from({ length: nChunk }, () => new Inst());
@@ -321,7 +435,9 @@ export class Crowd {
     const yawF = Math.atan2(st.fx, st.fz);
     // a "supporter" cluster: neighbours often wear the same colours
     for (let r = 0; r < st.rows; r++) {
-      const dB = st.d1 - (r + 1) * st.rd, d = dB + 0.3, y = st.yFront + r * st.rise;
+      const dB = st.d1 - (r + 1) * st.rd;
+      // Career steps are centred slabs; the next riser acts as the seat back.
+      const d = dB + (this.career ? -.098 : .3), y = st.yFront + r * st.rise + (this.career ? .24 : 0);
       const back = r / Math.max(1, st.rows - 1);
       for (let i = 0; i < nSeat; i++) {
         const a = st.a0 + 0.6 + (i + 0.5) * SEAT + (R() - 0.5) * 0.05;
@@ -329,7 +445,7 @@ export class Crowd {
         const wx = st.ux * a + st.fx * d, wz = st.uz * a + st.fz * d;
         if (this.hf.heightAt(wx, wz) > y + 0.25) continue;      // the hill has swallowed this seat
         const clump = vnoise(a / 7, r / 3, noiseSeed), fine = vnoise(a / 1.7, r / 1.3, noiseSeed + 5);
-        const occ = THREE.MathUtils.clamp(base + (clump - 0.5) * 0.5 + (fine - 0.5) * 0.25 - back * 0.04, 0.05, 0.97);
+        const occ = THREE.MathUtils.clamp(base + (clump - 0.5) * 0.5 + (fine - 0.5) * (this.career ? .64 : .25) - back * 0.04, 0.05, 0.97);
         if (R() > occ) continue;
         const ci = Math.min(nChunk - 1, Math.floor((a - st.a0) / CHUNK_LEN));
         const I = chunks[ci];
@@ -337,18 +453,23 @@ export class Crowd {
         let trait = 0;
         const t = R();
         if (r <= 1 && t < (r === 0 ? 0.45 : 0.08)) trait = 1;
-        else if (t > 0.985 - 0.0) trait = 3;
+        else if (t > 0.985 && (!this.career || r < st.rows - 2)) trait = 3;
         else if (t > 0.955) trait = 2;
         I.pos.push(wx, y, wz);
         I.data.push(yawF + (R() - 0.5) * 0.5, phase, rnd, trait === 3 ? 0 : trait);
         // colours: a clump shares a shirt colour with some probability
         const cluster = vnoise(a / 4.5, r / 2.2, noiseSeed + 11);
         const ccol = SHIRTS[Math.floor(cluster * SHIRTS.length) % SHIRTS.length][0];
-        const shirt = R() < 0.35 ? ccol : pick(SHIRTS.map(([c, w]) => [c, w] as [number, number]), shirtTotal, R());
+        const shirt = R() < 0.35 ? ccol : pick(SHIRTS, shirtTotal, R());
         const o = I.col.length;
         I.col.push(0, 0, 0, 0); I.col2.push(0, 0, 0, 0);
         const u8 = new Uint8Array(4);
         packRgb(u8, 0, shirt);
+        if (this.career) {
+          const grey = (u8[0] + 2*u8[1] + u8[2]) / 4;
+          const dye = .79 + .21 * R();
+          for (let k=0;k<3;k++) u8[k] = (.80 * u8[k] + .20 * grey) * dye;
+        }
         I.col[o] = u8[0]; I.col[o + 1] = u8[1]; I.col[o + 2] = u8[2];
         I.col[o + 3] = Math.floor(R() * 4) * 64 + 20;
         const hat = R() < 0.28 ? shirt : HAIR[Math.floor(R() * HAIR.length)];
@@ -409,7 +530,7 @@ export class Crowd {
     const sp = this.speed;
     this.uCar.value.set(focus.x, focus.y, focus.z, 0.12 + 0.88 * THREE.MathUtils.smoothstep(sp, 8, 36));
     const cp = camera.position, k = this.lodScale;
-    const l0 = 24 * k, l1 = 70 * k, l2 = 150 * k, far = 480;
+    const l0 = (this.career ? 17 : 24) * k, l1 = (this.career ? 57 : 70) * k, l2 = 150 * k, far = 480;
     for (const c of this.chunks) {
       const d = c.box.distanceToPoint(cp);
       const l = d < l0 ? 0 : d < l1 ? 1 : d < l2 ? 2 : d < far ? 3 : -1;

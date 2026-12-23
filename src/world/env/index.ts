@@ -21,12 +21,13 @@ import { buildTreeAtlas } from './TreeAtlas';
 
 export interface Environment extends Updatable {
   /** bilinear ground height (m) of the terrain grid; cheap, valid anywhere (clamped at the edges) */
-  shelter(world:THREE.Matrix4):void;
   heightAt(x: number, z: number): number;
   sun: THREE.DirectionalLight;
   applySettings(s: Settings): void;
   /** hour of day (4..21) for the sun, sky and exposure; a mode's clock, apart from the time-of-day setting */
   setTime(hour: number): void;
+  /** frees what lives outside the scene graph (IBL, puddle mirror, thunder audio); the scene's objects are the caller's */
+  dispose(): void;
 }
 
 /** a failed optional asset load resolves to the fallback instead of failing the world */
@@ -99,9 +100,8 @@ export async function buildEnvironment(ctx: WorldContext, light = false): Promis
   const treeLabel = `Planting ${nTrees.toLocaleString('en-US')} trees`;
   ctx.progress(treeLabel, 0.3);
   await yieldFrame();
-  const inClub = ctx.track.clubFootprint();
   const forest = await buildForest(
-    { hf, lc, inClub, trees: data.trees, atlas, impostors, sunDirW: lighting.sunDirW, sunLight: lighting.sunLight },
+    { hf, lc, trees: data.trees, atlas, impostors, sunDirW: lighting.sunDirW, sunLight: lighting.sunLight },
     (f) => ctx.progress(treeLabel, 0.3 + 0.28 * f),
   );
   ctx.scene.add(forest.group);
@@ -111,7 +111,7 @@ export async function buildEnvironment(ctx: WorldContext, light = false): Promis
   await yieldFrame();
   const dressModels = await dressP;
   let dressing: Dressing | null = null;
-  try { if (dressModels.length) dressing = new Dressing(dressModels, hf, lc, inClub); } catch (e) { console.warn('[env] dressing failed', e); }
+  try { if (dressModels.length) dressing = new Dressing(dressModels, hf, lc); } catch (e) { console.warn('[env] dressing failed', e); }
   if (dressing) ctx.scene.add(dressing.group);
   lap('dressing');
 
@@ -207,7 +207,6 @@ export async function buildEnvironment(ctx: WorldContext, light = false): Promis
 
   const env: Environment & { stats: Record<string, unknown>; mirror: RoadMirror; lightning: Lightning; lighting: SunLighting } = {
     sun: lighting.sun,
-    shelter: world=>rain.shelter(world),
     heightAt: (x, z) => hf.heightAt(x, z),
     applySettings(s: Settings) {
       const b = budget(s.quality);
@@ -255,6 +254,7 @@ export async function buildEnvironment(ctx: WorldContext, light = false): Promis
       } else weatherUniforms.uMirrorOn.value = 0;
     },
     mirror, lightning, lighting,
+    dispose() { lighting.dispose(); mirror.dispose(); thunder.dispose(); },
     stats: {
       assets: { manifest: !!man, groundPhoto: !!photo, hdri: !!hdr, forest: forest.mode, dressingModels: dressModels.length },
       trees: forest.instanceCount,

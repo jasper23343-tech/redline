@@ -51,6 +51,8 @@ const sweep = (slope: number, offset: number, band: number, dots = true) => ({ s
 // Cross-season photo references. The second seat shares the lead car's design.
 // image: a painted livery in public/liveries/<key>.webp (tools/livery) replaces the shader layout once loaded.
 const racePaint: Record<string, {event:string; layout:number; base:number; primary:number; door:string; bonnet:string; banner:string; sill:string; quarter:string; image?:boolean}> = {
+  // Scuderia Corsa #63, IMSA GTD, Virginia 2014 (work/liveries/redline/notes.md)
+  redline:{event:'Virginia 2014',layout:3,base:0xc4101a,primary:0xf4f4f0,door:'MOTOROLA',bonnet:'MOTOROLA',banner:'SCUDERIA  CORSA',sill:'FERRARI SILICON VALLEY',quarter:'CONTINENTAL',image:true},
   // https://www.fordracing.com/articles/series/road-racing/2026/5/sro-gtwce-monza
   mustang:{event:'Monza 2026',layout:1,base:0x103b94,primary:0x061732,door:'Allianz',bonnet:'Allianz',banner:'GT WORLD',sill:'FORD PERFORMANCE',quarter:'ROWE',image:true},
   // Manthey #911 "Grello" 30-year special, Nürburgring 24h 2026 (work/liveries/porsche/notes.md)
@@ -78,6 +80,8 @@ const racePaint: Record<string, {event:string; layout:number; base:number; prima
   // KCMG #18 EVISU GT-R, FIA GT World Cup Macau 2018: denim blue, red roof/bonnet/haunches (work/liveries/gtr/notes.md)
   gtr:{event:'Macau 2018',layout:13,base:0xf4f5f7,primary:0x1557d4,door:'EVISU',bonnet:'KCMG',banner:'SJM',sill:'KCMG',quarter:'NISMO',image:true},
   // Black Falcon #9, Nürburgring 24h 2013 winner: white with a red lower swoosh
+  // Audi Sport launch livery of the R8 LMS GT3 Evo, 2019 (user's photo; work/liveries/r8evo/make.py)
+  r8evo:{event:'Launch 2019',layout:15,base:0xc3c6ca,primary:0xd8202b,door:'Audi Sport',bonnet:'Audi Sport',banner:'Audi Sport',sill:'customer racing',quarter:'V10',image:true},
   sls:{event:'Nürburgring 24h 2013',layout:14,base:0xf3f3f1,primary:0xd31b24,door:'porta',bonnet:'porta',banner:'GRAN TURISMO',sill:'BLACK-FALCON.COM',quarter:'ZURICH',image:true},
 };
 function reference(id:string) {
@@ -99,15 +103,17 @@ export const GT_ENTRIES: Team[] = ([
   ['corvette','Corvette Racing','COR',0xffc400,'3'],
   ['gtr','KCMG','KCM',0x79d4ff,'18'],
   ['ferrari','AF Corse','AFC',0xe43320,'51'],
+  ['redline','Scuderia Corsa','SCC',0xe01a28,'63'],
   ['huracan','Grasser Racing Team','GRT',0x64ce35,'63'],
   ['mclaren','Garage 59','G59',0xff7829,'159'],
+  ['r8evo','Audi Sport','AUD',0xd8202b,'28'],
 ] as const).map(([car,name,short,chip,num]) => ({
   id:'gt-'+car, car, name, short, chip, pace:1, numbers:[num,String(+num+1)],
   drivers:['J. Okafor','L. Moretti'], words:{brand:name.toUpperCase(),door:short,quarter:'APEX'},
   colors:{base:racePaint[car]?.base ?? chip,primary:racePaint[car]?.primary ?? 0x10131a,band:0xffffff,accent:chip,pin:0xffffff,lower:0x12151a},
 }));
 export function badge(t?: Team | null) {
-  if (!t?.id.startsWith('gt-')) return '';
+  if (!t?.id.startsWith('gt-') || t.car==='r8evo' || t.car==='redline') return '';
   return (import.meta.env?.BASE_URL ?? '/')+'assets/teams/'+t.car+(t.car==='gtr'||t.car==='gr'?'.svg':'.png');
 }
 

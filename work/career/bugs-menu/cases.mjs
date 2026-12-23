@@ -1,0 +1,31 @@
+import {G,race,rng,strip,routes} from './logic.mjs';
+const {S,R}=G; const clone=(c)=>structuredClone(c); const H=(t)=>console.log('\n## '+t);
+const fresh=(tier=0,team=0)=>{const c=S.start('Test Driver','India',team,1);c.seed=4242;if(tier){c.tier=tier;c.seats=c.seats.map((_,i)=>(i+tier*3)%22);S.sign(c);S.pickRival(c)}return c};
+const rows=(c,order,best={},ex={})=>order.map((id,i)=>({id,time:100+i,penalty:0,dnf:false,best:best[id]??90,...(ex[id]??{})}));
+const field=(c,first)=>[...first,...S.gridList(c).filter(i=>!first.includes(i))];
+const run=(c,first,hits=0,pen=0)=>{c.decision=-1;S.decide(c,1);c.grid=1;c.active=true;S.classify(c,rows(c,field(c,first),{[first[0]]:80},{[S.me(c)]:{penalty:pen,best:80}}),hits,0)};
+H('rivalry won while 1st with the teammate 2nd');
+for(const [t,tm] of [[0,0],[1,2],[4,6]]){const c=fresh(t,tm);let n=0;while(c.rivalsBeaten<1&&n++<6)run(c,[S.me(c),S.me(c)+1]);console.log('tier',t,'after',c.round,'rounds rival',c.rival, 'seasonEnd',S.seasonEnd(c)); try{if(!S.seasonEnd(c)){G.weekend(c,routes,'','');console.log('home ok')}}catch(e){console.log('home throws',e.message)} try{G.D.rivals(c,0);console.log('rivals page renders:',strip(G.D.rivals(c,0)).slice(0,260))}catch(e){console.log('rivals page throws',e.message)}
+ const before=c.round; if(!S.seasonEnd(c)){run(c,[S.me(c),S.me(c)+1]);console.log('next round report rival:',c.history.at(-1).rival,'-> rival',c.rival)}}
+H('licence at the limit and promotion');
+for(const [start,pen] of [[9,5],[10,5],[11,5],[8,10]]){const c=fresh(0);while(c.round<3)run(c,[S.me(c),3]);c.licence=start;c.trust=80;run(c,[S.me(c),3],1,pen);console.log('licence before last race',start,'pen',pen,'-> licence',c.licence,'promoted',S.promoted(c),'drop',c.drop, '| note',c.history.at(-1).note);const d=clone(c);S.contract(d,S.offers(d)[0]);console.log('   next season tier',d.tier,'drop',d.drop,'licence',d.licence)}
+H('season end research');
+{const c=fresh(1);while(!S.seasonEnd(c))run(c,[S.me(c),5]);c.rp=3000;c.cash=9000;const t=S.techFor(c).find(t=>S.techState(c,t)==='ready');const rp=c.rp;S.research(c,t.id);console.log('researched',t.id,'paid',rp-c.rp,'jobs',c.jobs);S.build(c,0);console.log('fac',c.fac);for(const team of S.offers(c)){const d=clone(c);S.contract(d,team);console.log('sign',team,'was',c.team,'tier',c.tier,'->',d.tier,'jobs',d.jobs.length,'rp',d.rp,'tech has it',d.tech.includes(t.id),'fac',d.fac,'trust',d.trust,'wire',d.wire.find(w=>w.tag==='Contract').title)}}
+H('promotion: own index labelled Your team');
+{const c=fresh(0,0);while(!S.seasonEnd(c))run(c,[S.me(c),5]);console.log(S.offers(c),strip(G.RS.season(c,0)).slice(0,700))}
+H('refused talk drops the team from the list');
+{let found=0;for(let s=1;s<400&&found<2;s++){const c=fresh(1,0);c.seed=s;while(!S.seasonEnd(c))run(c,[5,6,7,8,9,10,11,S.me(c)]);c.fame=c.fame.map(()=>20);c.fame[1]=80;c.fame[2]=70;c.fame[3]=53;const a=S.offers(c);S.negotiate(c,3,0);if(!c.talks[3].ok){found++;const b=S.offers(c);console.log('offers',a,'->',b,'| panel now:',strip(G.RS.season(c,3)).match(/(Sign|Stay) with \w+/g), 'fame3',c.fame[3])}}}
+H('more pay 25%');
+{const c=fresh(1,0);while(!S.seasonEnd(c))run(c,[S.me(c),5]);for(const team of S.offers(c)){const a=S.terms(c,team,2);const d=clone(c);d.talks[team]={ask:0,ok:true};const b=S.terms(d,team,2);console.log(team,S.interest(c,team),a.pay,b.pay,'+'+((b.pay/a.pay-1)*100).toFixed(1)+'%')}}
+H('create: pay of a team changes when picked');
+{const c=S.start('','India',0,1);for(let i=0;i<5;i++){const other=clone(c);other.team=(i+1)%5;const own=clone(c);own.team=i;console.log(S.teamName(0,i),'not picked',S.terms(other,i,0).pay,'picked',S.terms(own,i,0).pay,'target',S.terms(other,i,0).target,S.terms(own,i,0).target)}}
+H('sprint points');
+{const c=fresh(4,8);while(c.round<2){if(S.isSprint(c)){c.active=true;S.classifySprint(c,rows(c,field(c,[S.me(c)])),0,0)}run(c,[S.me(c),3])}console.log('standings',c.stats[S.me(c)],'statistics',R.statistics(c).points,'season results',strip(G.ST.seasonResults(c)).slice(0,330))}
+H('news map at the start of a new season');
+{const c=fresh(0);while(!S.seasonEnd(c))run(c,[S.me(c),5]);S.contract(c,3);console.log(S.news(c)[0],'map drawn for',c.history.at(-1).track,'venue',S.venue(c), G.P.news(c,routes).split('<svg')[1].slice(0,120)===G.map?.()); const h=G.P.news(c,routes), k=G.calendar(c,routes); const vb=h.match(/viewBox="([^"]+)"/)[1]; console.log('viewBox of lead map is among this season calendar:',k.includes(vb))}
+H('team titles vs constructors table with sprints');
+{let diff=0,n=0;const rnd=rng(7);for(let s=0;s<60;s++){const c=fresh(3,8);c.seed=s*31;while(!S.seasonEnd(c))race(c,rnd,{win:3});n++;const sum=i=>c.stats[i*2]+c.stats[i*2+1];const top=[...Array(10).keys()].every(i=>sum(i)<=sum(8));if(top!==(R.statistics(c).teamTitles===1)){diff++; if(diff===1)console.log('table top',top,'statistics titles',R.statistics(c).teamTitles)}}console.log('mismatch',diff,'of',n)}
+H('perks at each threshold');
+{const base=fresh(4,6);base.jobs=[];const t=S.techById.get('p2');let last=-1;for(let trust=0;trust<=100;trust+=1)for(const role of [0,1,2]){const c=clone(base);c.trust=trust;c.deal.role=role;const s=S.share(c);(globalThis.seen??={})[s]??=[S.slots(c),S.rushCost(c,{id:'p2',ready:2}).toFixed(1),S.failRisk(c,2).toFixed(3),S.techCost(c,t),S.raceRp(c,10,true)].join(' ')}const more=clone(base);for(const k of [10,20]) for(let trust=0;trust<=100;trust++){const c=clone(base);c.trust=trust;c.badges=S.accolades.map(a=>a.id).slice(0,k);const s=S.share(c);seen[s]??=[S.slots(c),S.rushCost(c,{id:'p2',ready:2}).toFixed(1),S.failRisk(c,2).toFixed(3),S.techCost(c,t),S.raceRp(c,10,true)].join(' ')}for(const s in seen)console.log(s,seen[s])}
+H('old saves');
+for(const v of [2,3]){const c=fresh(2,3);for(let i=0;i<3;i++)run(c,[S.me(c),2]);c.grid=4;c.active=true;c.decision=1;const o=clone(c);o.v=v;delete o.look;if(v===2)for(const k of ['seats','deal','fame','met','metRound','talks','visit','perk','fac','sessions','badges','built','inbox','wire','moves','shift','rules'])delete o[k];const lost=S.upgrade(o);console.log('v',v,'lost',lost,'now',o.v,'rating',S.rating(o,S.me(o)).overall,'was',S.rating(c,S.me(c)).overall,'active',o.active,'event same',S.eventId(o)===S.eventId(c));strip(G.weekend(o,routes,'',''));G.contract(o,0,'');G.recognition(o)}

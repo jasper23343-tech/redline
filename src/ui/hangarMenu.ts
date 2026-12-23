@@ -13,7 +13,7 @@ export function hangarMenu(car:Car,byTeam:boolean,title:string,action:string,loa
   const rows=byTeam? TEAMS.filter(t=>!t.id.startsWith('edition-')).map(t=>{
     const c=CARS.find(x=>x.id===t.car)!;
     return `<button data-nav data-id="entry-${t.id}" data-entry="${t.id}" class="${pick===t.id?'on':''}">
-    <i style="background:${hex(t.chip)}"></i><span>${t.name}<small>${c.name} · ${paintLabel(t.id)}</small></span>
+    <i style="background:${hex(t.chip)}"></i><span>${t.name}<small>${c.name}</small></span>
     ${badge(t)?`<img src="${badge(t)}" alt="">`:`<em>${t.short}</em>`}</button>`;
   }):makes.map(make=>{
     const cs=CARS.filter(c=>brand(c)===make), active=make===brand(car);
@@ -29,23 +29,23 @@ export function hangarMenu(car:Car,byTeam:boolean,title:string,action:string,loa
   }).join('');
   return `<section class="hangar">
     <aside>
-      <header><small>APEX / CIRCUIT</small><h1>Hangar</h1></header>
+      <header><small><b>Apex /</b> Circuit</small><h1>Hangar</h1></header>
       <nav>${['Brands','Teams'].map((n,i)=>`<button data-nav data-id="filter-${i}" data-browse="${i}" aria-pressed="${byTeam===!!i}">${n}</button>`).join('')}</nav>
       <div class="makes">${rows.join('')}</div>
-      <button data-nav data-id="picker-back" data-picker-back>‹ &nbsp; Back</button>
+      <button data-nav data-id="picker-back" data-picker-back><i aria-hidden="true">‹</i> Back</button>
     </aside>
     <article>
-      <header><small>${title} &nbsp; / &nbsp; GT3</small><h2>${car.name}</h2>
+      <header><small>${title.replace(/\s*\/\s*/g,'<i>/</i>')}<i>/</i>GT3</small><h2>${car.name}</h2>
         <div class="models">${models.length>1?models.map(c=>`<button data-nav data-id="car:${c.id}" data-car="${c.id}" aria-pressed="${c===car}">${c.name}</button>`).join(''):car.layout}</div>
       </header>
-      <div class="turntable" data-orbit><span>↔ &nbsp; Drag to rotate</span></div>
+      <div class="turntable" data-orbit><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 9A8.5 8.5 0 0 0 5 7.5M4 15a8.5 8.5 0 0 0 15 1.5M5 3v4.5h4.5M19 21v-4.5h-4.5"/></svg>Drag to rotate</span></div>
       <div class="paint">
-        ${replicas.length?`<small>Replica</small>${swatches(replicas)}`:''}
-        <small>Custom</small>${swatches(custom)}
-        <b>${team?.name??'Original'} ${team?' / #'+team.numbers[0]:''}<small>${paintLabel(pick)}</small></b>
+        <b>${team?.name??'Original'}${team?' / #'+team.numbers[0]:''}</b>
+        <small>Livery</small>${swatches([...replicas,...custom])}
+        <em>${paintLabel(pick)}</em>
       </div>
       <footer><div class="values">${[['Power',Math.round(stats.kw),'kW'],['Weight',stats.kg.toLocaleString('en-US'),'kg'],['Downforce',(stats.downforce/1000).toFixed(1),'kN'],['Top speed',Math.round(stats.topKmh),'km/h']].map(([label,value,u])=>`<div><small>${label}</small><strong>${value}</strong> <em>${u}</em></div>`).join('')}</div>
-      <button data-nav data-id="confirm" data-confirm class="ax-cta" ${loading?'disabled':''}>${loading?'Loading…':action} &nbsp; →</button></footer>
+      <button data-nav data-id="confirm" data-confirm class="ax-cta" ${loading?'disabled':''}>${loading?'Loading…':action}<svg viewBox="0 0 44 20" aria-hidden="true"><path d="M0 10h42M33 1.5l9 8.5-9 8.5"/></svg></button></footer>
     </article>
   </section>`;
 }

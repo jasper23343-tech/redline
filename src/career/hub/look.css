@@ -1,0 +1,119 @@
+.l-page {
+  position: relative;
+  display: grid;
+  grid-template-columns: 42%;
+}
+.l-page > .h-slot {
+  position: absolute;
+  inset: -4em calc(-1 * var(--side)) -1em 42%;
+}
+.l-page > .h-panel {
+  max-height: 100%;
+}
+.l-sections {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr) 1.6fr;
+  gap: 0.35em;
+  padding: 0.3em 1em 0.7em;
+}
+.h-hub .l-page .h-item {
+  margin: 0;
+  min-width: 0;
+  text-align: center;
+}
+.h-hub .l-page .l-section {
+  padding: 0.55em 0.3em;
+}
+.l-page .h-body {
+  flex: 1;
+}
+.l-group {
+  margin-bottom: 0.8em;
+}
+.l-group h4 {
+  display: flex;
+  gap: 0.8em;
+  margin: 0 0 0.35em;
+  font-size: 0.9em;
+  font-weight: 400;
+  color: var(--muted);
+}
+.l-group h4 span {
+  color: #fff;
+}
+.l-group > div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.35em;
+}
+.l-three > div {
+  grid-template-columns: repeat(3, 1fr);
+}
+.l-five > div {
+  grid-template-columns: repeat(5, 1fr);
+}
+.l-colours > div {
+  grid-template-columns: repeat(auto-fill, minmax(2.3em, 1fr));
+}
+.l-wide > div {
+  grid-template-columns: repeat(13, 1fr);
+  gap: 0.2em;
+}
+.h-hub .l-wide .l-swatch {
+  padding: 0.25em;
+}
+.l-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1em;
+}
+.l-count > div {
+  grid-template-columns: 1fr 1fr 1.3fr 1fr 1fr;
+  align-items: center;
+}
+.h-hub .l-page .l-word {
+  padding: 0.55em 0.2em;
+}
+.h-hub .l-page .l-swatch {
+  height: 2.3em;
+  padding: 0.32em;
+}
+.l-swatch i {
+  display: block;
+  height: 100%;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 0.45em), calc(100% - 0.45em) 100%, 0 100%);
+}
+.l-number {
+  text-align: center;
+  font-size: 2.6em;
+  font-weight: 800;
+  line-height: 1;
+}
+.l-foot {
+  padding: 0.5em 1em 1em;
+}
+.h-hub .l-foot .h-item {
+  width: 100%;
+}
+@media (max-width: 899px) {
+  .l-page {
+    display: flex !important;
+    flex-direction: column;
+  }
+  .l-page > .h-panel {
+    max-height: none;
+  }
+  .l-sections {
+    grid-template-columns: 1fr 1fr;
+  }
+  .h-hub .l-page .h-item {
+    min-height: 44px;
+  }
+  .l-colours > div {
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+    gap: 0.35em;
+  }
+  .l-five > div {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

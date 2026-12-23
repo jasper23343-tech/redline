@@ -8,6 +8,7 @@ import { paintMaterial, glassMaterial, suedeMaterial } from './materials';
 import { cabinFaceMask, cabinCutMask } from './cabinTrim';
 import { LIVERIES, DEFAULT_LIVERY, liveryAtlas, liveryUniforms, liveryImage, type Livery, type LiveryAtlas } from './livery';
 import { tyreSag, tyreWobble } from './Damage';
+import { gt3Kit, raceWheel } from './gt3Kit';
 
 type Vec3 = [number, number, number];
 
@@ -68,6 +69,7 @@ export class CarModel {
   /** 0..1: head and tail lights on */
   lights = 0;
   loaded = false;
+  private kit: THREE.Object3D | null = null;
 
   constructor(private readonly cfg: ModelConfig) {
     this.root.name = 'car-model';
@@ -125,6 +127,7 @@ export class CarModel {
     this.bakeToCarSpace(scene);
     if (cfg.ownCabin) this.splitCabin();
     else this.trimCabin();
+    if (cfg.gt3Kit) this.root.add(this.kit = gt3Kit({ paint: this.paint, rim: mats.rim }, shadows));
     if (cfg.tailLens !== undefined) this.tailLensFromGlass(cfg.tailLens, mats);
     this.headMat = mats.head;
     this.findHeadlamps(scene, mats.head);
@@ -159,6 +162,7 @@ export class CarModel {
       node.position.set(0, 0, 0);
       node.quaternion.copy(base);
       node.scale.set(1, 1, 1);
+      if (cfg.gt3Kit) raceWheel(node, rest.x < 0 ? -1 : 1, mats.raceRim, mats.nut, shadows);
       // a per-wheel disc material so each can glow on its own
       let disc: THREE.MeshStandardMaterial | null = null;
       node.traverse((o) => {
@@ -277,6 +281,8 @@ export class CarModel {
     return {
       tyre: std({ color: 0x141414, roughness: 0.86, metalness: 0 }),
       rim: new THREE.MeshPhysicalMaterial({ color: 0x24262a, roughness: 0.3, metalness: 1, clearcoat: 0.6, clearcoatRoughness: 0.15 }),
+      raceRim: std({ color: 0x55585d, roughness: 0.34, metalness: 0.9, side: THREE.DoubleSide }),
+      nut: std({ color: 0xe0a400, roughness: 0.35, metalness: 0.5 }),
       disc: std({ color: 0x5c5f63, roughness: 0.52, metalness: 0.9, emissive: 0xff3a08, emissiveIntensity: 0 }),
       metal: std({ color: 0x8f9398, roughness: 0.3, metalness: 1 }),
       chrome: std({ color: 0xe2e4e6, roughness: 0.06, metalness: 1 }),
@@ -420,6 +426,7 @@ export class CarModel {
 
   /** the model's own cabin is shown everywhere but the cockpit view (ownCabin models) */
   setInterior(inside: boolean) {
+    if (this.kit) this.kit.visible = !inside;
     for (const o of this.cabinNodes) o.visible = !inside;
     for (const m of this.cabinMats) m.visible = !inside;
     for (const mesh of this.cabinPaint) (mesh.material as THREE.Material[])[0] = inside ? this.cabinTrim : this.paint;

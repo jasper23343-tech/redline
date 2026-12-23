@@ -7,7 +7,7 @@ import { HangarFrame } from './hangar/frame';
 const EXPOSURE = 1.04;
 
 /** A race garage at sunset with its own light rig and frame pipeline (hangar/frame.ts). The low sun comes in
- * through the open door: a shadowed directional light, haze ray-marched through its beam, and dust motes. The
+ * through the window wall: a shadowed directional light, haze ray-marched through its beam, and dust motes. The
  * preview shares the loaded car's geometry and paint uniforms, without disturbing its position on the track.
  * Every light is created here, once. */
 export class Hangar {
@@ -35,13 +35,13 @@ export class Hangar {
     this.room = buildRoom(scene, renderer, () => this.bake());
     this.room.reflection.tRefl.value = this.frame.reflection;
 
-    // skylight through the door and bounce off the sunlit floor; the battens overhead; a soft key on the camera side
-    scene.add(new T.HemisphereLight(0x93abcc, 0x6a5444, .42));
-    const top = new T.DirectionalLight(0xe9f0ff, .6); top.position.set(.6, 10, 1.5);
-    const key = new T.DirectionalLight(0xdfe7f4, 1.35); key.position.set(-3, 2.6, 8);
+    // skylight through the window and bounce off the sunlit floor; the battens overhead; a soft key on the camera side
+    scene.add(new T.HemisphereLight(0x93abcc, 0x6a4a34, .3));
+    const top = new T.DirectionalLight(0xe9f0ff, .8); top.position.set(.6, 10, 1.5);
+    const key = new T.DirectionalLight(0xe6ecf6, 1.7); key.position.set(-3, 2.6, 8);
     const sun = sunLight();
     scene.add(top, key, sun, sun.target);
-    scene.environmentIntensity = 1;
+    scene.environmentIntensity = .8;
 
     const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256;
     const ctx = canvas.getContext('2d')!, g = ctx.createRadialGradient(128, 128, 10, 128, 128, 128);
@@ -103,9 +103,9 @@ export class Hangar {
     const r = this.renderer, { x: w, y: h } = r.getSize(this.size);
     this.dust.uniforms.uScale.value = h * r.getPixelRatio() / 768;
     const cam = this.camera;
-    cam.setViewOffset(w, h, -.15 * w, 0, w, h);
-    const dist = Math.max(6.55, 12.6 / (w / h));
-    cam.position.set(0, 1.58, dist); cam.lookAt(0, .61, 0);
+    cam.setViewOffset(w, h, -.1 * w, 0, w, h);
+    const dist = Math.max(6.45, 11.9 / (w / h));
+    cam.position.set(0, 1.36, dist); cam.lookAt(0, .58, 0);
 
     const shadows = r.shadowMap.enabled;
     r.shadowMap.enabled = true;

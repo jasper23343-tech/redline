@@ -17,7 +17,6 @@ import { paintLabel, badge, teamById, PRIVATEER, savedDamage, saveDamage, savedT
 export type Screen = 'play' | 'garage' | 'records' | 'settings';
 
 export type FrontEvent =
-  | { type: 'club' }
   | { type: 'start'; mode: ModeId; variant: string }
   | { type: 'resume' }
   | { type: 'restart' }
@@ -137,7 +136,7 @@ export class FrontEnd {
   private setup: CarSetup;
   private profile: Profile;
   private bestLap: () => number | null;
-  private readonly circuit: Circuit;
+  private circuit: Circuit;
   private car: Car;
   private emitTimer = 0;
   private pending: FrontEvent | null = null;
@@ -166,6 +165,12 @@ export class FrontEnd {
   onEvent(cb: (e: FrontEvent) => void) { this.cb = cb; }
   get isOpen() { return this.layer !== null; }
   /** the car now in the game (after a swap, or when one failed) */
+  /** the world moved to another circuit in place: labels, records and the circuit picker follow */
+  setCircuit(c: Circuit) {
+    this.circuit = c;
+    if (this.layer === 'menu') this.render();
+  }
+
   setCar(car: Car) {
     this.car = car;
     this.loadingCar = false;
@@ -189,12 +194,6 @@ export class FrontEnd {
     this.render();
   }
 
-  clubRace() {
-    this.choosing={mode:'race',variant:'club'};
-    this.weatherPick=undefined;this.tyreOverride=null;
-    this.raceSetup.team=savedTeam(this.car.id);
-    this.layer='race';this.el.classList.add('on');this.render();
-  }
   private selectCar(mode?:ModeId, variant = '') {
     this.fromLobby = this.inLobby;
     if(mode==='race'){this.weatherPick=undefined;this.tyreOverride=null;}
@@ -207,7 +206,7 @@ export class FrontEnd {
   private lobby() {
     return `<section class="grid-home">
       <div class="home-brand">APEX<i></i>CIRCUIT</div>
-      <nav>${['play','garage','leaderboard','account','records','settings','credits'].map(k=>`<button data-id="home-${k}" data-nav data-home="${k}">${k}${icon('arrow')}</button>`).join('')}</nav>
+      <nav>${['play','career','garage','leaderboard','account','records','settings','credits'].map(k=>`<button data-id="home-${k}" data-nav data-home="${k}">${k}${icon('arrow')}</button>`).join('')}</nav>
       <footer><b>${this.car.name}</b> <span>${this.circuit.short} &nbsp; / &nbsp; GT3</span></footer>
     </section>`;
   }
@@ -416,7 +415,7 @@ export class FrontEnd {
     </section>`;
   }
 
-  /** the circuit every mode runs on; picking another one saves it and reloads into it */
+  /** the circuit every mode runs on; picking another one saves it and rebuilds the world in place (main.ts) */
   private circuitPicker(): string {
     const b = (c: Circuit) => `<button class="${c.id === this.circuit.id ? 'on' : ''}" data-nav data-id="circ:${c.id}" data-circuit="${c.id}">
         <b>${c.title}</b><span class="num">${c.km.toFixed(1)} km · ${c.corners} corners</span></button>`;
@@ -674,9 +673,11 @@ export class FrontEnd {
     const start = t.closest<HTMLElement>('[data-start]');
     if (t.closest('[data-lobby]')) return this.showLobby();
     const home = t.closest<HTMLElement>('[data-home]')?.dataset.home;
+    if(home==='career'||start?.dataset.start?.startsWith('career:')){
+      const url=new URL(location.href);url.searchParams.set('career','1');location.assign(url);return;
+    }
     if (home==='account'||home==='leaderboard') return standings(this.circuit.id,home==='account');
     if (home === 'credits') { this.layer = 'credits'; this.render(); return; }
-    if (home==='play') return this.emit({type:'club'});
     if (home==='garage') return this.selectCar();
     if (home) return this.showMenu(home as Screen);
     if (t.closest('[data-garage-picker]')) return this.selectCar();

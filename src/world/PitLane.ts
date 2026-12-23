@@ -35,7 +35,7 @@ type Motion = (time:number,v:Vehicle)=>void;
 // Shared Blender geometry. Each bay supplies its own paint and live service board.
 let station: Promise<T.Group> | undefined;
 function equipment(){
-  station ??= new GLTFLoader().loadAsync(import.meta.env.BASE_URL+'assets/club/pit_station.glb')
+  station ??= new GLTFLoader().loadAsync(import.meta.env.BASE_URL+'assets/pit/pit_station.glb')
     .then(file=>file.scene).catch(error=>{station=undefined;throw error});
   return station;
 }

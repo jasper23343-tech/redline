@@ -180,7 +180,6 @@ export class TrackModel {
   hasKerbK(k: number, side = 0) { return this.track.kerbAtK(k, side); }
   /** barrier type to draw at sample k on one side: 0 armco, 1 concrete wall, 2 painted wall (see paintedWalls) */
   wallType(k: number, side: number): number {
-    if(this.track.clubOpening(this.sAt(k),side))return -1;
     const w = this.track.wallTypeAtK(k, side);
     return w === 2 && !this.paintedWalls ? 0 : w;
   }

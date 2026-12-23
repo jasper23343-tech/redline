@@ -146,6 +146,18 @@ export class PlayerCar {
     disposeUnused(old, ctx.scene);
   }
 
+  /**
+   * After the world moved to another circuit (ctx.track replaced): a new Vehicle on that track with the same
+   * spec and wheelbase, and the camera rig pointed at it. The caller re-applies setup and weather, as after swap().
+   */
+  retrack(): void {
+    this.vehicle = new Vehicle(this.car.spec, this.ctx.track, this.cfg.hull);
+    if (this.model.wheelPos.length === 4) this.vehicle.layout(this.model.wheelPos);
+    this.rig.track = this.ctx.track;
+    this.shadowHint = -1;
+    this.applySettings(this.ctx.settings);
+  }
+
   /** programs are keyed by the target too (tone mapping and output space): compile against the game's */
   private compile(stage: THREE.Scene): Promise<unknown> {
     const r = this.ctx.renderer, prev = r.getRenderTarget();
@@ -188,8 +200,8 @@ export class PlayerCar {
     for (const l of [...this.heads, this.cabin]) l.layers.enable(REFLECT_LAYER); // same light set in the puddle capture
   }
 
-  reset(s: number, parked=false) {
-    this.vehicle.reset(s,parked);
+  reset(s: number) {
+    this.vehicle.reset(s);
     this.fx.clear();
     this.rig.snap();
     this.pose();
@@ -240,8 +252,8 @@ export class PlayerCar {
   /** cockpit view or not: glass gets lighter inside; a model with its own cabin swaps it for the GT3 cockpit */
   private setInterior(inside: boolean, lookBack: boolean) {
     this.cockpit?.setInterior(inside && !lookBack);
-    if (!this.cfg.ownCabin) return;
     this.model.setInterior(inside);
+    if (!this.cfg.ownCabin) return;
     if (this.cockpit) this.cockpit.group.visible = inside;
   }
 
@@ -329,8 +341,6 @@ export class PlayerCar {
     tr.rightAt(p.s, _r);
     const tx = _r.z, tz = -_r.x;
     _n.set(-(hs * tx + hx * _r.x) / (2 * e), 1, -(hs * tz + hx * _r.z) / (2 * e)).normalize();
-    const floor=this.vehicle.garage?.ground(_pos,_n) ?? NaN;
-    if(Number.isFinite(floor))h=floor;
     // car heading projected on the ground plane
     const fwd = _fwd.set(0, 0, -1).applyQuaternion(_quat);
     fwd.addScaledVector(_n, -fwd.dot(_n)).normalize();

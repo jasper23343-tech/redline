@@ -442,7 +442,7 @@
 .home-brand { display:flex; align-items:center; gap:.17em; font:italic 800 min(6.1vw,10vh)/1 var(--display); letter-spacing:-.035em; }
 .home-brand i { background:var(--lime); height:.8em; width:.12em; transform:skew(-18deg); }
 .grid-home nav { margin:auto 0; display:grid; gap:.5vh; width:min(29vw,39vh); }
-.grid-home button { display:flex; align-items:center; justify-content:space-between; text-transform:uppercase; font:italic 800 min(2.4vw,4.2vh)/1 var(--display); padding:.34em .65em; color:#ebececd9; border-bottom:1px solid #ffffff22; }
+.grid-home button { display:flex; align-items:center; justify-content:space-between; text-transform:uppercase; font:italic 800 min(2.4vw,3.55vh)/1 var(--display); padding:.34em .65em; color:#ebececd9; border-bottom:1px solid #ffffff22; }
 .grid-home button svg { opacity:0; width:.9em; height:.9em; }
 .grid-home button.foc,.grid-home button:hover { background:var(--lime); clip-path:polygon(0 0,100% 0,95% 100%,0 100%); color:#0d1116; }
 .grid-home button.foc svg { opacity:1; margin-right:.5em; }
@@ -476,48 +476,78 @@
 .grid-credits b { color:white; }
 .grid-credits button { margin-top:1em; }
 @media (max-aspect-ratio: 4/3) { .fleet .ax-cars .row { grid-template-columns:repeat(2,minmax(0,1fr)); } .fleet footer strong { display:none; } }
-.hangar{position:absolute;inset:0;display:grid;grid-template-columns:29% 1fr;background:linear-gradient(180deg,#090e18ec,transparent 34%,transparent 59%,#070c15e8 84%,#070b12);font-family:var(--display);text-transform:uppercase}
-.hangar aside,.hangar article{display:flex;flex-direction:column;min-height:0;min-width:0;padding:5vh 3vw}
-.hangar aside{background:linear-gradient(115deg,#10151eff,#0d1219f2);border-right:1px solid #ffffff24;padding-right:2vw}
-.hangar small{display:block;font:700 .85em/1.3 var(--display);letter-spacing:.15em;color:#aab7c8}
-.hangar header small{color:var(--lime);font-size:1em}
-.hangar h1,.hangar h2{margin:.12em 0 .27em;font:italic 800 3.55em/1 var(--display)}
-.hangar h2{font-size:clamp(23px,3.65vw,8vh)}
-.hangar nav,.hangar .models{display:flex;gap:.4em}
-.hangar nav{margin:1.5vh 0; border-bottom:1px solid #fff2}
-.hangar nav button,.hangar .models button,.hangar [data-picker-back]{padding:.68em 1.1em;color:#bec7d0;background:#ffffff0c;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
-.hangar nav button{flex:1;text-align:center}
-.hangar button[aria-pressed=true]:not([data-skin]){background:var(--lime);color:#0d1118}
-.hangar .makes{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#596272 transparent;flex:1;padding-right:.55em}
-.hangar .makes button{display:flex;align-items:center;gap:.62em;border-bottom:1px solid #ffffff17;width:100%;padding:.58em .64em;font:italic 700 1.32em/1.1 var(--display);text-transform:uppercase}
-.hangar .makes span{flex:1}
-.hangar .makes small{letter-spacing:.06em;font-size:.58em;margin-top:.4em}
-.hangar .makes i{width:.24em;height:1.8em}
-.hangar .makes img{width:2.2em;height:1.55em;object-fit:contain}
-.hangar .makes i.logo{width:1.5em;height:1.25em;flex:none;background:currentColor;-webkit-mask:var(--logo) center/contain no-repeat;mask:var(--logo) center/contain no-repeat;opacity:.85}
-.hangar .makes button.on i.logo{opacity:1}
-.hangar .makes em{color:#8f9baa;font-size:.71em}
-.hangar button.foc:not(.ax-cta),.hangar button:hover:not(.ax-cta){box-shadow:inset 0 0 0 1px #ffffff66}
-.hangar .makes button.on{background:#c5f7361a;color:var(--lime);border-left:3px solid var(--lime)}
-.hangar [data-picker-back]{margin-top:2vh;text-align:center}
-.hangar article{padding-inline:4vw}
-.hangar .models{font-size:1.05em;color:#dae1eb;font-weight:600;letter-spacing:.04em}
-.hangar .turntable{flex:1;cursor:grab;touch-action:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:1.8vh}
+/* the garage: 1em is 1/100 of a 16:9 frame's width, so the layout scales as one picture */
+.hangar{position:absolute;inset:0;display:grid;grid-template-columns:17.35em 1fr;font:600 clamp(9px,min(1vw,1.778vh),30px)/1.2 var(--display);text-transform:uppercase;color:#f4f6f8}
+.hangar aside,.hangar article{display:flex;flex-direction:column;min-height:0;min-width:0}
+.hangar aside{position:relative;overflow:hidden;padding:2em .75em 1.85em;background:#0a0d11;border-right:1px solid #ffffff40}
+.hangar aside:before{content:'';position:absolute;top:0;right:1em;width:2.6em;height:1.9em;background:repeating-linear-gradient(118deg,transparent 0 .75em,#3a4048 .75em 1.35em)}
+.hangar article{padding:3.1em 1.3em 2.2em 2.4em;background:linear-gradient(90deg,#090c10b8,transparent 42%) top/100% 15em no-repeat,linear-gradient(180deg,transparent 70%,#080b0fd9 86%,#080b0f)}
+.hangar small{display:block;font-weight:600;font-size:1em}
+.hangar header small{font:italic 700 1.4em/1.2 var(--display);color:var(--lime);letter-spacing:.01em}
+.hangar header small b{color:#fff;font-weight:700}
+.hangar header small i{margin:0 .75em}
+.hangar h1,.hangar h2{font:italic 800 3em/1 var(--display);margin:.1em 0 0;letter-spacing:-.005em}
+.hangar aside header{padding:0 0 0 .7em}
+.hangar h2{font-size:3.95em;margin:.06em 0 .24em -.03em;text-shadow:0 .03em .3em #0009}
+.hangar nav{display:flex;gap:.1em;margin:1.7em .55em 1.15em}
+.hangar .models{display:flex;flex-wrap:wrap;gap:.1em;font-style:italic;font-weight:700;font-size:1.05em}
+/* slanted buttons: the skew lives on a layer behind upright text */
+.hangar nav button,.hangar .models button,.hangar [data-picker-back],.hangar .ax-cta{position:relative;isolation:isolate;background:none;border:0;clip-path:none;box-shadow:none;transform:none;font:italic 700 1.14em/1 var(--display);text-transform:uppercase;letter-spacing:.01em;color:#eef1f4}
+.hangar nav button:before,.hangar .models button:before,.hangar [data-picker-back]:before,.hangar .ax-cta:before{content:'';position:absolute;inset:0;z-index:-1;transform:skewX(-13deg);border-radius:.14em;background:#10151ae0;border:1px solid #59616a}
+.hangar nav button{flex:1;padding:.62em 0;text-align:center}
+.hangar .models button{padding:.6em 1.55em;font-size:1.13em}
+.hangar button[aria-pressed=true]:not([data-skin]){color:#0b0e11}
+.hangar button[aria-pressed=true]:not([data-skin]):before{background:var(--lime);border-color:var(--lime)}
+.hangar .makes{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#596272 transparent}
+.hangar .makes button{position:relative;display:flex;align-items:center;gap:1.05em;width:100%;min-height:2.27em;padding:.2em .75em .2em .95em;border:1px solid transparent;font:italic 700 1.14em/1.1 var(--display);text-transform:uppercase;text-align:left;color:#f4f6f8}
+.hangar .makes button:after{content:'';position:absolute;left:.65em;right:.5em;bottom:-1px;height:1px;background:#ffffff21}
+.hangar .makes span{flex:1;min-width:0}
+.hangar .makes small{font-size:.68em;color:#96a1ad;letter-spacing:.02em;margin-top:.25em}
+
+.hangar .makes span,.hangar .makes small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hangar .makes i{flex:none;width:.24em;height:1.7em}
+.hangar .makes i:not([style]){width:2.1em;height:auto;text-align:center;font:italic 800 1.15em/1 var(--display)}
+.hangar .makes i.logo{width:2.1em;height:1.6em;background:currentColor;-webkit-mask:var(--logo) center/contain no-repeat;mask:var(--logo) center/contain no-repeat}
+.hangar .makes img{width:2.1em;height:1.5em;object-fit:contain}
+.hangar .makes em{color:#b4bcc5;font-size:.78em;font-weight:600}
+.hangar .makes button.on{color:var(--lime);border:1px solid var(--lime);border-left-width:.32em;border-radius:.2em;background:#c5f7360d;padding-left:.68em}
+.hangar .makes button.on:after{content:none}
+.hangar .makes button.on em{color:#fff}
+.hangar .foc:not(.ax-cta):not([data-skin]),.hangar button:hover:not(.ax-cta):not([data-skin]){box-shadow:none;filter:brightness(1.18)}
+.hangar .makes button.foc:not(.on),.hangar .makes button:hover:not(.on){background:#ffffff14}
+.hangar nav .foc:before,.hangar .models .foc:before,.hangar [data-picker-back].foc:before{border-color:#fff}
+.hangar [data-picker-back]{margin:1.2em .55em 0;padding:.72em 1.6em;text-align:left}
+.hangar [data-picker-back]:before{border-right:.2em solid var(--lime);transform:skewX(-24deg)}
+.hangar [data-picker-back] i{margin-right:.7em}
+.hangar .turntable{flex:1;cursor:grab;touch-action:none}
 .hangar .turntable:active{cursor:grabbing}
-.hangar .turntable span{position:absolute;top:5vh;right:4vw;font-weight:600;letter-spacing:.12em;background:#10151d9e;padding:.38em .85em;font-size:.85em;color:#d3dde6}
-.hangar .paint,.hangar footer,.hangar .values{display:flex;align-items:center;gap:1em}
-.hangar .paint b small{display:block;text-align:right;color:var(--lime);font-size:.74em;margin-top:.35em}
-.hangar .paint{flex-wrap:wrap;border-bottom:1px solid #ffffff32;padding:1.1em 0 1.5em}
-.hangar [data-skin]{width:2.7em;height:1.75em;transform:skew(-14deg);background:linear-gradient(120deg,var(--base) 48%,var(--stripe) 49% 67%,var(--base) 68%);border:1px solid #ffffff52}
-.hangar [data-skin][aria-pressed=true]{outline:2px solid var(--lime);outline-offset:3px}
-.hangar .paint b{font-style:italic;letter-spacing:.03em;margin-left:auto;font-size:1.22em}
-.hangar footer{padding-top:2.55vh}
-.hangar .values{flex:1;justify-content:space-between;margin-right:1vw}
-.hangar strong{font:italic 800 2em/1.25 var(--display)}
-.hangar footer em{font-size:.86em;color:#bdc9d1;font-weight:600}
-.hangar .ax-cta{font-size:1.36em;white-space:nowrap;padding:.95em 1.55em}
-.hangar .ax-cta:disabled{opacity:.55}
-@media(max-aspect-ratio: 13/10){.hangar aside{padding:4vh 1vw}.hangar article{padding-inline:2vw}.hangar footer{flex-wrap:wrap}.hangar .values{min-width:100%}.hangar .paint{gap:.6em;flex-wrap:wrap}.hangar .makes button{font-size:1.1em}}
+.hangar .turntable span{position:absolute;top:2.55em;right:2.1em;display:flex;align-items:center;gap:.9em;font:italic 600 1.14em/1.4 var(--display);letter-spacing:.03em;text-shadow:0 0 .5em #000}
+.hangar svg{fill:none;stroke:currentColor;stroke-width:1.8}
+.hangar .turntable svg{width:1.35em}
+.hangar .paint,.hangar footer,.hangar .values{display:flex;align-items:center}
+.hangar .paint{position:relative;flex-wrap:wrap;gap:.7em;padding:0 0 1.15em .1em;margin-right:18em;white-space:nowrap;border-bottom:1px solid #ffffff52}
+.hangar .paint:before{content:'';width:2.7em;height:1.65em;transform:skewX(-26deg);background:linear-gradient(90deg,var(--lime) 40%,transparent 40% 54%,var(--lime) 54% 94%,transparent 94%);margin-right:.35em}
+.hangar .paint b{font:italic 700 1.55em/1.2 var(--display);padding-right:1.75em;border-right:1px solid #ffffff52}
+.hangar .paint small{font:italic 600 1.1em/1 var(--display);margin:0 .4em 0 .5em;color:#dfe4e9}
+.hangar .paint em{font:italic 600 .95em/1.2 var(--display);color:#b9c2cb;margin-left:.6em}
+.hangar [data-skin]{width:2.75em;height:1.55em;transform:skewX(-26deg);border:1px solid #ffffff70;background:linear-gradient(90deg,var(--base) 46%,var(--stripe) 46% 70%,var(--base) 70%)}
+.hangar [data-skin][aria-pressed=true]{outline:.14em solid var(--lime);outline-offset:.17em;margin:0 .3em}
+.hangar [data-skin].foc,.hangar [data-skin]:hover{border-color:#fff;filter:brightness(1.15)}
+.hangar footer{padding-top:1.1em;gap:1.5em;min-height:5.2em}
+.hangar .values{flex:1;justify-content:space-between;padding-left:1.4em}
+.hangar .values div{position:relative;flex:1}
+.hangar .values div+div{padding-left:1.4em}
+.hangar .values div+div:before{content:'';position:absolute;left:-1.3em;top:.9em;width:1px;height:2.2em;background:#ffffff80;transform:skewX(-25deg)}
+.hangar .values small{font:italic 600 1.05em/1.2 var(--display);color:#c4ccd4}
+.hangar strong{font:italic 800 2.4em/1.15 var(--display)}
+.hangar footer em{font:italic 600 1.45em/1 var(--display);text-transform:none;color:#eef1f4}
+.hangar .ax-cta{display:flex;align-items:center;justify-content:center;gap:.5em;width:9.2em;margin-right:1em;padding:.68em 0;font-size:2.1em;font-weight:800;color:#0b0e11;white-space:nowrap}
+.hangar .ax-cta:before{background:var(--lime);border:0;transform:skewX(-26deg)}
+.hangar .ax-cta:after{content:'';position:absolute;inset:0 -.95em 0 auto;width:.85em;transform:skewX(-26deg);background:linear-gradient(90deg,#8fb31c 38%,transparent 38% 60%,#5d7415 60%)}
+.hangar .ax-cta svg{width:1.3em;stroke-width:2.4}
+.hangar .ax-cta.foc:before,.hangar .ax-cta:hover:before{background:#e2ff7a}
+.hangar .ax-cta:disabled{opacity:.6}
+@media(max-aspect-ratio:13/10){.hangar{font-size:clamp(9px,1.45vw,16px)}.hangar .paint{margin-right:0}.hangar footer{flex-wrap:wrap}.hangar .values{min-width:100%}.hangar .ax-cta{margin-left:auto}}
 .race-config{width:min(94vw,83em);max-height:96vh;overflow:auto}
 .race-panes{display:grid;grid-template-columns:1fr 1fr;gap:2.8em}
 .race-config .race-conditions>label{font-size:1.15em;display:block;margin-top:.65em}

@@ -1,5 +1,4 @@
 import { publishLap } from './ui/standings';
-import { Garage } from './club/Garage';
 import * as THREE from 'three';
 import './ui/styles.css';
 import { loadSettings, saveSettings, budget, type Settings } from './core/settings';
@@ -25,15 +24,16 @@ import { Radio } from './game/Radio';
 import { Race, placeAcross } from './game/Race';
 import { AiCars } from './game/AiCars';
 import { savedTeam, playerEntry } from './game/Teams';
-import { House } from './club/House';
-import { Club } from './club/Club';
 import { Hangar } from './gfx/Hangar';
 import { DEFAULT_LIVERY, LIVERIES } from './car/livery';
 import type { CarModel } from './car/Model';
 import { modeById, type ModeId } from './game/modes';
 import { WEATHER } from './gfx/Weather';
 import { lightState } from './gfx/state';
-import { circuitDataBase, saveCircuit, selectedCircuit } from './world/circuits';
+import { circuitById, circuitDataBase, prefetchOtherCircuits, saveCircuit, selectedCircuit, useCircuitPalette, type CircuitId } from './world/circuits';
+import type { Environment } from './world/env';
+import type { TrackWorld } from './world/track';
+import { freeUnused, gpuResources } from './world/dispose';
 import { carById, recordKey, saveCar, selectedCar, type CarId } from './car/cars';
 
 /*
@@ -64,7 +64,7 @@ async function main() {
   const rememberControls = () => saveSettings(light
     ? {...backup, camera: settings.camera, headlights: settings.headlights}
     : settings);
-  const circuit = selectedCircuit();
+  let circuit = selectedCircuit();
   const carChoice = selectedCar();
   const dataBase = circuitDataBase(circuit);
   document.title = `Apex Circuit · ${circuit.short}`;
@@ -92,23 +92,24 @@ async function main() {
   const progress = (label: string, frac: number) => ui.setLoading(label, frac);
   progress(`Reading ${circuit.title}`, 0.02);
 
-  const track = await TrackData.load(dataBase);
+  let track = await TrackData.load(dataBase);
   ui.setTrack(track);
   const ctx: WorldContext = { scene, renderer, camera, track, dataBase, settings, progress };
 
-  const env = await buildEnvironment(ctx, light);
-  ctx.terrainHeight = (x, z) => env.heightAt(x, z);
-  const trackWorld = await buildTrack(ctx);
-  pitSigns(track,scene);
-  let building: House | undefined;
-  const clubhouse = () => {
-    if(!building){
-      building=new House(scene,track);
-      env.shelter(building.scene.matrixWorld);
-    }
-    return building;
+  // Everything the circuit puts in the scene. Switching circuit frees it and builds the next one in place
+  // (switchCircuit); the renderer, its compiled programs, the car, PostFX, audio and the menus stay.
+  let env!: Environment, trackWorld!: TrackWorld;
+  const buildWorld = async () => {
+    const before = new Set(scene.children);
+    env = await buildEnvironment(ctx, light);
+    ctx.terrainHeight = (x, z) => env.heightAt(x, z);
+    trackWorld = await buildTrack(ctx);
+    pitSigns(track,scene);
+    const lane = new PitLane(track,scene);
+    return { roots: new Set(scene.children.filter((o) => !before.has(o))), lane };
   };
-  const pits = new PitStop(new PitLane(track,scene));
+  let world = await buildWorld();
+  const pits = new PitStop(world.lane);
   progress('Preparing the car', 0.9);
   const car = new PlayerCar(ctx, carChoice);
   await car.load();
@@ -125,10 +126,10 @@ async function main() {
     void publishLap(circuit.id, car.car.id, time, message => ui.toast(message));
   });
   let timer = makeTimer();
-  const racingLine = new RacingLine(track);
+  let racingLine = new RacingLine(track);
   scene.add(racingLine.mesh);
 
-  const START_S = track.length - 60; // grid slot just before the start line
+  let START_S = track.length - 60; // grid slot just before the start line
   car.reset(START_S);
   // Let Three compile the visible menu view with normal frustum and LOD culling.
   progress('Opening the paddock', .97);
@@ -181,8 +182,6 @@ async function main() {
     ui.setOnFoot(false);
   };
 
-  let club:Club|undefined;
-
   let hangar: Hangar | undefined;
   let previousModel: CarModel | undefined, previousTeam='';
   function showLivery(id:string) {
@@ -201,12 +200,10 @@ async function main() {
     undress=()=>{v.damageOn=damage;undress=null;};
   };
 
-  const startSession = async (id: ModeId, variant: string, bay?:number) => {
+  const startSession = async (id: ModeId, variant: string) => {
     const m = modeById(id);
     if (!m.playable || swapping || state === 'loading') return;
     pits.stop();
-    clubhouse();
-    car.vehicle.garage=undefined;
     car.vehicle.tow = 0;
     radio.stop();
     race = null;
@@ -249,8 +246,7 @@ async function main() {
       }
     } else {
       showLivery(savedTeam(car.car.id));
-      if(bay!==undefined)car.vehicle.garage=new Garage(clubhouse(),bay);
-      car.reset(bay===undefined?START_S:track.clubS,bay!==undefined);
+      car.reset(START_S);
     }
     timer.reset();
     xpAtStart = profile.xp;
@@ -262,11 +258,8 @@ async function main() {
 
   /** back to the menus: bank the session, put the car and the clock back the way the garage and settings have them */
   const toMenu = () => {
-
-    if(club?.racing||club?.onCircuit)club.leave();
     pits.stop();
     radio.stop();
-    car.vehicle.garage=undefined;
     car.vehicle.tow = 0;
     race = null;
     rivals.hide();
@@ -286,53 +279,9 @@ async function main() {
 
   front.onEvent((e) => {
     switch (e.type) {
-      case 'club': {
-        if(swapping||state!=='menu')break;
-        const house=clubhouse();
-        club??=new Club(house,scene,circuit,profile,{
-          view:(cam,dt,watch)=>{
-            // One world camera, one depth buffer, including the entire garage exit.
-            camera.position.copy(house.scene.localToWorld(cam.position.clone()));
-            const basis=house.scene.quaternion;
-            if(watch){
-              const local=watch.clone().sub(camera.position).applyQuaternion(basis.clone().invert());
-              if(local.z<0&&local.length()<100){
-                const target=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(),local,new THREE.Vector3(0,1,0)));
-                cam.quaternion.slerp(target,1-Math.exp(-dt*10));
-              }
-            }
-            camera.quaternion.copy(basis).multiply(cam.quaternion);
-            camera.fov=cam.fov;camera.updateProjectionMatrix();
-            car.object.visible=false;racingLine.mesh.visible=false;
-            env.update(dt,camera,camera.position);trackWorld.update(dt,camera,camera.position);
-            post.taa.shutter=0;post.render(dt);
-          },
-          restore:()=>{
-            car.object.visible=true;camera.fov=settings.fov;camera.updateProjectionMatrix();
-            env.setTime(settings.timeOfDay);
-          },
-          launch:bay=>{
-            void startSession('gt3','hotlap',bay);
-            env.setTime(18.65);
-            ui.toast('Garage open · WASD to drive · Hold S from standstill to reverse');
-          },
-          car:()=>car.car,volume:()=>settings.volume,best:()=>timer.state.best,
-          menu:()=>front.showMenu('play'),exit:()=>front.showLobby(),
-          pick:async id=>{await swapCar(id);showLivery(savedTeam(car.car.id))},
-          race:()=>front.clubRace(),quit:toMenu,
-          drive:slot=>{
-            void startSession('gt3','hotlap');
-            if(slot!==undefined){
-              const s=START_S-7*Math.floor(slot/2);
-              car.reset(s);placeAcross(car.vehicle,s,slot%2?2:-2);
-            }
-          }
-        });
-        front.hide();input.enabled=false;input.releaseAll();env.setTime(18.65);club.enter();break;
-      }
       case 'start': startSession(e.mode, e.variant); break;
       case 'resume': if (state === 'paused') drive(); break;
-      case 'restart': if(club?.racing){toMenu();break} if (session.mode) startSession(session.mode.id, session.variant,car.vehicle.garage?.bay); break;
+      case 'restart': if (session.mode) startSession(session.mode.id, session.variant); break;
       case 'quit': toMenu(); break;
       case 'settings': applySettings(e.settings); break;
       case 'setup':
@@ -344,13 +293,7 @@ async function main() {
         break;
       case 'screen': menuScreen = e.screen; break;
       case 'orbit': if(front.inHangar){hangar?.rotate(e.dx);break;} orbit.angle -= e.dx * 0.008; orbit.idle = 0; break;
-      case 'circuit': {
-        // a new circuit is a new world: save the pick and load it fresh (drops any ?track= override)
-        saveCircuit(e.id);
-        sessionStorage.setItem('apex.pickTrack', '1');
-        location.replace(location.pathname + location.hash);
-        break;
-      }
+      case 'circuit': void switchCircuit(e.id); break;
       case 'car': swapCar(e.id); break;
     }
   });
@@ -361,9 +304,10 @@ async function main() {
    * swap is loading collapse into the last one. A ?car= override gives way to the pick, which is saved.
    */
   let swapping = false, wanted: CarId | null = null;
+  let switching = false;
   const swapCar = async (id: CarId) => {
     wanted = id;
-    if (swapping) return;
+    if (swapping || switching) return;
     swapping = true;
     try {
       while (wanted && wanted !== car.car.id) {
@@ -395,6 +339,83 @@ async function main() {
     }
   };
 
+  /**
+   * Another circuit without a page reload: the old world leaves the scene and the next one is built into it.
+   * Geometry and textures only the old world drew with are freed before the build; its materials once the new
+   * world has drawn a frame, so programs both circuits use are never recompiled. Objects that own window or
+   * document listeners (car camera rig, pit stop, on-foot) are pointed at the new track instead of rebuilt.
+   */
+  const switchCircuit = async (id: CircuitId) => {
+    const next = circuitById(id);
+    if (!next || next.id === circuit.id || switching || swapping) return;
+    saveCircuit(id);
+    const reload = () => { sessionStorage.setItem('apex.pickTrack', '1'); location.replace(location.pathname + location.hash); };
+    if (state !== 'menu') toMenu();
+    switching = true;
+    const t0 = performance.now();
+    try {
+      state = 'loading'; input.enabled = false;
+      front.hide(); ui.setHudVisible(false);
+      ui.setVenue(next);
+      ui.setLoading(`Reading ${next.title}`, 0.02);
+      pits.stop(); pits.hide(); radio.stop(); rivals.hide();
+      await new Promise<void>((r) => requestAnimationFrame(() => r()));
+
+      const old = [...world.roots];
+      scene.remove(...old);
+      const freeMaterials = freeUnused(gpuResources(renderer, old), gpuResources(renderer, scene.children));
+      env.dispose();
+
+      circuit = next;
+      useCircuitPalette(next);
+      document.title = `Apex Circuit · ${next.short}`;
+      const u = new URL(location.href);
+      if (u.searchParams.has('track')) { u.searchParams.delete('track'); history.replaceState(history.state, '', u.href); }
+      ctx.dataBase = circuitDataBase(next);
+      track = await TrackData.load(ctx.dataBase);
+      ctx.track = track;
+      ctx.terrainHeight = undefined;
+      ui.setTrack(track);
+      world = await buildWorld();
+      pits.lane = world.lane;
+
+      ui.setLoading('Preparing the car', 0.9);
+      car.retrack();
+      applySetup(car.vehicle, setup);
+      car.vehicle.wetness = WEATHER[settings.weather].wet;
+      foot.setWorld(trackWorld);
+      START_S = track.length - 60;
+      attractS = START_S - 400;
+      car.reset(START_S);
+      records = recordKey(track.name, car.car.id);
+      timer = makeTimer();
+      scene.remove(racingLine.mesh);
+      racingLine = new RacingLine(track);
+      scene.add(racingLine.mesh);
+      scene.remove(ghost.object);
+      ghost = new Ghost(car.object, records);
+      scene.add(ghost.object);
+      session = newSession();
+      env.setTime(settings.timeOfDay);
+      post.probe.tag();
+      front.setCircuit(circuit);
+
+      ui.setLoading('Opening the paddock', 0.97);
+      state = 'menu';
+      frame();
+      front.showMenu('play');
+      ui.hideLoading();
+      prefetchOtherCircuits(circuit.id);
+      requestAnimationFrame(() => requestAnimationFrame(() => freeMaterials(gpuResources(renderer, scene.children))));
+      console.info(`[circuit] ${next.id} built in place in ${Math.round(performance.now() - t0)} ms`);
+    } catch (err) {
+      console.error('[circuit] in-place switch failed, reloading', err);
+      reload();
+    } finally {
+      switching = false;
+    }
+  };
+
   input.onAction((a) => {
     if (a === 'pause') {
       if (foot.locked) { foot.unlock(); return; }
@@ -403,7 +424,6 @@ async function main() {
       return;
     }
     if (state !== 'driving') return;
-    if (club?.racing && (a==='door'||a==='reset'))return;
     if (pits.locked && (a === 'door' || a === 'reset')) return;
     if (race && a === 'door') { ui.toast('Stay in the car during a race'); return; }
     if (race && !race.green && (a === 'reset' || a === 'hud')) return;
@@ -418,7 +438,7 @@ async function main() {
         v.stopArmed = false;
         v.brakeHold = 0;
         timer.invalidate('Got out');
-        foot.enter(car.object, car.telemetry.s,car.vehicle.garage);
+        foot.enter(car.object, car.telemetry.s);
         ui.setOnFoot(true);
         ui.toast('Press F to get back in');
       } else ui.toast('Slow below 5 km/h to get out');
@@ -501,13 +521,12 @@ async function main() {
   const clock = new THREE.Clock();
   const focus = new THREE.Vector3();
   const debug = { fps: 0 };
-  (window as unknown as { __redline: unknown }).__redline = { scene, renderer, camera, car, track, env, trackWorld, get race() { return race; }, get timer() { return timer; }, racingLine, get session() { return session; }, front, get ghost() { return ghost; }, setup, profile, settings, debug, post, ui, input, get house(){return building},get club(){return club}, get state() { return state; }, frame: () => frame() };
+  (window as unknown as { __redline: unknown }).__redline = { scene, renderer, camera, car, get track() { return track; }, get env() { return env; }, get trackWorld() { return trackWorld; }, get circuit() { return circuit; }, get race() { return race; }, get timer() { return timer; }, get racingLine() { return racingLine; }, get session() { return session; }, front, get ghost() { return ghost; }, setup, profile, settings, debug, post, ui, input, get state() { return state; }, frame: () => frame() };
 
   // one whole frame; also reachable as __redline.frame() so work/bench-aa.js can drive frames itself
   const frame = () => {
     const dt = Math.min(clock.getDelta(), 0.1);
     debug.fps = debug.fps * 0.95 + (1 / Math.max(dt, 1e-4)) * 0.05;
-    if(club?.active){club.frame(dt);return}
     if (state === 'driving' && foot.active) {
       car.step(dt, foot.parked);
     } else if (state === 'driving') {
@@ -522,7 +541,7 @@ async function main() {
         rivals.update(dt);
         ui.updateRace();
         radio.update(race, settings.volume);
-      } else if(!club?.waiting)car.step(dt, di);
+      } else car.step(dt, di);
       if (session.mode.rules.lapTimer) timer.update(car.telemetry.s, dt, car.telemetry);
       session.update(dt, car.telemetry, timer.state);
       pits.update(dt);
@@ -562,8 +581,6 @@ async function main() {
     } else {
       car.update(dt, true); // visuals + camera rig
     }
-    if(!foot.active)car.vehicle.garage?.constrainCamera(car.object.position,camera);
-    if(club?.racing||club?.onCircuit)club.raceFrame(car.object,timer.state.lap,timer.state.distance/track.length,dt);
     if (state === 'driving' && pits.left > 0) pits.lane.view(camera,car.vehicle);
     racingLine.mesh.visible = !foot.active && settings.racingLine && session.mode?.rules.racingLine !== false && (state === 'driving' || state === 'paused');
     racingLine.update(car.telemetry.s, car.telemetry.speed, car.vehicle.gripScale,
@@ -581,17 +598,18 @@ async function main() {
   frame();
   if (renderer.getContext().isContextLost()) throw new Error('Graphics memory exhausted');
   ui.hideLoading();
+  prefetchOtherCircuits(circuit.id);
   sessionStorage.removeItem('apex.starting');
   let last = 0;
   renderer.setAnimationLoop(time => {
-    if (document.hidden) return;
-    if (!club?.active && state !== 'driving' && time - last < 32) return;
+    if (document.hidden || switching) return;
+    if (state !== 'driving' && time - last < 32) return;
     last = time;
     frame();
   });
 }
 
-main().catch((err) => {
+(new URLSearchParams(location.search).has('career') ? import('./career').then(m=>m.career()) : main()).catch((err) => {
   console.error(err);
   const retry = document.createElement('a');
   const url = new URL(location.href);

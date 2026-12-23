@@ -116,7 +116,6 @@ export function buildPitDressing(model: TrackModel, parts: PartsRegistry) {
   const g0 = P.s1 + 2, n = Math.floor((P.s2 - 2 - g0) / G);
   for (let i = 0; i < n; i++) {
     const sm = g0 + (i + 0.5) * G;
-    if(T.clubOpening(sm,side,3.8))continue;
     const fr = frame(sm);
     const ground = model.groundHeight(T.wrap(sm), side * (fr.hw + front));
     const top = ground + H + UPPER;

@@ -1,0 +1,13 @@
+import {createClient} from '@supabase/supabase-js'
+const api=createClient('https://zzrhwvaxmcdplbdmrkgm.supabase.co','sb_publishable_HhZ1r79HV3n9OruEvWmSMQ_ZPR0CxP4',{auth:{persistSession:false}})
+const driver='qa'+Date.now(), password=crypto.randomUUID()
+console.log(driver)
+console.log((await api.functions.invoke('register',{body:{driver,password}})).data)
+let {data,error}=await api.auth.signInWithPassword({email:driver+'@drivers.apex.invalid',password})
+console.log(data.user?.id,error?.message)
+if(error)process.exit(1)
+for(const elapsed of [200,115000,116000,112000])console.log(await api.rpc('post_lap',{track:'monza',vehicle:'audi',elapsed}))
+console.log((await api.rpc('standings',{track:'monza',weekly:true})).data)
+await api.auth.signOut()
+console.log((await api.rpc('standings',{track:'monza',weekly:false})).data)
+console.log((await api.rpc('post_lap',{track:'monza',vehicle:'audi',elapsed:111000})).error?.message)

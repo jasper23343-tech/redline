@@ -5,7 +5,7 @@ import type { LapState } from '../game/LapTimer';
 import type { Session } from '../game/Session';
 import { wordmark } from './front';
 import { icon } from './icons';
-import { circuitOf, sectorSplits, selectedCircuit } from '../world/circuits';
+import { circuitOf, sectorSplits, selectedCircuit, type Circuit, type CircuitId } from '../world/circuits';
 
 export function fmtTime(t: number | null, digits = 3): string {
   if (t === null || !isFinite(t)) return '--:--.' + '-'.repeat(digits);
@@ -34,6 +34,12 @@ function arcPath(r = ARC.r): string {
   return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 1 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
 }
 
+const VENUE_TITLE: Record<CircuitId, [string, string]> = {
+  nordschleife: ['Nürburgring', 'Nordschleife'],
+  spa: ['Circuit de Spa', 'Francorchamps'],
+  monza: ['Autodromo Nazionale', 'Monza'],
+};
+
 export class UI {
   private root: HTMLElement;
   private settings: Settings;
@@ -61,11 +67,7 @@ export class UI {
   constructor(o: { root: HTMLElement; settings: Settings }) {
     this.root = o.root; this.settings = { ...o.settings };
     const venue = selectedCircuit();
-    const [course, title] = {
-      nordschleife: ['Nürburgring', 'Nordschleife'],
-      spa: ['Circuit de Spa', 'Francorchamps'],
-      monza: ['Autodromo Nazionale', 'Monza'],
-    }[venue.id];
+    const [course, title] = VENUE_TITLE[venue.id];
     this.el = document.createElement('div');
     this.el.className = 'rl';
     this.el.innerHTML = `
@@ -140,6 +142,15 @@ export class UI {
   setSettings(s: Settings): void {
     this.settings = { ...s };
     this.h.unit.textContent = s.units === 'mph' ? 'mph' : 'km/h';
+  }
+
+  /** the loading screen's venue card, for a circuit switched to without a reload */
+  setVenue(c: Circuit): void {
+    const l = this.loading, [course, title] = VENUE_TITLE[c.id];
+    l.querySelector('.location')!.innerHTML = `<i class="${c.id}"></i>${c.place}`;
+    l.querySelector('.course')!.textContent = course;
+    l.querySelector('.brief > strong')!.textContent = title;
+    l.querySelector('.metrics')!.innerHTML = `<span><b>${c.km.toFixed(1)}</b> km</span><span><b>${c.corners}</b> corners</span>`;
   }
 
   setTrack(track: TrackData): void {

@@ -50,6 +50,8 @@ The GT3 cars are built from these Sketchfab models. Each was modified for the ga
 
 The modified BMW model (`public/models/bmw.glb`) is shared under the same licence, CC BY-NC-SA 4.0. The Ferrari and BMW licences do not allow commercial use.
 
+The Ferrari 458 is the `ferrari.glb` car from the [three.js examples](https://threejs.org/examples/#webgl_materials_car), a model by vicent091036; its GT3 roof, wing, aero and wheels are built in `src/car/gt3Kit.ts`.
+
 ## Apex Circuit garage additions
 
 These [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) models were optimized, scaled, rigged and adapted for in-game liveries. Handling and cockpit setups are approximations.
