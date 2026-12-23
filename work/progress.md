@@ -423,3 +423,16 @@ Final 2026-12-21: host session reset. Restarted 5189 (HTTP 200), reran test-care
 - Owner's own F3 model (Astra, Codex/2026-12-22/new-chat-2/outputs/Formula-White.glb) copied to downloads/models/formula-white-user; junior agent makes it class2. SOURCES.txt F3 entry must then change (T-318 no longer used).
 - Layouts agent done: 33 real circuits, F4 calendar switched, check-room lengths from classes. Baku jam (1 in 6 F2 races), F1 laps 6-8% slow at Melbourne Jeddah Spielberg Zandvoort Madrid Lusail: open. downloads/ git-ignored.
 - Owner's F2 (f2-blue-user, Astra) goes to class3 via junior agent; owner's F1 CAD (f1-2026-user, Abu Saif CC BY 4.0) goes to class4 via models agent a2ad44f0; f1cars agent waits for its UVs. SOURCES.txt: add Abu Saif, F2/F3 owner models, drop T-318 when done.
+## 2026-12-23: all real-team agents finished
+- The app restart lost their final messages; reports recovered to work/career/reports/*.md (logos, models, landmarks, sound, trackside, f1cars, junior). Nothing needed resuming.
+- Wired by hand (backup work/career/before-wire): cockpit.ts (F1 seat view and halo on the new body, F4 single halo and mirrors, real halo sponsors), cars.ts (lamps, F2 wheel size, 2048 paint for the player, class4-lod beyond 45 m), menu sounds in index.ts, audio.camera in drive.ts, SOURCES.txt.
+- helmet.ts had two Latin-1 bytes (Hülkenberg, Pérez) that broke `vite build`; tsc does not notice that, so always run the full build.
+- Build, tsc, test:career 14/14, check-room pass. Dev server restarted, /career-room answers.
+- Open: Baku F2 jams (1 in 6), AI 6-8% slow on six F1 tracks, no banking, sound unheard by a person, frame time on a quiet machine, F2/F3 engine cover lettering seams, ragged F1 floor edge, conifers in Singapore/Baku, green undersides of bridges (Suzuka), Misano/Austin painted run-off, F1 helmets not shown in menus.
+
+## 2026-12-23: lobby out, new hangar, real 458
+- Walk-in clubhouse removed (src/club, assets, its GT3 online rooms and chat). Home > Play opens the mode menu. `npm run host` serves a build with the career rooms.
+- Hangar rebuilt to the user's mock-up: `src/ui/hangarMenu.ts`, `.hangar` in `src/ui/front.css`, `src/gfx/hangar/{room,sun}.ts`.
+- 458: `src/car/gt3Kit.ts` + Scuderia Corsa #63 livery (`work/liveries/redline/notes.md`), now its default entry.
+- GitHub main (ceb6f52) was an older snapshot of this branch: merged with our tree kept.
+- Garage pictures: `node work/career/turn.mjs a node work/hangar-sunset/gar.cjs <out> 1672 941 redline teams menu drive chase`.

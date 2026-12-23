@@ -200,8 +200,8 @@ export class PlayerCar {
     for (const l of [...this.heads, this.cabin]) l.layers.enable(REFLECT_LAYER); // same light set in the puddle capture
   }
 
-  reset(s: number, parked=false) {
-    this.vehicle.reset(s,parked);
+  reset(s: number) {
+    this.vehicle.reset(s);
     this.fx.clear();
     this.rig.snap();
     this.pose();
@@ -252,8 +252,8 @@ export class PlayerCar {
   /** cockpit view or not: glass gets lighter inside; a model with its own cabin swaps it for the GT3 cockpit */
   private setInterior(inside: boolean, lookBack: boolean) {
     this.cockpit?.setInterior(inside && !lookBack);
-    if (!this.cfg.ownCabin) return;
     this.model.setInterior(inside);
+    if (!this.cfg.ownCabin) return;
     if (this.cockpit) this.cockpit.group.visible = inside;
   }
 
@@ -341,8 +341,6 @@ export class PlayerCar {
     tr.rightAt(p.s, _r);
     const tx = _r.z, tz = -_r.x;
     _n.set(-(hs * tx + hx * _r.x) / (2 * e), 1, -(hs * tz + hx * _r.z) / (2 * e)).normalize();
-    const floor=this.vehicle.garage?.ground(_pos,_n) ?? NaN;
-    if(Number.isFinite(floor))h=floor;
     // car heading projected on the ground plane
     const fwd = _fwd.set(0, 0, -1).applyQuaternion(_quat);
     fwd.addScaledVector(_n, -fwd.dot(_n)).normalize();

@@ -1,5 +1,4 @@
 import { publishLap } from './ui/standings';
-import { Garage } from './club/Garage';
 import * as THREE from 'three';
 import './ui/styles.css';
 import { loadSettings, saveSettings, budget, type Settings } from './core/settings';
@@ -25,8 +24,6 @@ import { Radio } from './game/Radio';
 import { Race, placeAcross } from './game/Race';
 import { AiCars } from './game/AiCars';
 import { savedTeam, playerEntry } from './game/Teams';
-import { House } from './club/House';
-import { Club } from './club/Club';
 import { Hangar } from './gfx/Hangar';
 import { DEFAULT_LIVERY, LIVERIES } from './car/livery';
 import type { CarModel } from './car/Model';
@@ -112,14 +109,6 @@ async function main() {
     return { roots: new Set(scene.children.filter((o) => !before.has(o))), lane };
   };
   let world = await buildWorld();
-  let building: House | undefined;
-  const clubhouse = () => {
-    if(!building){
-      building=new House(scene,track);
-      env.shelter(building.scene.matrixWorld);
-    }
-    return building;
-  };
   const pits = new PitStop(world.lane);
   progress('Preparing the car', 0.9);
   const car = new PlayerCar(ctx, carChoice);
@@ -193,8 +182,6 @@ async function main() {
     ui.setOnFoot(false);
   };
 
-  let club:Club|undefined;
-
   let hangar: Hangar | undefined;
   let previousModel: CarModel | undefined, previousTeam='';
   function showLivery(id:string) {
@@ -213,12 +200,10 @@ async function main() {
     undress=()=>{v.damageOn=damage;undress=null;};
   };
 
-  const startSession = async (id: ModeId, variant: string, bay?:number) => {
+  const startSession = async (id: ModeId, variant: string) => {
     const m = modeById(id);
     if (!m.playable || swapping || state === 'loading') return;
     pits.stop();
-    clubhouse();
-    car.vehicle.garage=undefined;
     car.vehicle.tow = 0;
     radio.stop();
     race = null;
@@ -261,8 +246,7 @@ async function main() {
       }
     } else {
       showLivery(savedTeam(car.car.id));
-      if(bay!==undefined)car.vehicle.garage=new Garage(clubhouse(),bay);
-      car.reset(bay===undefined?START_S:track.clubS,bay!==undefined);
+      car.reset(START_S);
     }
     timer.reset();
     xpAtStart = profile.xp;
@@ -274,11 +258,8 @@ async function main() {
 
   /** back to the menus: bank the session, put the car and the clock back the way the garage and settings have them */
   const toMenu = () => {
-
-    if(club?.racing||club?.onCircuit)club.leave();
     pits.stop();
     radio.stop();
-    car.vehicle.garage=undefined;
     car.vehicle.tow = 0;
     race = null;
     rivals.hide();
@@ -298,53 +279,9 @@ async function main() {
 
   front.onEvent((e) => {
     switch (e.type) {
-      case 'club': {
-        if(swapping||state!=='menu')break;
-        const house=clubhouse();
-        club??=new Club(house,scene,circuit,profile,{
-          view:(cam,dt,watch)=>{
-            // One world camera, one depth buffer, including the entire garage exit.
-            camera.position.copy(house.scene.localToWorld(cam.position.clone()));
-            const basis=house.scene.quaternion;
-            if(watch){
-              const local=watch.clone().sub(camera.position).applyQuaternion(basis.clone().invert());
-              if(local.z<0&&local.length()<100){
-                const target=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(),local,new THREE.Vector3(0,1,0)));
-                cam.quaternion.slerp(target,1-Math.exp(-dt*10));
-              }
-            }
-            camera.quaternion.copy(basis).multiply(cam.quaternion);
-            camera.fov=cam.fov;camera.updateProjectionMatrix();
-            car.object.visible=false;racingLine.mesh.visible=false;
-            env.update(dt,camera,camera.position);trackWorld.update(dt,camera,camera.position);
-            post.taa.shutter=0;post.render(dt);
-          },
-          restore:()=>{
-            car.object.visible=true;camera.fov=settings.fov;camera.updateProjectionMatrix();
-            env.setTime(settings.timeOfDay);
-          },
-          launch:bay=>{
-            void startSession('gt3','hotlap',bay);
-            env.setTime(18.65);
-            ui.toast('Garage open · WASD to drive · Hold S from standstill to reverse');
-          },
-          car:()=>car.car,volume:()=>settings.volume,best:()=>timer.state.best,
-          menu:()=>front.showMenu('play'),exit:()=>front.showLobby(),
-          pick:async id=>{await swapCar(id);showLivery(savedTeam(car.car.id))},
-          race:()=>front.clubRace(),quit:toMenu,
-          drive:slot=>{
-            void startSession('gt3','hotlap');
-            if(slot!==undefined){
-              const s=START_S-7*Math.floor(slot/2);
-              car.reset(s);placeAcross(car.vehicle,s,slot%2?2:-2);
-            }
-          }
-        });
-        front.hide();input.enabled=false;input.releaseAll();env.setTime(18.65);club.enter();break;
-      }
       case 'start': startSession(e.mode, e.variant); break;
       case 'resume': if (state === 'paused') drive(); break;
-      case 'restart': if(club?.racing){toMenu();break} if (session.mode) startSession(session.mode.id, session.variant,car.vehicle.garage?.bay); break;
+      case 'restart': if (session.mode) startSession(session.mode.id, session.variant); break;
       case 'quit': toMenu(); break;
       case 'settings': applySettings(e.settings); break;
       case 'setup':
@@ -413,11 +350,7 @@ async function main() {
     if (!next || next.id === circuit.id || switching || swapping) return;
     saveCircuit(id);
     const reload = () => { sessionStorage.setItem('apex.pickTrack', '1'); location.replace(location.pathname + location.hash); };
-    if (club?.racing) return;
     if (state !== 'menu') toMenu();
-    // the club and its house belong to this circuit's paddock; the next visit builds them at the new one
-    club?.dispose();
-    club = undefined;
     switching = true;
     const t0 = performance.now();
     try {
@@ -429,11 +362,9 @@ async function main() {
       await new Promise<void>((r) => requestAnimationFrame(() => r()));
 
       const old = [...world.roots];
-      if (building) old.push(building.scene);
       scene.remove(...old);
       const freeMaterials = freeUnused(gpuResources(renderer, old), gpuResources(renderer, scene.children));
       env.dispose();
-      building = undefined;
 
       circuit = next;
       useCircuitPalette(next);
@@ -493,7 +424,6 @@ async function main() {
       return;
     }
     if (state !== 'driving') return;
-    if (club?.racing && (a==='door'||a==='reset'))return;
     if (pits.locked && (a === 'door' || a === 'reset')) return;
     if (race && a === 'door') { ui.toast('Stay in the car during a race'); return; }
     if (race && !race.green && (a === 'reset' || a === 'hud')) return;
@@ -508,7 +438,7 @@ async function main() {
         v.stopArmed = false;
         v.brakeHold = 0;
         timer.invalidate('Got out');
-        foot.enter(car.object, car.telemetry.s,car.vehicle.garage);
+        foot.enter(car.object, car.telemetry.s);
         ui.setOnFoot(true);
         ui.toast('Press F to get back in');
       } else ui.toast('Slow below 5 km/h to get out');
@@ -591,13 +521,12 @@ async function main() {
   const clock = new THREE.Clock();
   const focus = new THREE.Vector3();
   const debug = { fps: 0 };
-  (window as unknown as { __redline: unknown }).__redline = { scene, renderer, camera, car, get track() { return track; }, get env() { return env; }, get trackWorld() { return trackWorld; }, get circuit() { return circuit; }, get race() { return race; }, get timer() { return timer; }, get racingLine() { return racingLine; }, get session() { return session; }, front, get ghost() { return ghost; }, setup, profile, settings, debug, post, ui, input, get house(){return building},get club(){return club}, get state() { return state; }, frame: () => frame() };
+  (window as unknown as { __redline: unknown }).__redline = { scene, renderer, camera, car, get track() { return track; }, get env() { return env; }, get trackWorld() { return trackWorld; }, get circuit() { return circuit; }, get race() { return race; }, get timer() { return timer; }, get racingLine() { return racingLine; }, get session() { return session; }, front, get ghost() { return ghost; }, setup, profile, settings, debug, post, ui, input, get state() { return state; }, frame: () => frame() };
 
   // one whole frame; also reachable as __redline.frame() so work/bench-aa.js can drive frames itself
   const frame = () => {
     const dt = Math.min(clock.getDelta(), 0.1);
     debug.fps = debug.fps * 0.95 + (1 / Math.max(dt, 1e-4)) * 0.05;
-    if(club?.active){club.frame(dt);return}
     if (state === 'driving' && foot.active) {
       car.step(dt, foot.parked);
     } else if (state === 'driving') {
@@ -612,7 +541,7 @@ async function main() {
         rivals.update(dt);
         ui.updateRace();
         radio.update(race, settings.volume);
-      } else if(!club?.waiting)car.step(dt, di);
+      } else car.step(dt, di);
       if (session.mode.rules.lapTimer) timer.update(car.telemetry.s, dt, car.telemetry);
       session.update(dt, car.telemetry, timer.state);
       pits.update(dt);
@@ -652,8 +581,6 @@ async function main() {
     } else {
       car.update(dt, true); // visuals + camera rig
     }
-    if(!foot.active)car.vehicle.garage?.constrainCamera(car.object.position,camera);
-    if(club?.racing||club?.onCircuit)club.raceFrame(car.object,timer.state.lap,timer.state.distance/track.length,dt);
     if (state === 'driving' && pits.left > 0) pits.lane.view(camera,car.vehicle);
     racingLine.mesh.visible = !foot.active && settings.racingLine && session.mode?.rules.racingLine !== false && (state === 'driving' || state === 'paused');
     racingLine.update(car.telemetry.s, car.telemetry.speed, car.vehicle.gripScale,
@@ -676,7 +603,7 @@ async function main() {
   let last = 0;
   renderer.setAnimationLoop(time => {
     if (document.hidden || switching) return;
-    if (!club?.active && state !== 'driving' && time - last < 32) return;
+    if (state !== 'driving' && time - last < 32) return;
     last = time;
     frame();
   });

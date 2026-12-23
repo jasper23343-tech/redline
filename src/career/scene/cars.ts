@@ -3,6 +3,7 @@ import { mountLogger, wheelTurn } from '../kartDash';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { probeMaterials } from '../../gfx/Probe';
 import { finishCar } from '../carFinish';
+import { liveryReady } from '../livery/core';
 import { batchWheels, driverLod } from '../grid';
 import { rigControls } from '../paddock';
 import type { Heat, Runner } from '../sim';
@@ -16,6 +17,15 @@ const finishes: Record<string, number> = { Gold: 0xffbf26, Carbon: 0x15191f, Gla
 
 export async function cars(scene: T.Scene, h: Heat) {
   const base = (await new GLTFLoader().loadAsync('./career/class' + h.k + '.glb')).scene;
+  // the detailed F1 body is only worth its triangles up close
+  const light = h.k === 4 ? (await new GLTFLoader().loadAsync('./career/class4-lod.glb')).scene : null, coarse = new Map<T.BufferGeometry, T.BufferGeometry>();
+  if (h.k) await liveryReady(h.k).catch(() => {});
+  if (light) {
+    const list = (o: T.Object3D) => { const out = new Map<string, T.Mesh>(); o.traverse((m) => { if (m instanceof T.Mesh && !/wheel/.test(m.name + m.parent?.name)) out.set((/^(flap_front|flap_rear|Chassis|Steering)/.exec(m.name) ?? /^(flap_front|flap_rear|Chassis|Steering)/.exec(m.parent!.name) ?? ['?'])[0] + (m.material as T.Material).name, m); }); return out; };
+    const plain = list(light);
+    for (const [key, m] of list(base)) { const less = plain.get(key); if (less) coarse.set(m.geometry, less.geometry); }
+    finishCar(light, h.k, h.field[0].id, h.wet, numberOf(h.c, h.field[0].id), 1024);
+  }
   const [simple, bodies] = h.k ? [] : await Promise.all([driverLod(base), shells(h.field.map(r => r.id >> 1))]);
   const blob = sign(128, 128, (c) => {
     const g = c.createRadialGradient(64, 64, 8, 64, 64, 64);
@@ -44,24 +54,27 @@ export async function cars(scene: T.Scene, h: Heat) {
     const number = numberOf(h.c, r.id);
     if (bodies) dressKart(model, bodies.get(r.id >> 1)!, r.id, { look: lookOf(h.c, r.id), number, fine: mine });
     if (bodies && mine) heads.push(model.getObjectByName("RaceHelmet")!);
-    finishCar(model, h.k, r.id, h.wet, number);
+    finishCar(model, h.k, r.id, h.wet, number, mine ? 2048 : 1024);
     if (mine) model.traverse((o) => {
       if (o instanceof T.Mesh && o.material instanceof T.MeshStandardMaterial && ['Team', 'Body', 'Casco', 'Fixed'].includes(o.material.name)) { probeMaterials.add(o.material); used.add(o.material); }
     });
     if (h.k) {
       const light = new T.Mesh(new T.BoxGeometry(0.1, 0.09, 0.03), new T.MeshBasicMaterial({ color: 0x300000 }));
-      light.position.set(0, 0.36, h.k === 4 ? 2.24 : h.k === 1 ? 2.07 : h.k === 2 ? 2.22 : 2.05); light.name = 'light';
+      const [up, back] = [[0.36, 2.07], [0.3, 2], [0.29, 2.26], [0.465, 2.45]][h.k - 1];
+      light.position.set(0, up, back); light.name = 'light';
       model.add(light);
     }
     model.add(shade.clone());
     model.rotation.order = 'YXZ';
     scene.add(model);
-    return { model, wheels, flaps, ring: new T.Color(h.k ? rings[r.tyre] : 0), driver: model.getObjectByName('Suit'), light: model.getObjectByName('light') as T.Mesh | undefined, sway: 0, brake: brakes[n] };
+    const panels: { mesh: T.Mesh; near: T.BufferGeometry; far: T.BufferGeometry }[] = [];
+    if (light && !mine) model.traverse((o) => { if (o instanceof T.Mesh && coarse.has(o.geometry)) panels.push({ mesh: o, near: o.geometry, far: coarse.get(o.geometry)! }); });
+    return { model, wheels, panels, flaps, ring: new T.Color(h.k ? rings[r.tyre] : 0), driver: model.getObjectByName('Suit'), light: model.getObjectByName('light') as T.Mesh | undefined, sway: 0, brake: brakes[n] };
   });
   const logger = h.k ? undefined : mountLogger(models[h.field.indexOf(h.you)].model);
   let displaySteer=0;
   const sync = batchWheels(scene, models), ink = new T.Color();
-  const radius = h.k === 4 ? 0.357 : h.k === 1 ? 0.307 : 0.33;
+  const radius = h.k === 4 ? 0.357 : h.k === 1 ? 0.307 : h.k === 3 ? 0.343 : 0.33;
   const pose = { p: new T.Vector3(), yaw: 0, pitch: 0 };
   /** where a car is this instant, between simulation steps */
   function where(r: Runner) {
@@ -87,6 +100,7 @@ export async function cars(scene: T.Scene, h: Heat) {
         const m = models[i], mine = r === h.you, { p, a, s } = where(r);
         m.model.visible = (!r.done || r.parked || mine || (!h.online && !r.dnf && r.s < h.target + 420)) && p.distanceToSquared(eye) < reach * reach;
         if (!m.model.visible) return;
+        if (m.panels.length) { const far = p.distanceToSquared(cam.position) > 45 * 45; for (const q of m.panels) q.mesh.geometry = far ? q.far : q.near; }
         const k = h.road.index(s), slope = Math.atan(h.road.sample(h.road.grade, s));
         const yaw = a + (mine ? h.heading : r.yaw);
         const kerb = Math.abs(r.t) > h.road.w && Math.abs(r.t) < h.road.w + 1 ? 1 : 0, rough = (kerb ? 0.014 : Math.abs(r.t) > h.road.w + 1 && !r.lane ? 0.02 : 0.002) * Math.min(1, r.v / 25);

@@ -13,7 +13,8 @@ import { Forest } from '../world/env/Forest';
 import { loadHDR, loadManifest } from '../world/env/assets';
 import { loadImpostors } from '../world/env/photo';
 import { cars } from './scene/cars';
-import { cockpit, driverCamera } from './scene/cockpit';
+import { loadBrands } from './brand';
+import { cockpit, cockpitBrands, driverCamera } from './scene/cockpit';
 import { effects, lens } from './scene/fx';
 import { ground } from './scene/ground';
 import { look as lookOf } from './scene/looks';
@@ -82,7 +83,7 @@ export async function world(canvas: HTMLCanvasElement, h: Heat, progress: (text:
   if (look.night) scene.traverse((o) => { if ((o as T.Mesh).isMesh) o.castShadow = false; });
   let forest: Forest | null = null;
   if (impostors && side.trees.length) {
-    forest = new Forest({ impostors, atlas: null, trees: new Float32Array(), inClub: () => false, sunDirW: lighting.keyDirW, sunLight: lighting.sunLight } as unknown as ConstructorParameters<typeof Forest>[0]);
+    forest = new Forest({ impostors, atlas: null, trees: new Float32Array(), sunDirW: lighting.keyDirW, sunLight: lighting.sunLight } as unknown as ConstructorParameters<typeof Forest>[0]);
     const tiles = new Map<string, typeof side.trees>();
     for (const t of side.trees) {
       const key = Math.floor(t.x / 256) + ',' + Math.floor(t.z / 256);
@@ -106,6 +107,7 @@ export async function world(canvas: HTMLCanvasElement, h: Heat, progress: (text:
   progress('Rolling out the cars');
   const field = await cars(scene, h);
   await document.fonts?.load('800 40px "Saira Variable"').catch(() => {});
+  if (!kart) await loadBrands(cockpitBrands(h));
   const cabin = kart ? null : cockpit(field.you, h), seat = kart ? null : driverCamera(h.k);
   const fx = effects(scene, h, level), drops = wet ? lens(renderer, kart) : null;
   const low = settings.quality === 'low';

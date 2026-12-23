@@ -107,7 +107,7 @@ export async function online(root: HTMLElement, c: Career, routes: Routes): Prom
     const tyres = tyresFor(set.tier).map((t) => button('tyre:' + t, `<i style="--paint:${paint[t]}"></i>${compounds[t] === 'Intermediate' ? 'Inter' : compounds[t]}`, t === tyre ? 'o-on' : '')).join('');
     const where = client!.addresses;
     const how = where.length ? `<p>On the same Wi-Fi, open this address, choose Online racing and type the code.</p>${where.map((a) => `<code>${esc(a)}</code>`).join('')}`
-      : `<p>This address only works on this computer. To race with friends, run <code>npm run club</code> in the game folder and open <code>http://localhost:5193/?career=1</code> here.</p>`;
+      : `<p>This address only works on this computer. To race with friends, run <code>npm run host</code> in the game folder and open <code>http://localhost:5193/?career=1</code> here.</p>`;
     return `${head('Lobby', `<div class="o-code"><small>Room code</small><b>${room.code}</b></div>`)}<main class="o-lobby">
       <section class="o-panel"><h3>${room.people.length} of 8</h3><h2>Drivers</h2><div class="o-players">${rows}</div><div class="o-invite"><h3>Invite a friend</h3>${how}</div></section>
       <section class="o-panel"><h3>${host ? 'You are the host' : 'Chosen by the host'}</h3><h2>Race</h2><div class="o-list">

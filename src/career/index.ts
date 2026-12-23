@@ -8,6 +8,7 @@ import { personOf, stage, type Spec } from './hub/stage';
 import type { Pose } from './hub/figure';
 import { header, marks, navigation, prompts, subTabs, tabs } from './hub/shell';
 import { btn, ink } from './hub/util';
+import { chimes } from './hub/chime';
 import { weekend, dialog, recommended } from './hub/weekend';
 import { calendar } from './hub/calendar';
 import { allRaces, constructors, drivers, seasonResults } from './hub/standings';
@@ -427,6 +428,7 @@ export async function career() {
     watch = new ResizeObserver(fit);
     listener = new AbortController();
     const { signal } = listener;
+    chimes(root, signal);
     root.addEventListener(
       'click',
       (e) => {

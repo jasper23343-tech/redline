@@ -5,16 +5,18 @@ import { probeMaterials } from '../../gfx/Probe';
 import { H as ART_H, W as ART_W, paintHelmet } from '../helmet';
 import { Gearbox } from '../race/gears';
 import type { Heat } from '../sim';
-import { numberOf, teamName, teamPaint } from '../state';
+import { drawBrand } from '../brand';
+import { suitBrands } from '../suitArt';
+import { numberOf, teamName, teamOf, teamPaint } from '../state';
 import { sign } from './kit';
 
 /** Halo hoop per class, from the centre of the arch back to its foot on the right. Karts have none. */
 const hoops: number[][][] = [
   [],
-  [[0, 0.962, -0.372], [0.11, 0.96, -0.352], [0.205, 0.955, -0.275], [0.262, 0.94, -0.17], [0.292, 0.918, -0.06], [0.302, 0.855, 0.1], [0.304, 0.785, 0.24], [0.304, 0.715, 0.375]],
+  [[0, 0.905, -0.41], [0.11, 0.903, -0.39], [0.205, 0.898, -0.31], [0.262, 0.885, -0.2], [0.288, 0.865, -0.08], [0.298, 0.82, 0.1], [0.298, 0.76, 0.28], [0.298, 0.68, 0.46]],
   [[0, 0.952, -0.372], [0.11, 0.95, -0.352], [0.205, 0.945, -0.275], [0.255, 0.93, -0.17], [0.275, 0.905, -0.06], [0.27, 0.845, 0.1], [0.25, 0.785, 0.22], [0.238, 0.722, 0.33]],
   [[0, 0.962, -0.372], [0.11, 0.96, -0.352], [0.205, 0.955, -0.275], [0.262, 0.94, -0.17], [0.292, 0.918, -0.06], [0.302, 0.855, 0.1], [0.304, 0.785, 0.24], [0.304, 0.715, 0.375]],
-  [[0, 0.967, -0.5], [0.1, 0.966, -0.485], [0.185, 0.96, -0.425], [0.242, 0.944, -0.32], [0.276, 0.92, -0.2], [0.291, 0.882, -0.08], [0.295, 0.815, 0.07], [0.294, 0.7, 0.245]],
+  [[0, 0.885, -0.6], [0.1, 0.885, -0.585], [0.17, 0.883, -0.53], [0.225, 0.875, -0.45], [0.262, 0.858, -0.34], [0.285, 0.838, -0.2], [0.3, 0.815, -0.05], [0.318, 0.785, 0.14]],
 ];
 /** Where the driver camera sits on the car: just behind and above the helmet, looking over the halo. */
 export function driverCamera(k: number) {
@@ -22,27 +24,8 @@ export function driverCamera(k: number) {
   return { eye: new T.Vector3(0, y + 0.2, z + 0.735), pitch: -0.178, fov: 58 };
 }
 
-const sponsors: [string, string][] = [['HELIOMAR', '#f4d35e'], ['KORVANT', '#ff5a3c'], ['ASTRAVIA', '#8fb4ff'], ['PELMARK', '#4fd9a4'], ['ZEPHYLO', '#ff8a3d'], ['NOVERRA', '#c79bff'], ['TRIVANT', '#ff5560'], ['OSTERLYN', '#4cd3ee']];
 type Pen = CanvasRenderingContext2D;
 const lettering = (p: Pen, px: number, weight = 800) => { p.font = `${weight} ${px}px "Saira Variable", Arial, sans-serif`; if ('fontStretch' in p) (p as Pen & { fontStretch: string }).fontStretch = 'expanded'; p.textBaseline = 'middle'; };
-/** A made-up company's badge and name, centred on x, y. */
-function brand(p: Pen, n: number, x: number, y: number, px: number, color = '#f4f5f6') {
-  const [name, tone] = sponsors[n % sponsors.length], r = px * 0.52;
-  lettering(p, px);
-  p.textAlign = 'left';
-  const w = p.measureText(name).width, left = x - (w + r * 2.5) / 2, cx = left + r;
-  p.fillStyle = tone;
-  p.beginPath();
-  if (n % 4 === 0) p.arc(cx, y, r, 0, 7);
-  else if (n % 4 === 1) { p.moveTo(cx - r, y + r); p.lineTo(cx, y - r); p.lineTo(cx + r, y + r); p.closePath(); }
-  else if (n % 4 === 2) { p.moveTo(cx, y - r); p.lineTo(cx + r, y); p.lineTo(cx, y + r); p.lineTo(cx - r, y); p.closePath(); }
-  else p.rect(cx - r, y - r, r * 1.9, r * 1.9);
-  p.fill();
-  p.fillStyle = '#0b0d12';
-  p.fillRect(cx - r, y - r * 0.12, r * 2, r * 0.24);
-  p.fillStyle = color;
-  p.fillText(name, left + r * 2.5, y + px * 0.05);
-}
 const dark = (hex: string) => { const c = new T.Color(hex); return c.r * 0.3 + c.g * 0.6 + c.b * 0.1 < 0.32; };
 function weave(p: Pen, w: number, h: number, a = '#14161a', b = '#1b1e23') {
   p.fillStyle = a; p.fillRect(0, 0, w, h); p.fillStyle = b;
@@ -108,17 +91,22 @@ function rod(a: number[], b: number[], r: number, color: T.Color, r2 = r) {
   return [place(new T.CylinderGeometry(r2, r, len, 12, 1, true), len / 2), place(new T.SphereGeometry(r, 12, 8), 0), place(new T.SphereGeometry(r2, 12, 8), len)];
 }
 
+/** Logos the halo and the helmet show. */
+export const cockpitBrands = (h: Heat) => suitBrands(h.k, h.you.id >> 1);
+
 /** Everything the driver sees of the car up close. It replaces the plain parts of the model while the camera is there. */
 export function cockpit(car: T.Object3D, h: Heat) {
   const k = h.k, c = h.c, team = h.you.id >> 1, paint = teamPaint(k, team), color = new T.Color(paint), root = new T.Group();
   const [, topY, topZ] = hoops[k][0], light = dark(paint) ? '#ffffff' : '#0c0e13', number = String(numberOf(c, h.you.id));
+  // most real F1 halos are bare carbon
+  const band = k === 4 ? ({ Alpine: '#f39ac7', Audi: '#b9bcbe', 'Aston Martin': '#00594f', Haas: '#eef0f1', Cadillac: '#eef0f1' } as Record<string, string>)[teamName(k, team)] ?? '#101216' : paint;
   root.name = 'Cockpit'; root.visible = false;
   car.updateMatrixWorld(true);
   const shiny = new Set<T.MeshStandardMaterial>(), gloss = (m: T.MeshStandardMaterial) => { shiny.add(m); probeMaterials.add(m); return m; };
   const add = <O extends T.Object3D>(o: O, to: T.Object3D = root) => { o.castShadow = o.receiveShadow = true; to.add(o); return o; };
 
   // ---------------------------------------------------------------- the car without its own helmet and hoop
-  const swaps: { mesh: T.Mesh; full: T.BufferGeometry; open: T.BufferGeometry }[] = [], skin: T.Mesh[] = [], ownHead = car.getObjectByName('RaceHelmet');
+  const swaps: { mesh: T.Mesh; full: T.BufferGeometry; open: T.BufferGeometry }[] = [], skin: T.Mesh[] = [], ownHead = car.getObjectByName('RaceHelmet'), ownWheel = car.getObjectByName('Steering');
   car.traverse((o) => {
     const mesh = o as T.Mesh;
     if (!mesh.isMesh || !mesh.geometry.index || /wheel|flap/.test(o.name + o.parent?.name)) return;
@@ -128,8 +116,8 @@ export function cockpit(car: T.Object3D, h: Heat) {
       b.getSize(size); b.getCenter(mid);
       const head = Math.abs(mid.x) < 0.02 && b.max.y > 0.86 && b.min.z < 0 && b.max.z > 0.05 && b.max.z < 0.32 && size.x > 0.2 && size.x < 0.42;
       const hoop = k !== 2 && b.max.y > 0.93 && b.max.y < 0.996 && b.max.z < 0.4 && b.min.z > -0.6 && b.min.z < -0.05 && size.x > 0.06;
-      return head || hoop;
-    }, k === 2 ? (v) => v.y > 0.735 && v.z < 0.34 && (v.z < -0.1 || Math.abs(v.x) > 0.19) : undefined) });
+      return head || hoop || (k === 1 && b.min.z < -0.3 && b.max.z > 0.4 && b.min.y > 0.6 && b.max.y < 0.95) || (k === 4 && Math.abs(mid.x) > 0.35 && Math.abs(mid.x) < 0.42 && b.max.y > 0.79 && size.x < 0.1);
+    }, k === 4 ? (v) => v.y > 0.7 && v.z > -0.95 && v.z < 0.4 && Math.abs(v.x) < 0.38 : k === 2 ? (v) => v.y > 0.735 && v.z < 0.34 && (v.z < -0.1 || Math.abs(v.x) > 0.19) : undefined) });
   });
 
   // ---------------------------------------------------------------- halo
@@ -139,10 +127,11 @@ export function cockpit(car: T.Object3D, h: Heat) {
       weave(p, W, H);
       const y = H / 2, half = 0.135 * px;
       // the panel at the top of the arch carries the team
-      p.fillStyle = paint; p.beginPath(); p.moveTo(mid - half - 60, 0); p.lineTo(mid + half + 60, 0); p.lineTo(mid + half, H); p.lineTo(mid - half, H); p.fill();
+      p.fillStyle = band; p.beginPath(); p.moveTo(mid - half - 60, 0); p.lineTo(mid + half + 60, 0); p.lineTo(mid + half, H); p.lineTo(mid - half, H); p.fill();
       p.fillStyle = '#f4f5f6'; for (const e of [-1, 1]) { p.beginPath(); p.moveTo(mid + e * (half + 60), 0); p.lineTo(mid + e * (half + 84), 0); p.lineTo(mid + e * (half + 24), H); p.lineTo(mid + e * half, H); p.fill(); }
-      lettering(p, 92, 850); p.textAlign = 'center'; p.fillStyle = light; p.fillText(teamName(k, team).toUpperCase(), mid, y + 16, half * 1.8);
-      [[-0.33, 74], [0.33, 74], [-0.64, 78], [0.64, 78], [-0.92, 72], [0.92, 72]].forEach(([at, size], i) => { if (Math.abs(at) < length / 2 - 0.08) brand(p, team + i * 3 + (i >> 1), mid + at * px, y, size); });
+      lettering(p, 92, 850); p.textAlign = 'center'; p.fillStyle = dark(band) ? '#ffffff' : '#0c0e13'; p.fillText(teamName(k, team).toUpperCase(), mid, y + 16, half * 1.8);
+      const partners = teamOf(k, team).sponsors;
+      [-0.33, 0.33, -0.64, 0.64, -0.92, 0.92].forEach((at, i) => { if (partners[i] && Math.abs(at) < length / 2 - 0.08) drawBrand(p, partners[i], mid + at * px, y + 14, 0.2 * px, 84, '#f4f5f6'); });
       if (h.wet) for (let i = 0; i < 2600; i++) {
         const x = Math.random() * W, v = Math.random() * H, r = 1 + Math.random() ** 3 * 5;
         p.fillStyle = '#05060866'; p.beginPath(); p.ellipse(x, v + r * 0.3, r * 1.15, r, 0, 0, 7); p.fill();
@@ -188,7 +177,7 @@ export function cockpit(car: T.Object3D, h: Heat) {
   }
   const front = car.getObjectByName('wheel_FL')!.position, nose = front.z + (k === 4 ? 0.47 : 0.32);
   // the halo post stands in the middle, so the digits keep clear of it
-  decal(0, nose, 0.3, 0.34, 512, 340, (p) => {
+  if (k !== 4) decal(0, nose, 0.3, 0.34, 512, 340, (p) => {
     lettering(p, 330, 850); p.fillStyle = '#f6f7f8'; p.strokeStyle = '#0b0d12'; p.lineWidth = 22; p.lineJoin = 'round';
     [...number].forEach((d, i, all) => { const x = all.length > 1 ? 256 + (i ? 1 : -1) * 128 : 256; p.textAlign = 'center'; p.strokeText(d, x, 180, 200); p.fillText(d, x, 180, 200); });
   });
@@ -240,10 +229,10 @@ export function cockpit(car: T.Object3D, h: Heat) {
   // ---------------------------------------------------------------- mirrors
   const glass = gloss(new T.MeshStandardMaterial({ color: 0xc9d2da, metalness: 1, roughness: 0.03 }));
   const frames: T.BufferGeometry[] = [], panes: T.BufferGeometry[] = [];
-  const mirrorAt = [[], [0.476, 0.753, -0.207], [0.43, 0.705, -0.3], [0.476, 0.753, -0.207], [0.513, 0.74, -0.4375]][k];
+  const mirrorAt = [[], [0.34, 0.674, -0.462], [0.43, 0.705, -0.3], [0.476, 0.753, -0.207], [0.62, 0.733, -0.482]][k];
   if (k === 2) add(new T.Mesh(mergeGeometries(rod([0, 0.94, -0.378], [0, 0.61, -0.52], 0.019, black, 0.024)), cloth));
   for (const e of [-1, 1]) {
-    const [x, y, z] = mirrorAt, wide = k === 4 ? 0.168 : 0.15;
+    const [x, y, z] = mirrorAt, wide = k === 4 ? 0.168 : k === 1 ? 0.128 : 0.15;
     if (k === 2) {
       const shellPaint = gloss(new T.MeshStandardMaterial({ color, roughness: 0.25, metalness: 0.3 }));
       add(new T.Mesh(new RoundedBoxGeometry(0.178, 0.082, 0.055, 3, 0.018).translate(e * x, y, z - 0.03), shellPaint));
@@ -259,15 +248,6 @@ export function cockpit(car: T.Object3D, h: Heat) {
   const pane = add(new T.Mesh(mergeGeometries(panes), glass));
   pane.castShadow = pane.receiveShadow = false;
 
-  // ---------------------------------------------------------------- covers over the front tyres
-  const covers: { cover: T.Group; wheel: T.Object3D }[] = [];
-  if (k === 4) for (const [name, e] of [['wheel_FL', -1], ['wheel_FR', 1]] as const) {
-    const wheel = car.getObjectByName(name)!, cover = new T.Group(), r = 0.384, from = 0.62, to = 1.9;
-    const strip = new T.Shape().absarc(0, 0, r + 0.012, from, to, false).absarc(0, 0, r, to, from, true);
-    const flap = new T.ExtrudeGeometry(strip, { depth: 0.115, bevelEnabled: false, curveSegments: 22 }).rotateY(-Math.PI / 2).translate(e > 0 ? 0.015 : 0.1, 0, 0); // toward the car
-    add(new T.Mesh(mergeGeometries([tint(flap, black), ...rod([-e * 0.13, 0.1, 0.1], [-e * 0.13, r * 0.82, 0.14], 0.012, black)]), cloth), cover);
-    cover.position.copy(wheel.position); root.add(cover); covers.push({ cover, wheel });
-  }
   car.add(root);
 
   // ---------------------------------------------------------------- moving parts
@@ -294,7 +274,7 @@ export function cockpit(car: T.Object3D, h: Heat) {
     update(dt: number, on: boolean, steer: number) {
       const a = h.you;
       box.update(h.clock < 0 ? 0 : a.v, a.lane ? 0.35 : Math.max(0, a.pedal), dt);
-      if (root.visible !== on) { root.visible = on; for (const s of swaps) s.mesh.geometry = on ? s.open : s.full; }
+      if (root.visible !== on) { root.visible = on; if (ownWheel) ownWheel.visible = !on; for (const s of swaps) s.mesh.geometry = on ? s.open : s.full; }
       if (!on) return;
       turn += (-steer * (0.62 + 0.5 / (1 + a.v * 0.06)) - turn) * (dt > 0 ? 1 - Math.exp(-dt * 16) : 1);
       rim.quaternion.setFromAxisAngle(axis, turn);
@@ -303,7 +283,6 @@ export function cockpit(car: T.Object3D, h: Heat) {
         arm.position.copy(wrist); arm.scale.z = wrist.distanceTo(elbow);
         arm.quaternion.setFromUnitVectors(axis, w.copy(elbow).sub(wrist).normalize()); w.set(elbow.x < 0 ? -0.16 : 0.16, -0.026, 0.06);
       }
-      for (const { cover, wheel } of covers) cover.rotation.y = wheel.rotation.y;
       wait -= dt;
       if (wait <= 0) { wait = 0.1; display(); }
     },

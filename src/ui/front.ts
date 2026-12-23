@@ -17,7 +17,6 @@ import { paintLabel, badge, teamById, PRIVATEER, savedDamage, saveDamage, savedT
 export type Screen = 'play' | 'garage' | 'records' | 'settings';
 
 export type FrontEvent =
-  | { type: 'club' }
   | { type: 'start'; mode: ModeId; variant: string }
   | { type: 'resume' }
   | { type: 'restart' }
@@ -195,12 +194,6 @@ export class FrontEnd {
     this.render();
   }
 
-  clubRace() {
-    this.choosing={mode:'race',variant:'club'};
-    this.weatherPick=undefined;this.tyreOverride=null;
-    this.raceSetup.team=savedTeam(this.car.id);
-    this.layer='race';this.el.classList.add('on');this.render();
-  }
   private selectCar(mode?:ModeId, variant = '') {
     this.fromLobby = this.inLobby;
     if(mode==='race'){this.weatherPick=undefined;this.tyreOverride=null;}
@@ -685,7 +678,6 @@ export class FrontEnd {
     }
     if (home==='account'||home==='leaderboard') return standings(this.circuit.id,home==='account');
     if (home === 'credits') { this.layer = 'credits'; this.render(); return; }
-    if (home==='play') return this.emit({type:'club'});
     if (home==='garage') return this.selectCar();
     if (home) return this.showMenu(home as Screen);
     if (t.closest('[data-garage-picker]')) return this.selectCar();

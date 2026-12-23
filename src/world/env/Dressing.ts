@@ -147,10 +147,10 @@ export class Dressing {
   private timer = 0;
   private enabled = true;
 
-  constructor(models: DressingModel[], hf: Heightfield, lc: Landcover, inClub?: (x:number,z:number)=>boolean) {
+  constructor(models: DressingModel[], hf: Heightfield, lc: Landcover) {
     this.group.name = 'dressing';
     this.models = models;
-    const pl = placeDressing(models, hf, lc, inClub);
+    const pl = placeDressing(models, hf, lc);
     const n = pl.length / 6;
     this.placements = n;
     this.mats = new Float32Array(n * 16);
@@ -278,7 +278,7 @@ export class Dressing {
 }
 
 /** placements as [model, x, y, z, yaw, scale] */
-export function placeDressing(models: DressingModel[], hf: Heightfield, lc: Landcover, inClub?: (x:number,z:number)=>boolean): Float32Array {
+export function placeDressing(models: DressingModel[], hf: Heightfield, lc: Landcover): Float32Array {
   const byCls = new Map<Cls, number[]>();
   models.forEach((m, i) => { const a = byCls.get(m.spec.cls) ?? []; a.push(i); byCls.set(m.spec.cls, a); });
   const R = rng(4242);
@@ -291,7 +291,7 @@ export function placeDressing(models: DressingModel[], hf: Heightfield, lc: Land
     const h = models[mi].size.y * scale;
     const sink = cls === 'rock' || cls === 'boulder' ? h * 0.22 : cls === 'trunk' ? h * 0.25 : 0.04;
     const yaw = R() * Math.PI * 2;
-    if (!inClub?.(x,z)) out.push(mi, x, hf.surfaceAt(x, z) - sink, z, yaw, scale);
+    out.push(mi, x, hf.surfaceAt(x, z) - sink, z, yaw, scale);
   };
   const d = lc.data, cs = lc.cell;
   const slopeAt = (x: number, z: number) => {

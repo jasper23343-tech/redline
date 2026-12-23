@@ -9,7 +9,7 @@
     "typecheck": "tsc",
     "data": "python tools/extract_loop.py && python tools/build_world.py",
     "play": "vite build && vite preview --port 5189 --strictPort",
-    "club": "vite build && node tools/serve-club.mjs",
+    "host": "vite build && node tools/host.mjs",
     "test:career": "node tools/test-career.mjs"
   },
   "keywords": [],

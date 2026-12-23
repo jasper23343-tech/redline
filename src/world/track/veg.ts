@@ -434,7 +434,6 @@ export class VegetationField {
     cell.placements = this.kinds.map((k) => {
       const def = k.def, out: number[] = [];
       const emit = (s: number, side: number, e: number, rank: number) => {
-        if (T.clubOpening(s,side,7)) return;
         const t = side * (T.halfWidth(s) + e);
         T.centerAt(s, c); T.rightAt(s, R);
         p.set(c.x + R.x * t, M.groundHeight(s, t), c.z + R.z * t);

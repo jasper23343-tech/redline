@@ -164,6 +164,7 @@ export async function drive(root: HTMLElement, h: Heat, keep: () => void, resume
       board.fast(box, input.gas, input.stop);
       board.slow();
       if (net) caption();
+      audio.camera = camera;
       audio.update(dt, gas, box);
       const lit = h.racing && h.clock < 0 ? Math.min(5, Math.ceil(5 + h.clock * 1.01)) : 0;
       if (lit > lamp) audio.beep(440);

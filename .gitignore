@@ -22,3 +22,9 @@ work/**/*.npy
 
 # downloaded reference material, not ours to publish
 work/career/downloads/
+
+# working copies, screenshots and reference photos
+work/career/before-*/
+work/career/codex-originals/
+work/career/out/
+work/liveries/*/refs/

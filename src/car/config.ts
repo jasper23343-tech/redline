@@ -72,9 +72,12 @@ export interface ModelConfig {
   tailLens?: number;
   /** headlight-mesh parts further back than this z are not lamps (badges, cabin LEDs) */
   headZ?: number;
+  /** build the coupe roof, wing, splitter and race wheels onto the open 458 body (gt3Kit.ts) */
+  gt3Kit?: boolean;
 }
 
 export const FERRARI_PLACEHOLDER: ModelConfig = {
+  gt3Kit: true,
   url: 'models/ferrari.glb',
   aoUrl: 'models/ferrari_ao.png',
   aoSize: [0.655 * 4, 1.3 * 4],

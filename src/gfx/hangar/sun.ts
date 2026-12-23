@@ -1,17 +1,17 @@
 import * as T from 'three';
 
 /** The garage's fixed geometry, in metres. The car stands at the origin, facing the camera's side of the room. */
-export const ROOM = { x: 11, back: -7.5, front: 13, ceiling: 7, wall: .35 };
-/** The open roller door in the back wall. */
-export const DOOR = { x0: -.6, x1: 6.2, h: 3.6 };
+export const ROOM = { x: 11, back: -9.5, front: 13, ceiling: 7, wall: .35 };
+/** The window wall: the glazed opening in the back wall, from its sill to its head. */
+export const DOOR = { x0: -.55, x1: 10.4, y0: .32, h: 3.62 };
 
-const AZ = .5, EL = .14; // about 29 degrees right of the door's axis and 8 degrees up, just above the frame
+const AZ = .268, EL = .05; // a setting sun, just over the hills on the right
 /** unit vector towards the sun */
 export const SUN = new T.Vector3(Math.sin(AZ) * Math.cos(EL), Math.sin(EL), -Math.cos(AZ) * Math.cos(EL));
-export const SUN_COLOR = new T.Color(0xffaf6e);
-export const SUN_POWER = 14;
-/** poles outside the door (x, z, radius, height): their shadows cut the beam into shafts */
-export const POLES = [[5.6, -15.5, .11, 9], [8.9, -17.4, .13, 9], [10.6, -13.2, .09, 6.5], [12.8, -19.5, .14, 9]];
+export const SUN_COLOR = new T.Color(0xff9a52);
+export const SUN_POWER = 6;
+/** the window's main columns (x, z, radius, height): their shadows cut the beam into shafts */
+export const POLES = [[2.2, -9.7, .1, 9], [4.95, -9.7, .1, 9], [7.7, -9.7, .1, 9], [10.4, -9.7, .1, 9]];
 
 /** The low sun, shadowed by the walls around the door and by the car. Its shadow camera covers the room. */
 export function sunLight(): T.DirectionalLight {
@@ -56,7 +56,7 @@ vec2 prism(vec3 ro, vec3 rd, float tMax){
   float qa = ro.x + (ro.z - uRoom.y) * (-kx), qb = rd.x + rd.z * (-kx);
   clipLin(qa - uDoor.x, qb, t0, t1); clipLin(uDoor.y - qa, -qb, t0, t1);
   float ya = ro.y + (ro.z - uRoom.y) * (-ky), yb = rd.y + rd.z * (-ky);
-  clipLin(ya, yb, t0, t1); clipLin(uDoor.z - ya, -yb, t0, t1);
+  clipLin(ya - uDoor.w, yb, t0, t1); clipLin(uDoor.z - ya, -yb, t0, t1);
   return vec2(t0, t1);
 }
 // the car as an ellipsoid (uCar maps world to its unit sphere): near hit distance along a ray, or -1
@@ -95,12 +95,12 @@ float vnoise(vec3 p){
 function uniforms() {
   return {
     uSun: { value: SUN },
-    uDoor: { value: new T.Vector4(DOOR.x0, DOOR.x1, DOOR.h, 0) },
+    uDoor: { value: new T.Vector4(DOOR.x0, DOOR.x1, DOOR.h, DOOR.y0) },
     uRoom: { value: new T.Vector4(ROOM.x, ROOM.back, ROOM.front, ROOM.ceiling) },
     uCar: { value: new T.Matrix4() },
     uPoles: { value: POLES.map(([x, z, r, h]) => new T.Vector4(x, z, r, h)) },
     uTime: { value: 0 },
-    uColor: { value: SUN_COLOR.clone().multiplyScalar(.03) },
+    uColor: { value: SUN_COLOR.clone().multiplyScalar(.0032) },
   };
 }
 
@@ -146,7 +146,7 @@ export function sunShafts() {
 }
 
 /** Dust motes that glint only inside the beam. */
-export function sunDust(count = 520) {
+export function sunDust(count = 90) {
   const u = { ...uniforms(), uScale: { value: 1 } };
   const pos = new Float32Array(count * 3), seed = new Float32Array(count);
   for (let i = 0; i < count; i++) {
@@ -172,7 +172,7 @@ export function sunDust(count = 520) {
       }`,
     fragmentShader: /* glsl */`
       uniform vec3 uColor; varying float vLit;
-      void main(){ vec2 c = gl_PointCoord - .5; float a = smoothstep(.25, 0., dot(c, c)); gl_FragColor = vec4(uColor * 110. * vLit * a, 1.); }`,
+      void main(){ vec2 c = gl_PointCoord - .5; float a = smoothstep(.25, 0., dot(c, c)); gl_FragColor = vec4(uColor * 200. * vLit * a, 1.); }`,
   });
   const points = new T.Points(geo, mat);
   points.frustumCulled = false; points.renderOrder = 21;
